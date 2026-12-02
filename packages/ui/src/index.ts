@@ -17,5 +17,7 @@ export { Section } from "./Section";
 export { Badge, Callout, EmptyState, Kbd, Skeleton, Spinner, ToastProvider, useToast, type ToastInput, type Tone } from "./Feedback";
 export { Panel } from "./Panel";
 export { Tree, type TreeNode } from "./Tree";
+export { DataTable, PAGE_SIZES, Pager, SelectionBar, type TableColumn, type TableSelection } from "./Table";
+export { MultiSelect, MultiSelectList, type MultiSelectListProps, type MultiSelectOption } from "./MultiSelect";
 export { tokenPx, type Placement } from "./floating";
 export { THEME_ATTRIBUTE, applyTheme, contrastOn, themeProperties, type EditorTheme, type ThemePreference } from "./theme";

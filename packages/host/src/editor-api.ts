@@ -1,7 +1,7 @@
-import { FRAGMENT_TYPE, diffEntry, fragmentRoots, labelOf, regionOfFragment, type Change, instantiateTemplate, isRef, isValidationError, regionInstance, regionsOf, type Block, type CmsConfig, type CmsUser, type Filter, type FilterCondition, type Issue, type ResolvedContent, type ResolvedFragment } from "@cms/core";
+import { ASSET_TYPE, FRAGMENT_TYPE, MAX_PAGE_SIZE, diffEntry, fragmentRoots, labelOf, regionOfFragment, type Change, instantiateTemplate, isRef, isValidationError, regionInstance, regionsOf, type Block, type CmsConfig, type CmsUser, type Filter, type FilterCondition, type Issue, type ResolvedContent, type ResolvedFragment } from "@cms/core";
 import type { AssetLibrary } from "@cms/core/assets";
 import { createPreviewToken, summarize, type Cms, type Redirect, type StoredEntry, type Usage, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
-import type { DrawnSide, EntryChanges, VersionSide, AddRedirectResult, RedirectList, RedirectRow, AssetFolders, AssetQuery, AssetRow, CreateResult, DiscardedDraft, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, ListQuery, ListResult, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, ScheduleMark, BulkResult, UsageSummary, EntryBrief, BulkDeleteResult } from "@cms/editor";
+import type { DrawnSide, EntryChanges, VersionSide, AddRedirectResult, RedirectList, RedirectQuery, RedirectRow, AssetFolders, AssetQuery, AssetRow, CreateResult, DiscardedDraft, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, ListQuery, ListResult, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, ScheduleMark, BulkResult, UsageSummary, EntryBrief, BulkDeleteResult } from "@cms/editor";
 
 export interface EditorApiOptions {
   config: CmsConfig;
@@ -41,6 +41,22 @@ function refusal(error: unknown): { ok: false; issues: Issue[]; conflict?: true 
  * and acts as the signed-in user, so the config's access rules apply to everything it does.
  */
 /** What an entry is called in lists: its title or name, or failing those its first text. Never its id. */
+/** TABLE-3: a list asks for a page of at most 200 rows. */
+function pageOf(query: { page: number; pageSize: number }): { limit: number; offset: number } {
+  if (!Number.isInteger(query.pageSize) || query.pageSize < 1 || query.pageSize > MAX_PAGE_SIZE) throw new Error(`Ask for between 1 and ${MAX_PAGE_SIZE} rows at a time.`);
+  return { limit: query.pageSize, offset: (Math.max(1, Math.floor(query.page)) - 1) * query.pageSize };
+}
+
+/** An entry's name from its values: its title, name, label or headline, else its first text. */
+function nameIn(data: Record<string, unknown>): string {
+  for (const name of ["title", "name", "label", "headline", "question"]) {
+    const value = data[name];
+    if (typeof value === "string" && value.trim() !== "") return value;
+  }
+  const first = Object.entries(data).find(([name, value]) => typeof value === "string" && value.trim() !== "" && !name.startsWith("cms_") && name !== "entry_id" && name !== "stage" && name !== "id");
+  return first ? String(first[1]) : "Untitled";
+}
+
 function entryLabel(entry: StoredEntry): string {
   for (const name of ["title", "name", "label", "headline"]) {
     const value = entry.data[name];
@@ -73,7 +89,7 @@ async function usageOf(store: Pick<Cms, "usageCounts" | "whereUsed" | "get">, id
   return { total, byType, usages };
 }
 
-const LIST_KINDS = new Set(["text", "number", "boolean", "select", "date", "datetime"]);
+const LIST_KINDS = new Set(["text", "number", "boolean", "select", "date", "datetime", "ref"]);
 
 export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   const { config, currentUser, previewSecret } = options;
@@ -203,12 +219,43 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   }
 
   /** The fields a list shows as columns: those of a kind a cell can hold. Rich text, JSON and blocks are left in the database. */
-  const shown = (type: string) => Object.entries(config.types.get(type)?.fields ?? {}).filter(([, field]) => LIST_KINDS.has(field.kind)).map(([name]) => name);
+  const shown = (type: string) =>
+    Object.entries(config.types.get(type)?.fields ?? {})
+      .filter(([, field]) => LIST_KINDS.has(field.kind) && !(isRef(field) && field.targets.includes(ASSET_TYPE)))
+      .map(([name]) => name);
+
+  /** The names of what single references in these rows point at, read a type at a time (TABLE-6). */
+  async function referenceLabels(store: Pick<Cms, "dataOf">, types: readonly string[], rows: readonly { values: Record<string, unknown> }[]): Promise<Record<string, string>> {
+    const targets = new Map<string, Set<string>>();
+    for (const type of types) {
+      for (const [name, field] of Object.entries(config.types.get(type)?.fields ?? {})) {
+        if (field.kind !== "ref" || !isRef(field)) continue;
+        for (const row of rows) {
+          const id = row.values[name];
+          if (typeof id !== "string") continue;
+          for (const target of field.targets) {
+            if (!targets.has(target)) targets.set(target, new Set());
+            targets.get(target)!.add(id);
+          }
+        }
+      }
+    }
+    const labels: Record<string, string> = {};
+    await Promise.all(
+      [...targets].map(async ([type, ids]) => {
+        if (!config.types.has(type)) return;
+        for (const [id, data] of await store.dataOf(type, [...ids], "draft")) labels[id] = nameIn(data);
+      }),
+    );
+    return labels;
+  }
 
   async function listView(query: ListQuery): Promise<ListResult> {
     const store = await editorCms();
-    const pages = query.type === undefined;
-    const types = pages ? [...config.pages.keys()] : config.types.has(query.type!) ? [query.type!] : [];
+    // Every page, or a page type's pages, are a page list (TYPES-2): in the tree's order, searched by title and address.
+    const pages = query.type === undefined || config.pages.has(query.type);
+    const types = query.type === undefined ? [...config.pages.keys()] : config.types.has(query.type) ? [query.type] : [];
+    const { limit, offset } = pageOf(query);
     if (types.length === 0) return { rows: [], total: 0, dropped: [] };
     // The page list reads the columns every page type has; its words are looked for in the title and the address, as before.
     const select = pages ? shown(types[0]!).filter((name) => types.every((type) => shown(type).includes(name))) : shown(types[0]!);
@@ -222,17 +269,24 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
         ...(query.sort ? { sort: { column: query.sort.field, direction: query.sort.direction } } : pages ? { sort: { column: "tree" as const } } : {}),
         ...(query.exclude ? { exclude: query.exclude } : {}),
         select,
-        limit: query.pageSize,
-        offset: (query.page - 1) * query.pageSize,
+        limit,
+        offset,
       }),
       scheduleMarks(store),
     ]);
-    return { total: found.total, dropped: found.dropped, rows: found.rows.map((row) => ({ ...row, ...(marks.has(row.id) ? { scheduled: marks.get(row.id)! } : {}) })) };
+    const labels = await referenceLabels(store, types, found.rows);
+    return {
+      total: found.total,
+      dropped: found.dropped,
+      rows: found.rows.map((row) => ({ ...row, ...(marks.has(row.id) ? { scheduled: marks.get(row.id)! } : {}) })),
+      ...(Object.keys(labels).length > 0 ? { labels } : {}),
+    };
   }
 
   async function listEntries(type: string, query: EntryQuery): Promise<{ rows: EntryRow[]; total: number }> {
     const store = await editorCms();
     const def = config.types.get(type);
+    const { limit, offset } = pageOf(query);
     if (!def) return { rows: [], total: 0 };
     const textFields = Object.entries(def.fields).filter(([, field]) => field.kind === "text").map(([name]) => name);
     const parts = [
@@ -247,8 +301,8 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
         where,
         select,
         orderBy: query.sort ? { [query.sort.field]: query.sort.direction } : {},
-        limit: query.pageSize,
-        offset: (query.page - 1) * query.pageSize,
+        limit,
+        offset,
       }),
       store.count(type, { stage: "draft", where }),
     ]);
@@ -439,6 +493,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
 
   async function listAssets(query: AssetQuery): Promise<{ rows: AssetRow[]; total: number; dropped: string[] }> {
     const store = await editorCms();
+    const { limit, offset } = pageOf(query);
     const accepted = (query.accept ?? "").split(",").map((each) => each.trim()).filter(Boolean);
     const any = (items: FilterCondition[]): Filter => ({ match: "any", items });
     // Where it looks and what kind of file it takes hold whatever the person filters by.
@@ -460,8 +515,8 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
       ...(query.search ? { search: query.search, searchFields: ["filename", "alt", "credit", "folder"] } : {}),
       sort: query.sort ? { column: query.sort.field, direction: query.sort.direction } : { column: "filename", direction: "asc" },
       select: ASSET_ROW,
-      limit: query.pageSize,
-      offset: (query.page - 1) * query.pageSize,
+      limit,
+      offset,
     });
     const rows = found.rows.map((row) => ({ id: row.id, ...row.values }) as unknown as AssetRow);
     if (query.withUse) {
@@ -574,6 +629,27 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     }
   }
 
+  async function deleteAssets(ids: string[]): Promise<BulkDeleteResult> {
+    const user = currentUser();
+    if (!user) throw new Error("Sign in to use the editor.");
+    const store = await editorCms();
+    const library = await assets;
+    const briefs = await describeEntries([...new Set(ids)]);
+    const deleted: string[] = [];
+    const kept: BulkDeleteResult["kept"] = [];
+    const failed: BulkDeleteResult["failed"] = [];
+    for (const brief of briefs) {
+      try {
+        await library.remove(brief.id, { user });
+        deleted.push(brief.id);
+      } catch (error) {
+        if (error instanceof Error && error.name === "ReferencedError") kept.push({ ...brief, usage: await usageOf(store, brief.id) });
+        else failed.push({ ...brief, message: error instanceof Error ? error.message : String(error) });
+      }
+    }
+    return { deleted, kept, failed };
+  }
+
   async function createPage(type: string, data: Record<string, unknown>, template?: string): Promise<CreateResult> {
     const def = config.pages.get(type);
     if (!def) return { ok: false, issues: [{ path: "", message: `"${type}" is not a page type` }] };
@@ -674,9 +750,17 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     }));
   }
 
-  async function listRedirects(search?: string | null): Promise<RedirectList> {
+  async function listRedirects(query?: string | RedirectQuery | null): Promise<RedirectList> {
     const store = await editorCms();
-    const [found, canChange] = await Promise.all([store.redirects.list(search ? { search } : {}), store.redirects.mayChange()]);
+    if (query && typeof query === "object") {
+      const { limit, offset } = pageOf(query);
+      const [found, canChange] = await Promise.all([
+        store.redirects.page({ ...(query.search ? { search: query.search } : {}), ...(query.sort ? { sort: { column: query.sort.field, direction: query.sort.direction } } : {}), limit, offset }),
+        store.redirects.mayChange(),
+      ]);
+      return { rows: await redirectRows(store, found.rows), canChange, total: found.total };
+    }
+    const [found, canChange] = await Promise.all([store.redirects.list(query ? { search: query } : {}), store.redirects.mayChange()]);
     return { rows: await redirectRows(store, found), canChange };
   }
 
@@ -718,7 +802,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   const publishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.publish(id));
   const unpublishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.unpublish(id));
 
-  const calls: ServerEditorApi = { choicesFrom, describeEntries, deleteEntries, usageSummary, listView, publishEntries, unpublishEntries, scheduleChange, unscheduleChange, rescheduleChange, runScheduledNow, undoDiscard, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, entryChanges, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, assetFolderTree, makeAssetFolder, moveAssets, moveAssetFolder, removeAssetFolder, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry, listRedirects, pageRedirects, addRedirect, editRedirect, removeRedirect };
+  const calls: ServerEditorApi = { choicesFrom, describeEntries, deleteEntries, usageSummary, listView, publishEntries, unpublishEntries, scheduleChange, unscheduleChange, rescheduleChange, runScheduledNow, undoDiscard, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, entryChanges, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, assetFolderTree, makeAssetFolder, moveAssets, moveAssetFolder, removeAssetFolder, loadAsset, updateAsset, deleteAsset, deleteAssets, createPage, duplicateEntry, listRedirects, pageRedirects, addRedirect, editRedirect, removeRedirect };
   // ACCESS-2: before anything else a call does, there must be a session. Each call also acts as its user.
   return Object.fromEntries(
     Object.entries(calls).map(([name, call]) => [

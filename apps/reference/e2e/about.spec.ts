@@ -48,7 +48,7 @@ test("ABOUT-1 to ABOUT-4: the About screen shows a page's facts, history, refere
   await page.goto(`/admin?q=${encodeURIComponent(made.title)}`);
   await page.getByRole("link", { name: made.title }).click();
   await page.getByRole("button", { name: "About this page" }).click();
-  await page.getByRole("link", { name: "All pages" }).click();
+  await page.getByRole("link", { name: "← All pages" }).click();
   await expect(page).toHaveURL(new RegExp(`/admin\\?q=`));
   await expect(page.getByRole("row", { name: new RegExp(made.title) })).toBeVisible();
 });

@@ -100,8 +100,8 @@ test("BULK-2 and BULK-3: one something else uses is kept, and said with what use
   await expect(done.getByRole("list", { name: `Where “Pantry ${run} used” is used` }).getByRole("listitem")).toContainText(`Jar ${run}`);
   await done.getByRole("button", { name: "Done" }).click();
   await expect(rows(page)).toHaveCount(1);
-  // What was kept stays selected.
-  await expect(page.getByRole("checkbox", { name: `Select Pantry ${run} used` })).toBeChecked();
+  // Once the action is done, nothing stays selected, what was kept included (SEL-2).
+  await expect(page.getByRole("checkbox", { name: `Select Pantry ${run} used` })).not.toBeChecked();
 });
 
 test("BULK-3: a deleted page takes the redirects that led to it, as deleting it alone does", async ({ page }) => {

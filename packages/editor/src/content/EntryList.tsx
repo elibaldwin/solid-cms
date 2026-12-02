@@ -1,7 +1,7 @@
-import { FRAGMENT_TYPE, PAGE_TYPE_COLUMN, PUBLISHED_COLUMN, STATUS_COLUMN, UPDATED_COLUMN, canSort, isFilterGroup, listColumns, type Filter, type FilterCondition } from "@cms/core";
-import { Button, Callout, Checkbox, EmptyState, Icon, IconButton, Input, Menu, Select, Skeleton, fullText, tooltip, useToast, type MenuItem } from "@cms/ui";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Columns3, Copy, Ellipsis, FileText, Inbox, Plus, Search, Trash2, X } from "@cms/ui/icons";
-import { For, Loading, Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js";
+import { ASSET_TYPE, FRAGMENT_TYPE, PAGE_TYPE_COLUMN, PUBLISHED_COLUMN, STATUS_COLUMN, UPDATED_COLUMN, canSort, isFilterGroup, isRef, listColumns, type AnyField, type Filter, type FilterCondition } from "@cms/core";
+import { Button, Callout, DataTable, EmptyState, Icon, IconButton, Input, Menu, MultiSelect, Pager, Select, SelectionBar, Skeleton, fullText, tooltip, useToast, type TableColumn } from "@cms/ui";
+import { Columns3, Copy, Ellipsis, FileText, Inbox, Plus, Search, Trash2, X } from "@cms/ui/icons";
+import { For, Loading, Show, createEffect, createMemo, createSignal } from "solid-js";
 import type { ListRow } from "../api";
 import { PageHeader } from "../shell/AppShell";
 import { useEnv } from "../shell/env";
@@ -11,13 +11,15 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { AddFilter, FilterChips, describe, lastCondition, withoutLast, type FilterContext } from "./FilterBar";
 import { DeletePageDialog, NewPageDialog } from "./PageDialogs";
 import { PublicationBadge } from "./Status";
-import { readView, rememberView, writeView, type ListView } from "./view";
+import { PAGE_SIZES, readView, rememberView, writeView, type ListView } from "./view";
 
-/** The kinds of field a cell can show. */
-const CELL_KINDS = ["text", "number", "boolean", "select", "date", "datetime"];
-/** How many rows a page of the list has: a site of 37k pages lists in pages of a hundred (SCALE-3). */
+/** The kinds of field a cell can show; a reference shows the name of what it refers to (TABLE-6). */
+const CELL_KINDS = ["text", "number", "boolean", "select", "date", "datetime", "ref"];
+const isCell = (field: AnyField) => CELL_KINDS.includes(field.kind) && !(isRef(field) && field.targets.includes(ASSET_TYPE));
+/** How many rows a page of a page list has until a person chooses: a site of 37k pages lists in pages of a hundred (SCALE-3). */
 export const PAGE_LIST_SIZE = 100;
-const ENTRY_LIST_SIZE = 10;
+/** And of a structured type's list (TABLE-3). */
+export const ENTRY_LIST_SIZE = 50;
 
 const cell = (value: unknown) => (value === true ? "Yes" : value === false ? "No" : String(value ?? ""));
 /** The times every entry has, offered as columns after its fields (SMALL-7). */
@@ -30,8 +32,17 @@ const shortTime = (iso: string | undefined, tight: boolean) => {
   const date = new Date(iso);
   return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", ...(date.getFullYear() === year ? {} : { year: "numeric" }), ...(tight ? {} : { hour: "numeric", minute: "2-digit" }) }).format(date);
 };
-const rowValue = (row: ListRow, name: string, tight: boolean) =>
-  name === UPDATED_COLUMN ? shortTime(row.updatedAt, tight) : name === PUBLISHED_COLUMN ? shortTime(row.publishedAt, tight) : cell(row.values[name]);
+const rowValue = (row: ListRow, name: string, tight: boolean, labels: Record<string, string>) =>
+  name === UPDATED_COLUMN
+    ? shortTime(row.updatedAt, tight)
+    : name === PUBLISHED_COLUMN
+      ? shortTime(row.publishedAt, tight)
+      : typeof row.values[name] === "string" && labels[row.values[name] as string] !== undefined
+        ? labels[row.values[name] as string]!
+        : cell(row.values[name]);
+
+/** A row of the list: an entry, or a region's fragment listed first (PREVIEW-3). */
+type Row = ListRow & { region?: { name: string; label: string; fragment: string } };
 
 /** An address, a path or a web address, whose end is the part that tells one from another. */
 const ADDRESS = /^(\/|https?:\/\/)\S+$/;
@@ -80,18 +91,22 @@ interface Saved {
 }
 
 /**
- * The one list (FILTER-4): a type's entries, or every page without a type. Filters, the text search, the sort, the
- * columns, paging and the bulk actions are the same for both, all done by the server's query, and the whole view is in
- * the address (URL-1). The page list is in its tree's order until sorted, with its page type as a quick choice.
+ * The one list (FILTER-4): a type's entries, a page type's pages, or every page without a type. Filters, the text
+ * search, the sort, the columns, paging and the bulk actions are the same for all, done by the server's query, and the
+ * whole view is in the address (URL-1). A page list is in its tree's order until sorted (TYPES-2); every page's has the
+ * page type as a quick choice.
  */
 export function EntryList(props: { type?: string }) {
   const env = useEnv();
   const toast = useToast();
-  const pages = () => props.type === undefined;
+  /** Every page, of every type. */
+  const allPages = () => props.type === undefined;
+  /** A list of pages: every page's, or a page type's (TYPES-2). */
+  const pages = () => allPages() || env.config.pages.has(props.type!);
   const key = () => props.type ?? "";
-  const types = () => (pages() ? [...env.config.pages.keys()] : [props.type!]);
-  const pageSize = () => (pages() ? PAGE_LIST_SIZE : ENTRY_LIST_SIZE);
-  const columns = createMemo(() => listColumns(env.config, types(), { pages: pages() }));
+  const listKey = () => props.type ?? "$pages";
+  const types = () => (allPages() ? [...env.config.pages.keys()] : [props.type!]);
+  const columns = createMemo(() => listColumns(env.config, types(), { pages: allPages() }));
   // One object for the list's life: its config and API never change, and the rest is read where it is used.
   const context: FilterContext = {
     config: env.config,
@@ -108,11 +123,13 @@ export function EntryList(props: { type?: string }) {
   const fields = () => env.config.types.get(types()[0] ?? "")?.fields ?? {};
   const listable = createMemo(() =>
     Object.entries(fields())
-      .filter(([name, field]) => CELL_KINDS.includes(field.kind) && types().every((type) => env.config.types.get(type)?.fields[name]?.kind === field.kind))
+      .filter(([name, field]) => isCell(field) && types().every((type) => env.config.types.get(type)?.fields[name]?.kind === field.kind))
       .map(([name]) => name),
   );
+  /** Fields that name a row: every one but a reference. */
+  const naming = () => listable().filter((name) => !isRef(fields()[name]!));
   const offered = () => [...listable(), ...TIMES];
-  const sortable = (field: string) => listable().includes(field) || columns().some((column) => column.name === field && column.store === "entry" && canSort(column));
+  const sortable = (field: string) => naming().includes(field) || columns().some((column) => column.name === field && column.store === "entry" && canSort(column));
 
   // The view is the address's (URL-1): Back and Forward move between views, and a copied address opens the same one.
   const read = createMemo(() => readView(env.router.search(), columns(), sortable));
@@ -124,11 +141,20 @@ export function EntryList(props: { type?: string }) {
     () => [key(), env.router.search()] as const,
     ([list, search]) => void rememberView(list, search),
   );
-  const here = () => `${env.basePath}${pages() ? "" : `/content/${props.type}`}`;
+  const here = () => `${env.basePath}${allPages() ? "" : `/content/${props.type}`}`;
+
+  // Rows a page (TABLE-3): the address's, else the size the person chose for this list, else the list's own.
+  const defaultSize = () => (pages() ? PAGE_LIST_SIZE : ENTRY_LIST_SIZE);
+  const sizeKey = () => `list.size.${listKey()}`;
+  const chosenSize = () => {
+    const stored = env.preference(sizeKey());
+    return typeof stored === "number" && PAGE_SIZES.includes(stored) ? stored : undefined;
+  };
+  const pageSize = () => view().size ?? chosenSize() ?? defaultSize();
   // Typing in the search box changes the address in place: one history entry for the words, not one a letter (URL-2).
   let typing = false;
   const show = (next: ListView, options: { typing?: boolean } = {}) => {
-    const url = here() + writeView(next);
+    const url = here() + writeView({ ...next, size: next.size ?? latest().size ?? chosenSize() }, defaultSize());
     if (options.typing && typing) env.router.replace(url);
     else env.router.navigate(url);
     typing = options.typing ?? false;
@@ -136,11 +162,15 @@ export function EntryList(props: { type?: string }) {
   const change = (patch: Partial<ListView>) => show({ ...latest(), page: 1, ...patch });
   const setFilter = (filter: Filter) => change({ filter });
 
-  // The columns each person chose for each list, kept with their preferences; the first five until they choose. A saved
-  // search that names its columns shows those while it is in the address.
-  const columnsKey = () => `list.columns.${props.type ?? "$pages"}`;
-  // The first column is the entry's name, so it is always a field.
-  const withField = (names: string[]) => (names.some((name) => listable().includes(name)) ? names : []);
+  // The columns each person chose for each list, in the order they put them (TABLE-5), kept with their preferences; the
+  // first five until they choose. A saved search that names its columns shows those, in its order, while it is in the address.
+  const columnsKey = () => `list.columns.${listKey()}`;
+  // The first column is the entry's name, so it is always a field that names it: the first such is moved there.
+  const withField = (names: string[]) => {
+    const unique = [...new Set(names)];
+    const lead = unique.find((name) => naming().includes(name));
+    return lead === undefined ? [] : [lead, ...unique.filter((name) => name !== lead)];
+  };
   const shown = () => {
     const named = withField(view().columns?.filter((name) => offered().includes(name)) ?? []);
     if (named.length) return named;
@@ -148,25 +178,34 @@ export function EntryList(props: { type?: string }) {
     // A choice made before Last changed was offered shows it too; one that took it away says so.
     const stored = Array.isArray(chosen) ? (chosen as string[]) : [];
     const wanted = stored.includes(UPDATED_COLUMN) || stored.includes(HIDDEN_UPDATED) ? stored : [...stored, UPDATED_COLUMN];
-    const kept = withField(offered().filter((name) => wanted.includes(name)));
+    const kept = withField(wanted.filter((name) => offered().includes(name)));
     if (kept.length > 0) return kept;
-    return [...(pages() ? listable().filter((name) => name === "title" || name === "path") : listable().slice(0, 5)), UPDATED_COLUMN];
+    return [...(pages() ? listable().filter((name) => name === "title" || name === "path") : naming().slice(0, 5)), UPDATED_COLUMN];
   };
-  const toggleColumn = (name: string) => {
-    const now = shown();
-    const next = now.includes(name) ? now.filter((each) => each !== name) : offered().filter((each) => each === name || now.includes(each));
-    if (withField(next).length === 0) return;
-    env.setPreference(columnsKey(), next.includes(UPDATED_COLUMN) ? next : [...next, HIDDEN_UPDATED]);
+  const setColumns = (next: string[]) => {
+    const chosen = withField(next);
+    if (chosen.length === 0) return;
+    env.setPreference(columnsKey(), chosen.includes(UPDATED_COLUMN) ? chosen : [...chosen, HIDDEN_UPDATED]);
     if (latest().columns) show({ ...latest(), columns: undefined });
   };
   const header = (name: string) =>
     name === UPDATED_COLUMN ? "Last changed" : name === PUBLISHED_COLUMN ? "Published on" : pages() && name === "path" ? "Address" : fieldLabel(name, fields()[name]!);
-  const columnMenu = (): MenuItem[] => offered().map((name) => ({ label: header(name), checked: shown().includes(name), onSelect: () => toggleColumn(name) }));
-  const typeColumn = () => pages() && types().length > 1;
+  const typeColumn = () => allPages() && types().length > 1;
+
+  // The widths a person dragged the columns to, for each list (TABLE-4).
+  const widthsKey = () => `list.widths.${listKey()}`;
+  const widths = (): Record<string, number> => {
+    const stored = env.preference(widthsKey());
+    return stored && typeof stored === "object" && !Array.isArray(stored) ? (stored as Record<string, number>) : {};
+  };
+  const resize = (column: string, width: number | undefined) => {
+    const { [column]: _, ...rest } = widths();
+    env.setPreference(widthsKey(), width === undefined ? rest : { ...rest, [column]: width });
+  };
 
 
   // Searches a person keeps, by list: the whole view (FILTER-6).
-  const savedKey = () => `list.saved.${props.type ?? "$pages"}`;
+  const savedKey = () => `list.saved.${listKey()}`;
   const saved = (): Saved[] => {
     const kept = env.preference(savedKey());
     return Array.isArray(kept) ? (kept as Saved[]) : [];
@@ -213,9 +252,13 @@ export function EntryList(props: { type?: string }) {
     setFilter({ match: filter.match, items: type ? [...rest, { column: PAGE_TYPE_COLUMN, op: "anyOf", value: [type] }] : rest });
   };
 
-  // Rows chosen for a change to several at once.
+  // Rows chosen for a change to several at once (SEL-2): kept while paging, searching and filtering, and cleared on
+  // leaving the list or once an action on them is done.
   const [selected, setSelected] = createSignal<string[]>([]);
   const toggleRow = (id: string) => setSelected(selected().includes(id) ? selected().filter((each) => each !== id) : [...selected(), id]);
+  createEffect(key, () => void setSelected([]));
+  const [visible, setVisible] = createSignal<string[]>([]);
+  const hidden = () => selected().filter((id) => !visible().includes(id)).length;
   const [version, setVersion] = createSignal(0);
   const reload = () => setVersion(version() + 1);
   // A change to several entries at once is asked about first, saying what it does (UNDO-4).
@@ -228,7 +271,7 @@ export function EntryList(props: { type?: string }) {
     const result = action === "publish" ? await env.api.publishEntries(ids) : await env.api.unpublishEntries(ids);
     if (result.done.length > 0) toast?.show({ title: `${action === "publish" ? "Published" : "Unpublished"} ${result.done.length} ${noun(result.done.length)}`, tone: "success" });
     if (result.failed.length > 0) toast?.show({ title: `${result.failed.length} not ${action === "publish" ? "published" : "unpublished"}`, description: result.failed.map((each) => each.message).join(" "), tone: "danger" });
-    setSelected(result.failed.map((each) => each.id));
+    setSelected([]);
     reload();
   };
 
@@ -250,7 +293,7 @@ export function EntryList(props: { type?: string }) {
     void version();
     const current = view();
     return env.api.listView({
-      ...(pages() ? {} : { type: props.type! }),
+      ...(allPages() ? {} : { type: props.type! }),
       ...(allRegions().length > 0 ? { exclude: allRegions().map((region) => region.fragment) } : {}),
       ...(current.search ? { search: current.search } : {}),
       ...(current.filter.items.length > 0 ? { filter: current.filter } : {}),
@@ -259,7 +302,10 @@ export function EntryList(props: { type?: string }) {
       pageSize: pageSize(),
     });
   });
-  const last = () => Math.max(1, Math.ceil(result().total / pageSize()));
+  createEffect(
+    () => result().rows.map((row) => row.id),
+    (ids) => void setVisible(ids),
+  );
   // A sorted column goes up, then down, then back to the list's own order.
   const sortBy = (field: string) => {
     const now = latest().sort;
@@ -268,10 +314,9 @@ export function EntryList(props: { type?: string }) {
   const rowUrl = (row: ListRow) =>
     pages() ? `${env.basePath}/pages/${encodeURIComponent(row.id)}` : props.type === FRAGMENT_TYPE ? `${env.basePath}/fragments/${encodeURIComponent(row.id)}` : `${env.basePath}/content/${props.type}/${encodeURIComponent(row.id)}`;
   const rowName = (row: ListRow) => String(row.values[pages() ? "title" : (shown()[0] ?? "")] ?? "") || "Untitled";
-  const label = () => (pages() ? "page" : typeLabel(env.config, props.type!).toLowerCase());
-  const listName = () => (pages() ? "Pages" : typeListLabel(env.config, props.type!));
+  const label = () => (allPages() ? "page" : typeLabel(env.config, props.type!).toLowerCase());
+  const listName = () => (allPages() ? "Pages" : typeListLabel(env.config, props.type!));
   const filtered = () => view().search.trim() !== "" || view().filter.items.length > 0;
-  const span = () => shown().length + 2 + (typeColumn() ? 1 : 0) + (pages() ? 1 : 0);
 
   // Pages are made in a dialog and copied or deleted from their row.
   const [creating, setCreating] = createSignal(false);
@@ -284,99 +329,104 @@ export function EntryList(props: { type?: string }) {
     } else toast?.show({ title: "Couldn't copy the page", description: made.issues.map((issue) => issue.message).join("; "), tone: "danger" });
   };
 
-  // The columns after the title fit what the rows hold, the shown fields each up to two parts of what the fixed columns
-  // leave where the title has three. While the same list is searched, filtered or paged a column only grows, so the
-  // columns hold still (ED-1); a different list, other columns or another width measure afresh.
-  let table: HTMLTableElement | undefined;
-  const [tableWidth, setTableWidth] = createSignal(0);
-  const resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver((entries) => setTableWidth(Math.round(entries[0]?.contentRect.width ?? 0)));
-  onCleanup(() => resized?.disconnect());
-  // Short of room for a readable title, the times drop their hour and the status its detail, before the table scrolls (SMALL-13).
-  const [tight, setTight] = createSignal(false);
-  const columnSet = () => `${shown().join(",")}|${typeColumn() ? "type" : ""}`;
-  let loose = { columns: "", width: 0 };
-  const layoutKey = () => `${key()}|${columnSet()}|${tableWidth()}|${tight() ? "tight" : ""}`;
-  type Held = { key: string; cap: number; widths: Record<string, number> };
-  let measured: Held = { key: "", cap: 0, widths: {} };
-  const [held, setHeld] = createSignal<Held>(measured);
-  const current = () => (held().key === layoutKey() ? held() : undefined);
-  const heldWidth = (column: string) => {
-    const width = current()?.widths[column];
-    return width ? `${width}px` : undefined;
-  };
-  createEffect(
-    () => [result(), layoutKey(), tight(), columnSet()] as const,
-    ([, at, isTight, columns]) => {
-      if (!table) return;
-      // Observed once it is in the page: a ref runs before the table has a parent (SMALL-13).
-      if (table.parentElement) resized?.observe(table.parentElement);
-      const head = [...table.querySelectorAll<HTMLElement>("thead th")];
-      const width = table.parentElement?.clientWidth ?? table.clientWidth;
-      if (isTight && (loose.columns !== columns || width >= loose.width)) {
-        setTight(false);
-        return;
-      }
-      const widths = measured.key === at ? { ...measured.widths } : {};
-      let fixed = 0;
-      for (const cell of head.filter((each) => each.hasAttribute("data-fit") && !each.hasAttribute("data-capped"))) {
-        const width = Math.ceil(cell.getBoundingClientRect().width);
-        if (cell.dataset.hold) widths[cell.dataset.hold] = Math.max(widths[cell.dataset.hold] ?? 0, width);
-        fixed += Math.max(width, widths[cell.dataset.hold ?? ""] ?? 0);
-      }
-      const capped = head.filter((each) => each.hasAttribute("data-capped"));
-      // A cut value's whole width: its text's, and its own inset (a page set in under its parent).
-      // An address cut in its middle is two runs of text, each measured whole.
-      const textWidth = (cell: HTMLElement | undefined) => {
-        const text = cell?.querySelector<HTMLElement>(".cms-truncate");
-        if (!text) return 0;
-        let width = 0;
-        const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
-        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-          const range = document.createRange();
-          range.selectNodeContents(node);
-          width += range.getBoundingClientRect().width;
-        }
-        return width + parseFloat(getComputedStyle(text).paddingInlineStart);
-      };
-      const bodyRows = [...table.tBodies[0]!.rows].filter((row) => row.cells.length === head.length);
-      const padding = capped[0] ? parseFloat(getComputedStyle(capped[0]).paddingInlineStart) + parseFloat(getComputedStyle(capped[0]).paddingInlineEnd) : 0;
-      // The title's share, and what it leaves unused when every title is shorter, go to the fields after it.
-      const lead = head.findIndex((each) => each.hasAttribute("data-fill"));
-      const leadNeed = Math.max(...[head[lead], ...bodyRows.map((row) => row.cells[lead])].map(textWidth)) + padding;
-      const room = width - fixed;
-      const leadMin = parseFloat(getComputedStyle(head[lead]!).minInlineSize) || 0;
-      const capMin = leadMin / 3;
-      if (!isTight && room < leadMin + capped.length * (capMin + padding)) {
-        loose = { columns, width: fixed + leadMin + capped.length * (capMin + padding) };
-        setTight(true);
-        return;
-      }
-      const share = Math.max((room * 2) / (3 + 2 * capped.length), (room - leadNeed) / capped.length);
-      const cap = capped.length === 0 ? 0 : Math.max(capMin, Math.floor(Math.min(share, (room - leadMin) / capped.length) - padding));
-      for (const cell of capped) {
-        const index = head.indexOf(cell);
-        const need = Math.max(...[cell, ...bodyRows.map((row) => row.cells[index])].map(textWidth));
-        widths[cell.dataset.hold!] = Math.max(widths[cell.dataset.hold!] ?? 0, Math.ceil(Math.min(need, cap) + padding));
-      }
-      measured = { key: at, cap, widths };
-      setHeld(measured);
-    },
-  );
+  const rows = (): Row[] => [
+    ...shownRegions().map((row) => ({
+      id: row.region.fragment,
+      type: FRAGMENT_TYPE,
+      published: row.entry?.published ?? false,
+      draft: row.entry?.draft ?? false,
+      updatedAt: row.entry?.updatedAt ?? "",
+      values: row.entry?.data ?? {},
+      region: row.region,
+    })),
+    ...result().rows,
+  ];
+  const labels = () => result().labels ?? {};
 
-  // Every header that sorts says so: a quiet mark at rest, its direction once sorted (SMALL-6).
-  const sortHeader = (field: string, text: string) => (
-    <button type="button" class="cms-table-sort" data-sorted={view().sort?.field === field ? "" : undefined} onClick={() => sortBy(field)}>
-      <span class="cms-truncate" ref={fullText()}>
-        {text}
-      </span>
-      <Icon class="cms-table-sort-mark" icon={view().sort?.field !== field ? ArrowUpDown : view().sort?.direction === "asc" ? ArrowUp : ArrowDown} size="sm" />
-    </button>
+  // The name column takes the width the others leave; the shown fields after it fit what they hold, each up to a share
+  // (ED-1); the times, the type and the status fit theirs whole.
+  const tableColumns = createMemo((): TableColumn<Row>[] => [
+    ...shown().map(
+      (name, index): TableColumn<Row> => ({
+        id: name,
+        header: header(name),
+        sortable: sortable(name),
+        fill: index === 0,
+        capped: index > 0 && !TIMES.includes(name),
+        ...(pages() && name === "path" ? { cellClass: "cms-mono cms-muted" } : {}),
+        cell: (row, layout) =>
+          index > 0 ? (
+            <CellText>{rowValue(row, name, layout.tight, labels())}</CellText>
+          ) : row.region ? (
+            // Its own address leads to it in place, inside a page.
+            <a class="cms-table-primary cms-truncate" ref={fullText()} {...env.router.link(`${env.basePath}/fragments/${encodeURIComponent(row.region.fragment)}`)}>
+              {`${row.region.label} · every page`}
+            </a>
+          ) : (
+            // A page under another page is set in from it, so the list reads as the site's tree.
+            <a class="cms-table-primary cms-page-title cms-truncate" ref={fullText()} style={{ "--cms-depth": String(row.depth ?? 0) }} {...env.router.link(rowUrl(row))}>
+              {String(row.values[name] ?? "") || "Untitled"}
+            </a>
+          ),
+      }),
+    ),
+    ...(typeColumn() ? [{ id: PAGE_TYPE_COLUMN, header: "Type", sortable: true, cellClass: "cms-muted", cell: (row: Row) => <CellText>{typeLabel(env.config, row.type)}</CellText> }] : []),
+    { id: STATUS_COLUMN, header: "Status", sortable: true, cell: (row, layout) => <PublicationBadge published={row.published} draft={row.draft} scheduled={row.scheduled} short={layout.tight} /> },
+    ...(pages()
+      ? [
+          {
+            id: "$actions",
+            header: "Actions",
+            hidden: true,
+            fixed: true,
+            class: "cms-table-actions",
+            cell: (row: Row) => (
+              <Menu
+                label={`Actions for ${rowName(row)}`}
+                placement="bottom-end"
+                items={[
+                  { label: "Duplicate", icon: Copy, onSelect: () => void duplicate(row) },
+                  { separator: true },
+                  { label: "Delete…", icon: Trash2, danger: true, onSelect: () => setDeleting(row) },
+                ]}
+                trigger={(trigger) => <IconButton icon={Ellipsis} size="sm" label={`Actions for ${rowName(row)}`} {...trigger} />}
+              />
+            ),
+          },
+        ]
+      : []),
+  ]);
+
+  const empty = () => (
+    <Show
+      when={view().filter.items.length > 0 ? lastCondition(view().filter) : undefined}
+      fallback={
+        <EmptyState
+          icon={pages() ? FileText : Inbox}
+          title={pages() ? (filtered() ? "No pages match" : "No pages yet") : "No entries."}
+          description={filtered() ? (allPages() ? "Try a different search or page type." : "Nothing matches the search.") : pages() ? "Create a page to get started." : `Create the first ${label()}.`}
+        />
+      }
+    >
+      {(condition) => (
+        // A filter that matches nothing says so, and offers to take back its last condition (FILTER-8).
+        <EmptyState
+          icon={pages() ? FileText : Inbox}
+          title={pages() ? "No pages match" : "No entries match"}
+          description={`Nothing matches every condition of the filter${view().search.trim() ? " and the search" : ""}.`}
+        >
+          <Button size="sm" onClick={() => setFilter(withoutLast(latest().filter))}>
+            {`Remove “${describe(context, condition())}”`}
+          </Button>
+        </EmptyState>
+      )}
+    </Show>
   );
-  const ariaSort = (field: string) => (view().sort?.field === field ? (view().sort?.direction === "asc" ? "ascending" : "descending") : "none");
+  const notShown = () => (hidden() > 0 ? ` ${hidden()} of them ${hidden() === 1 ? "isn't" : "aren't"} shown in the list now.` : "");
 
   return (
     <div class="cms-page" data-list="">
-      <PageHeader title={listName()} description={pages() ? "All pages. Open one to edit it." : undefined}>
+      <PageHeader title={listName()} description={allPages() ? "All pages. Open one to edit it." : undefined}>
         <Show
           when={pages()}
           fallback={
@@ -387,29 +437,58 @@ export function EntryList(props: { type?: string }) {
           }
         >
           <Button variant="primary" icon={Plus} onClick={() => setCreating(true)}>
-            New page
+            New {label()}
           </Button>
         </Show>
       </PageHeader>
-      <div class="cms-list-tools">
-        <Input
-          type="search"
-          aria-label={`Search ${listName().toLowerCase()}`}
-          placeholder={pages() ? "Search by title or address" : "Search"}
-          leading={<Icon icon={Search} size="sm" />}
-          value={view().search}
-          onInput={(event) => show({ ...latest(), page: 1, search: event.currentTarget.value }, { typing: true })}
-          onBlur={() => void (typing = false)}
-        />
-        <Show when={typeColumn()}>
-          <Select aria-label="Page type" value={quickType()} options={[{ value: "", label: "All types" }, ...types().map((type) => ({ value: type, label: typeLabel(env.config, type) }))]} onChange={(event) => chooseType(event.currentTarget.value)} />
-        </Show>
-        <AddFilter context={context} filter={() => latest().filter} onChange={setFilter} />
-        <Button variant="ghost" disabled={!canSave()} onClick={saveSearch}>
-          Save search
+      <SelectionBar
+        count={selected().length}
+        hidden={hidden()}
+        label={pages() ? "Selected pages" : "Selected entries"}
+        onClear={() => setSelected([])}
+        tools={
+          <>
+            <Input
+              type="search"
+              aria-label={`Search ${listName().toLowerCase()}`}
+              placeholder={pages() ? "Search by title or address" : "Search"}
+              leading={<Icon icon={Search} size="sm" />}
+              value={view().search}
+              onInput={(event) => show({ ...latest(), page: 1, search: event.currentTarget.value }, { typing: true })}
+              onBlur={() => void (typing = false)}
+            />
+            <Show when={typeColumn()}>
+              <Select aria-label="Page type" value={quickType()} options={[{ value: "", label: "All types" }, ...types().map((type) => ({ value: type, label: typeLabel(env.config, type) }))]} onChange={(event) => chooseType(event.currentTarget.value)} />
+            </Show>
+            <AddFilter context={context} filter={() => latest().filter} onChange={setFilter} />
+            <Button variant="ghost" disabled={!canSave()} onClick={saveSearch}>
+              Save search
+            </Button>
+            <MultiSelect
+              label="Columns"
+              reorder
+              options={offered().map((name) => ({ value: name, label: header(name) }))}
+              value={shown()}
+              onChange={setColumns}
+              trigger={(trigger) => (
+                <Button variant="ghost" icon={Columns3} {...trigger}>
+                  Columns
+                </Button>
+              )}
+            />
+          </>
+        }
+      >
+        <Button size="sm" variant="primary" onClick={() => setConfirming("publish")}>
+          Publish…
         </Button>
-        <Menu label="Columns" items={columnMenu()} trigger={(trigger) => <Button variant="ghost" icon={Columns3} {...trigger}>Columns</Button>} />
-      </div>
+        <Button size="sm" variant="secondary" onClick={() => setConfirming("unpublish")}>
+          Unpublish…
+        </Button>
+        <Button size="sm" variant="danger" onClick={() => setBulkDeleting([...selected()])}>
+          Delete…
+        </Button>
+      </SelectionBar>
       <FilterChips context={context} filter={view().filter} latest={() => latest().filter} onChange={setFilter} />
       <Show when={read().dropped.length > 0}>
         <Callout tone="warning">Couldn't use part of this view, so it was left out: {read().dropped.join("; ")}.</Callout>
@@ -428,204 +507,59 @@ export function EntryList(props: { type?: string }) {
           </For>
         </nav>
       </Show>
-      <Show when={selected().length > 0}>
-        <div class="cms-bulk" role="toolbar" aria-label={pages() ? "Selected pages" : "Selected entries"}>
-          <span>{selected().length} selected</span>
-          <Button size="sm" variant="primary" onClick={() => setConfirming("publish")}>
-            Publish…
-          </Button>
-          <Button size="sm" variant="secondary" onClick={() => setConfirming("unpublish")}>
-            Unpublish…
-          </Button>
-          <Button size="sm" variant="danger" onClick={() => setBulkDeleting([...selected()])}>
-            Delete…
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setSelected([])}>
-            Clear selection
-          </Button>
-        </div>
-      </Show>
-      <div class="cms-table-wrap">
-        <Loading
-          fallback={
+      <Loading
+        fallback={
+          <div class="cms-table-wrap">
             <div class="cms-table-loading">
               <Skeleton lines={6} />
             </div>
-          }
-        >
-          {/* Every column but the first fits what it holds, the shown fields up to a share of the width; the first takes the rest. */}
-          <table
-            ref={(element) => {
-              table = element;
-            }}
-            class="cms-table"
-            data-fit=""
-            style={{ "--cms-cap": current() ? `${current()!.cap}px` : undefined }}
-          >
-            <thead>
-              <tr>
-                <th scope="col" class="cms-table-select" data-fit="">
-                  <Checkbox
-                    aria-label={pages() ? "Select every page shown" : "Select every entry shown"}
-                    checked={result().rows.length > 0 && result().rows.every((row) => selected().includes(row.id))}
-                    onChange={(event) => setSelected(event.currentTarget.checked ? [...new Set([...selected(), ...result().rows.map((row) => row.id)])] : selected().filter((id) => !result().rows.some((row) => row.id === id)))}
-                  />
-                </th>
-                <For each={shown()}>
-                  {(name, index) => (
-                    <th
-                      scope="col"
-                      data-fill={index() === 0 ? "" : undefined}
-                      data-fit={index() === 0 ? undefined : ""}
-                      data-capped={index() === 0 || TIMES.includes(name) ? undefined : ""}
-                      data-hold={index() === 0 ? undefined : name}
-                      style={{ "min-inline-size": index() === 0 ? undefined : heldWidth(name) }}
-                      aria-sort={ariaSort(name)}
-                    >
-                      {sortHeader(name, header(name))}
-                    </th>
-                  )}
-                </For>
-                <Show when={typeColumn()}>
-                  <th scope="col" data-fit="" data-hold={PAGE_TYPE_COLUMN} style={{ "min-inline-size": heldWidth(PAGE_TYPE_COLUMN) }} aria-sort={ariaSort(PAGE_TYPE_COLUMN)}>
-                    {sortHeader(PAGE_TYPE_COLUMN, "Type")}
-                  </th>
-                </Show>
-                <th scope="col" data-fit="" data-hold={STATUS_COLUMN} style={{ "min-inline-size": heldWidth(STATUS_COLUMN) }} aria-sort={ariaSort(STATUS_COLUMN)}>
-                  {sortHeader(STATUS_COLUMN, "Status")}
-                </th>
-                <Show when={pages()}>
-                  <th scope="col" class="cms-table-actions" data-fit="">
-                    <span class="cms-sr-only">Actions</span>
-                  </th>
-                </Show>
-              </tr>
-            </thead>
-            <tbody>
-              <For each={shownRegions()}>
-                {(row) => (
-                  <tr data-region={row.region.name}>
-                    <td class="cms-table-select" data-fit="" />
-                    <For each={shown()}>
-                      {(name, index) => (
-                        <td data-fill={index() === 0 ? "" : undefined} data-fit={index() === 0 ? undefined : ""} data-capped={index() === 0 || TIMES.includes(name) ? undefined : ""}>
-                          <Show when={index() === 0} fallback={<CellText>{cell(row.entry?.data[name])}</CellText>}>
-                            {/* Its own address leads to it in place, inside a page. */}
-                            <a class="cms-table-primary cms-truncate" ref={fullText()} {...env.router.link(`${env.basePath}/fragments/${encodeURIComponent(row.region.fragment)}`)}>
-                              {`${row.region.label} · every page`}
-                            </a>
-                          </Show>
-                        </td>
-                      )}
-                    </For>
-                    <td data-fit="">
-                      <PublicationBadge published={row.entry?.published ?? false} draft={row.entry?.draft ?? false} short={tight()} />
-                    </td>
-                  </tr>
-                )}
-              </For>
-              <For
-                each={result().rows}
-                fallback={
-                  <Show when={shownRegions().length === 0}>
-                    <tr>
-                      <td colspan={span()}>
-                        <Show
-                          when={view().filter.items.length > 0 ? lastCondition(view().filter) : undefined}
-                          fallback={
-                            <EmptyState
-                              icon={pages() ? FileText : Inbox}
-                              title={pages() ? (filtered() ? "No pages match" : "No pages yet") : "No entries."}
-                              description={filtered() ? (pages() ? "Try a different search or page type." : "Nothing matches the search.") : pages() ? "Create a page to get started." : `Create the first ${label()}.`}
-                            />
-                          }
-                        >
-                          {(condition) => (
-                            // A filter that matches nothing says so, and offers to take back its last condition (FILTER-8).
-                            <EmptyState
-                              icon={pages() ? FileText : Inbox}
-                              title={pages() ? "No pages match" : "No entries match"}
-                              description={`Nothing matches every condition of the filter${view().search.trim() ? " and the search" : ""}.`}
-                            >
-                              <Button size="sm" onClick={() => setFilter(withoutLast(latest().filter))}>
-                                {`Remove “${describe(context, condition())}”`}
-                              </Button>
-                            </EmptyState>
-                          )}
-                        </Show>
-                      </td>
-                    </tr>
-                  </Show>
-                }
-              >
-                {(row) => (
-                  <tr data-depth={row.depth}>
-                    <td class="cms-table-select" data-fit="">
-                      <Checkbox aria-label={`Select ${rowName(row)}`} checked={selected().includes(row.id)} onChange={() => toggleRow(row.id)} />
-                    </td>
-                    <For each={shown()}>
-                      {(name, index) => (
-                        <td data-fill={index() === 0 ? "" : undefined} data-fit={index() === 0 ? undefined : ""} data-capped={index() === 0 || TIMES.includes(name) ? undefined : ""} class={pages() && name === "path" ? "cms-mono cms-muted" : undefined}>
-                          <Show when={index() === 0} fallback={<CellText>{rowValue(row, name, tight())}</CellText>}>
-                            {/* A page under another page is set in from it, so the list reads as the site's tree. */}
-                            <a class="cms-table-primary cms-page-title cms-truncate" ref={fullText()} style={{ "--cms-depth": String(row.depth ?? 0) }} {...env.router.link(rowUrl(row))}>
-                              {String(row.values[name] ?? "") || "Untitled"}
-                            </a>
-                          </Show>
-                        </td>
-                      )}
-                    </For>
-                    <Show when={typeColumn()}>
-                      <td data-fit="" class="cms-muted">
-                        <CellText>{typeLabel(env.config, row.type)}</CellText>
-                      </td>
-                    </Show>
-                    <td data-fit="">
-                      <PublicationBadge published={row.published} draft={row.draft} scheduled={row.scheduled} short={tight()} />
-                    </td>
-                    <Show when={pages()}>
-                      <td class="cms-table-actions" data-fit="">
-                        <Menu
-                          label={`Actions for ${rowName(row)}`}
-                          placement="bottom-end"
-                          items={[
-                            { label: "Duplicate", icon: Copy, onSelect: () => void duplicate(row) },
-                            { separator: true },
-                            { label: "Delete…", icon: Trash2, danger: true, onSelect: () => setDeleting(row) },
-                          ]}
-                          trigger={(trigger) => <IconButton icon={Ellipsis} size="sm" label={`Actions for ${rowName(row)}`} {...trigger} />}
-                        />
-                      </td>
-                    </Show>
-                  </tr>
-                )}
-              </For>
-            </tbody>
-          </table>
-          <div class="cms-pager">
-            <span role="status" class="cms-muted">
-              {result().total === 0 ? "0" : `${(view().page - 1) * pageSize() + 1}–${Math.min(view().page * pageSize(), result().total)}`} of {result().total}
-            </span>
-            <Show when={last() > 1}>
-              <span class="cms-muted">
-                Page {view().page} of {last()}
-              </span>
-            </Show>
-            <Button size="sm" icon={ChevronLeft} disabled={view().page === 1} onClick={() => show({ ...latest(), page: latest().page - 1 })}>
-              Previous
-            </Button>
-            <Button size="sm" iconEnd={ChevronRight} disabled={view().page >= last()} onClick={() => show({ ...latest(), page: latest().page + 1 })}>
-              Next
-            </Button>
           </div>
-        </Loading>
-      </div>
+        }
+      >
+        <DataTable
+          label={listName()}
+          layoutKey={key()}
+          columns={tableColumns()}
+          rows={rows()}
+          rowKey={(row) => row.id}
+          rowAttrs={(row) => ({ "data-depth": row.depth, "data-region": row.region?.name })}
+          sort={view().sort ? { column: view().sort!.field, direction: view().sort!.direction } : undefined}
+          onSort={sortBy}
+          widths={widths()}
+          onResize={resize}
+          selection={{
+            has: (id) => selected().includes(id),
+            selectable: (row) => !row.region,
+            toggle: (row) => toggleRow(row.id),
+            page: (on) => {
+              const ids = result().rows.map((row) => row.id);
+              setSelected(on ? [...new Set([...selected(), ...ids])] : selected().filter((id) => !ids.includes(id)));
+            },
+            rowLabel: rowName,
+            pageLabel: pages() ? "Select every page shown" : "Select every entry shown",
+          }}
+          empty={empty()}
+          footer={
+            <Pager
+              page={view().page}
+              size={pageSize()}
+              total={result().total}
+              onPage={(page) => show({ ...latest(), page })}
+              onSize={(size) => {
+                env.setPreference(sizeKey(), size);
+                show({ ...latest(), page: 1, size });
+              }}
+            />
+          }
+        />
+      </Loading>
       <BulkDeleteDialog
         ids={bulkDeleting()}
         pages={pages()}
+        hidden={hidden()}
         onClose={() => setBulkDeleting(null)}
-        onDone={(left) => {
-          setSelected(left);
+        onDone={() => {
+          setSelected([]);
           reload();
         }}
       />
@@ -641,10 +575,11 @@ export function EntryList(props: { type?: string }) {
           {confirming() === "publish"
             ? `The current draft of each ${pages() ? "page" : "entry"} goes live right away. Earlier versions stay in each one's history.`
             : "Visitors will stop seeing these right away. They aren't deleted. They stay here as drafts, and their history is retained."}
+          {notShown()}
         </p>
       </ConfirmDialog>
       <Show when={pages()}>
-        <NewPageDialog open={creating()} onClose={() => setCreating(false)} />
+        <NewPageDialog open={creating()} type={allPages() ? undefined : props.type} onClose={() => setCreating(false)} />
         <DeletePageDialog
           page={deleting() ? { id: deleting()!.id, title: rowName(deleting()!) } : null}
           onClose={() => setDeleting(null)}

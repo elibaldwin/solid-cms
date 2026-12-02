@@ -40,6 +40,14 @@ export interface RedirectImport {
   skipped: (RedirectLine & { reason: string })[];
 }
 
+/** What the Redirects list asks for: a page of them, searched and sorted by a column. */
+export interface RedirectPageQuery {
+  search?: string;
+  sort?: { column: "path" | "to" | "madeBy" | "createdAt"; direction: "asc" | "desc" };
+  limit: number;
+  offset: number;
+}
+
 export interface Redirects {
   /**
    * Where a request for `path` is sent, with the request's query (`search`) kept, or null. A published page at the path
@@ -48,6 +56,8 @@ export interface Redirects {
   resolve(path: string, search?: string): Promise<string | null>;
   /** Every redirect, by path; with `search`, those whose path or destination contain it. */
   list(options?: { search?: string }): Promise<Redirect[]>;
+  /** One page of them, searched and sorted as `list` is, with how many match (TABLE-3). */
+  page(options: RedirectPageQuery): Promise<{ rows: Redirect[]; total: number }>;
   /** The redirects that lead to a page: to it by id, and addresses on this site that end at its published path. */
   leadingTo(page: string): Promise<Redirect[]>;
   /** Registers a redirect, or changes the one at the same path. Refused, with why, when it can't work. */
@@ -292,6 +302,19 @@ export function createRedirects(config: Pick<CmsConfig, "pages">, db: Db, onChan
       const { rows } = await db.query<Row>(`select ${columns} from ${REDIRECTS} r order by r.path`);
       const all = rows.map(toRedirect);
       return search === "" ? all : all.filter((row) => row.path.toLowerCase().includes(search) || (row.to ?? "").toLowerCase().includes(search));
+    },
+    async page(options) {
+      const search = options.search?.trim() ?? "";
+      const where = search === "" ? "true" : `(x.path ilike $1 or coalesce(x."to", x.url, '') ilike $1)`;
+      const params = search === "" ? [] : [`%${search.replace(/[\\%_]/g, (char) => `\\${char}`)}%`];
+      const key = { path: "x.path", to: `coalesce(x."to", x.url)`, madeBy: "x.made_by", createdAt: "x.created_at" }[options.sort?.column ?? "path"];
+      const direction = options.sort?.direction === "desc" ? "desc" : "asc";
+      const from = `(select ${columns} from ${REDIRECTS} r) x`;
+      const [found, counted] = await Promise.all([
+        db.query<Row>(`select * from ${from} where ${where} order by ${key} ${direction} nulls last, x.path asc limit ${Math.max(0, Math.floor(options.limit))} offset ${Math.max(0, Math.floor(options.offset))}`, params),
+        db.query<{ count: number }>(`select count(*)::int as count from ${from} where ${where}`, params),
+      ]);
+      return { rows: found.rows.map(toRedirect), total: counted.rows[0]?.count ?? 0 };
     },
     async leadingTo(page) {
       const { rows } = await db.query<{ path: string | null }>(`select ${pathOf("$1")} as path`, [page]);

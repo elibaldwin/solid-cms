@@ -1,15 +1,17 @@
 import { ASSET_TYPE, listColumns } from "@cms/core";
-import { Button, Callout, Checkbox, Dialog, EmptyState, Icon, IconButton, Input, Menu, SegmentedControl, Select, Skeleton, useToast } from "@cms/ui";
-import { ChevronLeft, ChevronRight, Ellipsis, FileText, Folder, FolderPlus, Images, LayoutGrid, List, PanelLeftClose, PanelLeftOpen, Search, Upload } from "@cms/ui/icons";
-import { For, Loading, Show, createMemo, createSignal, createStore, onSettled } from "solid-js";
+import { Button, Callout, Checkbox, DataTable, Dialog, EmptyState, Icon, IconButton, Input, Menu, Pager, SegmentedControl, Select, SelectionBar, Skeleton, fullText, useToast, type TableColumn } from "@cms/ui";
+import { Ellipsis, FileText, Folder, FolderPlus, Images, LayoutGrid, List, PanelLeftClose, PanelLeftOpen, Search, Trash2, Upload } from "@cms/ui/icons";
+import { For, Loading, Show, createEffect, createMemo, createSignal, createStore, onSettled } from "solid-js";
 import type { AssetQuery, AssetRow, EditorApi, SaveResult } from "../../api";
 import { useEnv } from "../../shell/env";
+import { BulkDeleteDialog } from "../BulkDelete";
 import { ConfirmDialog } from "../ConfirmDialog";
+import { PAGE_SIZES } from "../view";
 import { AddFilter, FilterChips, type FilterContext } from "../FilterBar";
 import { FolderNameDialog, FolderPickDialog } from "./FolderDialogs";
 import { ASSETS_DRAG, FolderTree } from "./FolderTree";
 import { assetFacts, assetName, formatBytes, thumbnail } from "./model";
-import { SORTS, UNFILED, defaultPlace, folderName, isWithin, sortValue, trailOf, type AssetPlace } from "./place";
+import { ASSET_PAGE_SIZE, SORTS, UNFILED, defaultPlace, folderName, isWithin, sortValue, trailOf, type AssetPlace } from "./place";
 
 export interface AssetScope {
   under?: string;
@@ -20,6 +22,11 @@ export interface AssetScope {
 /** Below this width the folders are a drawer, opened from a button, rather than a column beside the grid. */
 const NARROW = 720;
 const counted = (count: number, noun = "asset") => `${count} ${noun}${count === 1 ? "" : "s"}`;
+/** The page size a picker starts at. */
+const PICKER_PAGE_SIZE = 25;
+
+/** A row of the list layout: a folder in this one, or an asset. */
+type ListItem = { folder: { path: string; total: number }; asset?: undefined } | { asset: AssetRow; folder?: undefined };
 
 /**
  * The asset library: folders as a tree beside the grid, a trail to where this is, its folders and then its assets, a
@@ -82,11 +89,43 @@ export function AssetBrowser(props: {
     return props.api.assetFolderTree();
   });
   const searching = () => place().search.trim() !== "";
-  const pageSize = () => props.pageSize ?? 24;
+  // Rows a page (TABLE-3): the address's, else the size chosen for the library or the picker, else the list's own. The
+  // grid takes the whole rows nearest it at the columns it has (TABLE-8), so only the last page has a short row.
+  const sizeKey = () => (props.manage ? "list.size.asset" : "list.size.$assetPicker");
+  const chosenSize = () => {
+    const stored = env.preference(sizeKey());
+    return place().size ?? (typeof stored === "number" && PAGE_SIZES.includes(stored) ? stored : (props.pageSize ?? (props.manage ? ASSET_PAGE_SIZE : PICKER_PAGE_SIZE)));
+  };
+  const [gridColumns, setGridColumns] = createSignal(0);
+  const pageSize = () => {
+    const columns = gridColumns();
+    if (place().layout === "list" || columns === 0) return chosenSize();
+    return Math.max(1, Math.min(Math.round(chosenSize() / columns), Math.floor(PAGE_SIZES.at(-1)! / columns))) * columns;
+  };
+  const setSize = (size: number) => {
+    env.setPreference(sizeKey(), size);
+    go({ size });
+  };
+  // The grid's columns, counted as its stylesheet lays them out: a measuring grid with nothing in it, as wide as the real one.
+  let probe: HTMLElement | undefined;
+  createEffect(
+    () => place().layout,
+    (layout) => {
+      const grid = probe;
+      if (layout !== "grid" || !grid) return;
+      const count = () => setGridColumns(getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length);
+      const watch = new ResizeObserver(count);
+      watch.observe(grid);
+      count();
+      return () => watch.disconnect();
+    },
+  );
   // Narrowed by the field it depends on; when none in the folder is named for it, the whole folder, and the browser says so.
   const result = createMemo(async () => {
     void version();
     const now = place();
+    // The grid's page is whole rows, so it is asked for once its columns are counted.
+    if (now.layout === "grid" && gridColumns() === 0) return new Promise<never>(() => {});
     const here = folder();
     const within = root();
     // A search looks in the folder and those in it; from every asset, or those in none, it looks everywhere.
@@ -152,8 +191,16 @@ export function AssetBrowser(props: {
     };
   });
 
-  // Selecting and moving, in the library.
+  // Selecting, moving and deleting, in the library (SEL-2): kept while paging, searching, filtering and changing folder
+  // or layout, and cleared on leaving the library or once an action on them is done.
   const [chosen, setChosen] = createSignal<ReadonlySet<string>>(new Set());
+  const [shownIds, setShownIds] = createSignal<string[]>([]);
+  createEffect(
+    () => result().rows.map((row) => row.id),
+    (ids) => void setShownIds(ids),
+  );
+  const hiddenChosen = () => [...chosen()].filter((id) => !shownIds().includes(id)).length;
+  const [deleting, setDeleting] = createSignal<string[] | null>(null);
   const toggleChosen = (id: string, on: boolean) => {
     const next = new Set(chosen());
     if (on) next.add(id);
@@ -221,6 +268,68 @@ export function AssetBrowser(props: {
     toast?.show({ title: done.length === 1 ? "File uploaded" : `${done.length} files uploaded`, tone: "success" });
     props.onUploaded?.(done);
   }
+
+  // The list layout is the one table (TABLE-7): sorted from its headings, its widths the person's, a name cut with an ellipsis.
+  const listRows = (): ListItem[] => [...subfolders().map((each) => ({ folder: each })), ...result().rows.map((asset) => ({ asset }))];
+  const sortBy = (field: string) => {
+    const now = place().sort ?? { field: "filename", direction: "asc" as const };
+    go({ sort: now.field !== field ? { field, direction: "asc" } : now.direction === "asc" ? { field, direction: "desc" } : undefined });
+  };
+  const widthsKey = () => (props.manage ? "list.widths.asset" : "list.widths.$assetPicker");
+  const listWidths = (): Record<string, number> => {
+    const stored = env.preference(widthsKey());
+    return stored && typeof stored === "object" && !Array.isArray(stored) ? (stored as Record<string, number>) : {};
+  };
+  const resizeColumn = (column: string, width: number | undefined) => {
+    const { [column]: _, ...rest } = listWidths();
+    env.setPreference(widthsKey(), width === undefined ? rest : { ...rest, [column]: width });
+  };
+  const listColumnsOf = (): TableColumn<ListItem>[] => [
+    {
+      id: "filename",
+      header: "Name",
+      sortable: true,
+      fill: true,
+      cell: (row) =>
+        row.folder ? (
+          <button type="button" class="cms-link-button cms-asset-row-name" data-drop={over() === row.folder.path ? "" : undefined} {...dropOnto(row.folder.path)} onClick={() => open(row.folder.path)}>
+            <Icon icon={Folder} />
+            <span class="cms-truncate" ref={fullText()}>
+              <span class="cms-sr-only">Open folder </span>
+              {folderName(row.folder.path)}
+            </span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            class="cms-link-button cms-asset-row-name"
+            aria-pressed={props.selected === undefined ? undefined : props.selected === row.asset.id ? "true" : "false"}
+            draggable={props.manage ? "true" : undefined}
+            onDragStart={(event) => {
+              if (!props.manage || !event.dataTransfer) return;
+              event.dataTransfer.setData(ASSETS_DRAG, JSON.stringify(chosen().has(row.asset.id) ? [...chosen()] : [row.asset.id]));
+              event.dataTransfer.effectAllowed = "move";
+            }}
+            onClick={() => props.onPick(row.asset)}
+          >
+            <span class="cms-asset-row-thumb">
+              <Show when={thumbnail(row.asset)} fallback={<Icon icon={FileText} />}>
+                {(src) => <img src={src()} alt="" loading="lazy" />}
+              </Show>
+            </span>
+            <span class="cms-truncate" ref={fullText()}>
+              <span class="cms-sr-only">{`${props.action} `}</span>
+              {assetName(row.asset)}
+            </span>
+          </button>
+        ),
+    },
+    { id: "mime", header: "Type", sortable: true, cellClass: "cms-muted", cell: (row) => (row.folder ? "Folder" : ((row.asset.mime ?? "").split("/")[1]?.replace("+xml", "").toUpperCase() ?? "")) },
+    { id: "size", header: "Size", sortable: true, cell: (row) => (row.folder ? <span class="cms-muted">{counted(row.folder.total)}</span> : formatBytes(row.asset.size)) },
+    { id: "width", header: "Dimensions", sortable: true, cell: (row) => (row.asset?.width && row.asset.height ? `${row.asset.width} × ${row.asset.height}` : "") },
+    { id: "folder", header: "Folder", sortable: true, capped: true, cell: (row) => (row.asset ? <span class="cms-truncate">{whereFiled(row.asset, false)}</span> : "") },
+    { id: "uses", header: "Referenced by", cell: (row) => (row.folder ? "" : row.asset.uses ? (row.asset.uses === 1 ? "1 entry" : `${row.asset.uses} entries`) : <span class="cms-muted">None</span>) },
+  ];
 
   const real = () => folder() !== "" && folder() !== UNFILED;
   const here = () => (folder() === UNFILED ? "Not in a folder" : folder() ? folderName(folder()) : "All assets");
@@ -311,7 +420,7 @@ export function AssetBrowser(props: {
             <span class="cms-h4">Folders</span>
             <IconButton size="sm" icon={PanelLeftClose} label="Hide folders" onClick={() => setFolded(true)} />
           </div>
-          {folders()}
+          <div class="cms-asset-folders-tree">{folders()}</div>
         </aside>
       </Show>
       <div class="cms-asset-main">
@@ -355,7 +464,13 @@ export function AssetBrowser(props: {
             />
           </Show>
         </div>
-        <div class="cms-list-tools">
+        <SelectionBar
+          count={props.manage ? chosen().size : 0}
+          hidden={hiddenChosen()}
+          label="Selected assets"
+          onClear={() => setChosen(new Set<string>())}
+          tools={
+            <>
           <Input
             type="search"
             aria-label="Search assets"
@@ -377,11 +492,14 @@ export function AssetBrowser(props: {
             />
           </Show>
           <AddFilter context={filterContext} filter={() => place().filter} onChange={(filter) => go({ filter })} />
-          <Select size="sm" aria-label="Sort" value={sortValue(place())} options={SORTS.map((each) => ({ value: each.value, label: each.label }))} onChange={(event) => {
-              const picked = SORTS.find((each) => each.value === event.currentTarget.value);
-              go(picked?.sort ? { sort: { ...picked.sort } } : { sort: undefined });
-            }}
-          />
+          {/* The list sorts from its headings (TABLE-7); the grid keeps its select. */}
+          <Show when={place().layout === "grid"}>
+            <Select size="sm" aria-label="Sort" value={sortValue(place())} options={SORTS.map((each) => ({ value: each.value, label: each.label }))} onChange={(event) => {
+                const picked = SORTS.find((each) => each.value === event.currentTarget.value);
+                go(picked?.sort ? { sort: { ...picked.sort } } : { sort: undefined });
+              }}
+            />
+          </Show>
           <SegmentedControl
             size="sm"
             label="Show as"
@@ -414,7 +532,16 @@ export function AssetBrowser(props: {
               Upload
             </Button>
           </span>
-        </div>
+            </>
+          }
+        >
+          <Button size="sm" icon={Folder} onClick={() => show("moveAssets")}>
+            Move to folder…
+          </Button>
+          <Button size="sm" variant="danger" icon={Trash2} onClick={() => setDeleting([...chosen()])}>
+            Delete…
+          </Button>
+        </SelectionBar>
         <FilterChips context={filterContext} filter={place().filter} latest={() => place().filter} onChange={(filter) => go({ filter })} />
         <Show when={props.scope?.narrowedBy}>
           {(by) => (
@@ -432,196 +559,142 @@ export function AssetBrowser(props: {
             </ul>
           </Callout>
         </Show>
-        <Show when={props.manage && chosen().size > 0}>
-          <div class="cms-bulk" role="toolbar" aria-label="Selected assets">
-            <span>{`${chosen().size} selected`}</span>
-            <Button size="sm" icon={Folder} onClick={() => show("moveAssets")}>
-              Move to folder…
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => setChosen(new Set<string>())}>
-              Clear selection
-            </Button>
-          </div>
-        </Show>
-        <Loading fallback={<Skeleton lines={5} />}>
-          <Show
-            when={place().layout === "list"}
-            fallback={
-              <>
-              <Show when={subfolders().length > 0}>
-                <ul class="cms-folder-tiles" aria-label={folder() ? `Folders in ${here()}` : "Top-level folders"}>
-                  <For each={subfolders()}>
-                    {(each) => (
-                      <li>
-                        <button type="button" class="cms-folder-tile" data-drop={over() === each.path ? "" : undefined} {...dropOnto(each.path)} onClick={() => open(each.path)}>
-                          <Icon icon={Folder} />
-                          <span class="cms-folder-tile-name">
-                            <span class="cms-sr-only">Open folder </span>
-                            {folderName(each.path)}
-                          </span>
-                          <span class="cms-folder-tile-count">{counted(each.total)}</span>
-                        </button>
-                      </li>
-                    )}
-                  </For>
+        <Show
+          when={place().layout === "list"}
+          fallback={
+            <>
+              <div class="cms-asset-scroll">
+                <ul
+                  class="cms-asset-grid cms-asset-grid-probe"
+                  aria-hidden="true"
+                  ref={(element) => {
+                    probe = element;
+                  }}
+                >
+                  <li />
                 </ul>
-              </Show>
-              <ul class="cms-asset-grid" aria-label="Assets">
-                <For
-                  each={result().rows}
-                  fallback={
-                    <Show when={subfolders().length === 0}>
-                      <li class="cms-asset-none">
-                        <EmptyState
-                          icon={Images}
-                          title="No assets."
-                          description={searching() || place().filter.items.length > 0 ? "Nothing matches." : real() ? "This folder is empty. Upload files here, or move assets into it." : "Upload a file, or drag files here."}
-                        />
-                      </li>
-                    </Show>
-                  }
-                >
-                  {(asset) => (
-                    <li class="cms-asset-item">
-                      {/* Named by its own text, with the verb for screen readers: "Open harbor.jpg JPEG · 1600 × 1000". */}
-                      <button
-                        type="button"
-                        class="cms-asset-card"
-                        aria-pressed={props.selected === undefined ? undefined : props.selected === asset.id ? "true" : "false"}
-                        draggable={props.manage ? "true" : undefined}
-                        onDragStart={(event) => {
-                          if (!props.manage || !event.dataTransfer) return;
-                          const ids = chosen().has(asset.id) ? [...chosen()] : [asset.id];
-                          event.dataTransfer.setData(ASSETS_DRAG, JSON.stringify(ids));
-                          event.dataTransfer.effectAllowed = "move";
-                        }}
-                        onClick={() => props.onPick(asset)}
-                      >
-                        <span class="cms-asset-thumb">
-                          <Show when={thumbnail(asset)} fallback={<Icon icon={FileText} size="lg" />}>
-                            {(src) => <img src={src()} alt="" loading="lazy" />}
-                          </Show>
-                        </span>
-                        <span class="cms-asset-name">
-                          <span class="cms-sr-only">{`${props.action} `}</span>
-                          {assetName(asset)}
-                        </span>
-                        <span class="cms-asset-facts">{assetFacts(asset)}</span>
-                      </button>
-                      <Show when={props.manage}>
-                        <Checkbox class="cms-asset-select" aria-label={`Select ${assetName(asset)}`} checked={chosen().has(asset.id)} onChange={(event) => toggleChosen(asset.id, event.currentTarget.checked)} />
+                <Loading fallback={<Skeleton lines={5} />}>
+                <Show when={subfolders().length > 0}>
+                  <ul class="cms-folder-tiles" aria-label={folder() ? `Folders in ${here()}` : "Top-level folders"}>
+                    <For each={subfolders()}>
+                      {(each) => (
+                        <li>
+                          <button type="button" class="cms-folder-tile" data-drop={over() === each.path ? "" : undefined} {...dropOnto(each.path)} onClick={() => open(each.path)}>
+                            <Icon icon={Folder} />
+                            <span class="cms-folder-tile-name">
+                              <span class="cms-sr-only">Open folder </span>
+                              {folderName(each.path)}
+                            </span>
+                            <span class="cms-folder-tile-count">{counted(each.total)}</span>
+                          </button>
+                        </li>
+                      )}
+                    </For>
+                  </ul>
+                </Show>
+                <ul class="cms-asset-grid" aria-label="Assets">
+                  <For
+                    each={result().rows}
+                    fallback={
+                      <Show when={subfolders().length === 0}>
+                        <li class="cms-asset-none">
+                          <EmptyState
+                            icon={Images}
+                            title="No assets."
+                            description={searching() || place().filter.items.length > 0 ? "Nothing matches." : real() ? "This folder is empty. Upload files here, or move assets into it." : "Upload a file, or drag files here."}
+                          />
+                        </li>
                       </Show>
-                      <Show when={searching()}>{whereFiled(asset)}</Show>
-                    </li>
-                  )}
-                </For>
-              </ul>
-              </>
-            }
-          >
-            <table class="cms-table cms-asset-table" aria-label="Assets">
-              <thead>
-                <tr>
-                  <Show when={props.manage}>
-                    <th class="cms-table-select">
-                      <span class="cms-sr-only">Selected</span>
-                    </th>
-                  </Show>
-                  <th>Name</th>
-                  <th>Type</th>
-                  <th>Size</th>
-                  <th>Dimensions</th>
-                  <th>Folder</th>
-                  <th>Referenced by</th>
-                </tr>
-              </thead>
-              <tbody>
-                <For each={subfolders()}>
-                  {(each) => (
-                    <tr>
-                      <Show when={props.manage}>
-                        <td />
-                      </Show>
-                      <td>
-                        <button type="button" class="cms-link-button cms-asset-row-name" data-drop={over() === each.path ? "" : undefined} {...dropOnto(each.path)} onClick={() => open(each.path)}>
-                          <Icon icon={Folder} />
-                          <span class="cms-sr-only">Open folder </span>
-                          {folderName(each.path)}
-                        </button>
-                      </td>
-                      <td class="cms-muted">Folder</td>
-                      <td class="cms-muted">{counted(each.total)}</td>
-                      <td />
-                      <td />
-                      <td />
-                    </tr>
-                  )}
-                </For>
-                <For
-                  each={result().rows}
-                  fallback={
-                    <Show when={subfolders().length === 0}>
-                      <tr>
-                        <td colspan={7} class="cms-muted">
-                          {searching() || place().filter.items.length > 0 ? "Nothing matches." : "No assets."}
-                        </td>
-                      </tr>
-                    </Show>
-                  }
-                >
-                  {(asset) => (
-                    <tr>
-                      <Show when={props.manage}>
-                        <td class="cms-table-select">
-                          <Checkbox aria-label={`Select ${assetName(asset)}`} checked={chosen().has(asset.id)} onChange={(event) => toggleChosen(asset.id, event.currentTarget.checked)} />
-                        </td>
-                      </Show>
-                      <td>
+                    }
+                  >
+                    {(asset) => (
+                      <li class="cms-asset-item">
+                        {/* Named by its own text, with the verb for screen readers: "Open harbor.jpg JPEG · 1600 × 1000". */}
                         <button
                           type="button"
-                          class="cms-link-button cms-asset-row-name"
+                          class="cms-asset-card"
                           aria-pressed={props.selected === undefined ? undefined : props.selected === asset.id ? "true" : "false"}
                           draggable={props.manage ? "true" : undefined}
                           onDragStart={(event) => {
                             if (!props.manage || !event.dataTransfer) return;
-                            event.dataTransfer.setData(ASSETS_DRAG, JSON.stringify(chosen().has(asset.id) ? [...chosen()] : [asset.id]));
+                            const ids = chosen().has(asset.id) ? [...chosen()] : [asset.id];
+                            event.dataTransfer.setData(ASSETS_DRAG, JSON.stringify(ids));
                             event.dataTransfer.effectAllowed = "move";
                           }}
                           onClick={() => props.onPick(asset)}
                         >
-                          <Show when={thumbnail(asset, 80)} fallback={<Icon icon={FileText} />}>
-                            {(src) => <img class="cms-asset-row-thumb" src={src()} alt="" loading="lazy" />}
-                          </Show>
-                          <span class="cms-sr-only">{`${props.action} `}</span>
-                          {assetName(asset)}
+                          <span class="cms-asset-thumb">
+                            <Show when={thumbnail(asset)} fallback={<Icon icon={FileText} size="lg" />}>
+                              {(src) => <img src={src()} alt="" loading="lazy" />}
+                            </Show>
+                          </span>
+                          <span class="cms-asset-name">
+                            <span class="cms-sr-only">{`${props.action} `}</span>
+                            {assetName(asset)}
+                          </span>
+                          <span class="cms-asset-facts">{assetFacts(asset)}</span>
                         </button>
-                      </td>
-                      <td class="cms-muted">{(asset.mime ?? "").split("/")[1]?.replace("+xml", "").toUpperCase() ?? ""}</td>
-                      <td>{formatBytes(asset.size)}</td>
-                      <td>{asset.width && asset.height ? `${asset.width} × ${asset.height}` : ""}</td>
-                      <td>{whereFiled(asset, false)}</td>
-                      <td>{asset.uses ? (asset.uses === 1 ? "1 entry" : `${asset.uses} entries`) : <span class="cms-muted">None</span>}</td>
-                    </tr>
-                  )}
-                </For>
-              </tbody>
-            </table>
-          </Show>
-          {/* A folder that holds only folders has no page of assets to count (SMALL-3). */}
-          <Show when={result().total > 0}>
-          <div class="cms-pager">
-            <span role="status" class="cms-muted">
-              {`${(place().page - 1) * pageSize() + 1}–${Math.min(place().page * pageSize(), result().total)}`} of {result().total}
-            </span>
-            <Button size="sm" icon={ChevronLeft} disabled={place().page === 1} onClick={() => go({ page: place().page - 1 })}>
-              Previous
-            </Button>
-            <Button size="sm" iconEnd={ChevronRight} disabled={place().page * pageSize() >= result().total} onClick={() => go({ page: place().page + 1 })}>
-              Next
-            </Button>
-          </div>
-          </Show>
-        </Loading>
+                        <Show when={props.manage}>
+                          <Checkbox class="cms-asset-select" aria-label={`Select ${assetName(asset)}`} checked={chosen().has(asset.id)} onChange={(event) => toggleChosen(asset.id, event.currentTarget.checked)} />
+                        </Show>
+                        <Show when={searching()}>{whereFiled(asset)}</Show>
+                      </li>
+                    )}
+                  </For>
+                </ul>
+                </Loading>
+              </div>
+              {/* A folder that holds only folders has no page of assets to count (SMALL-3). */}
+              <Loading>
+                <Show when={result().total > 0}>
+                  <Pager page={place().page} size={pageSize()} total={result().total} onPage={(page) => go({ page })} onSize={setSize} />
+                </Show>
+              </Loading>
+            </>
+          }
+        >
+          <Loading fallback={<Skeleton lines={5} />}>
+            <DataTable
+              label="Assets"
+              class="cms-asset-table"
+              layoutKey={`assets|${props.manage ? "library" : "picker"}`}
+              columns={listColumnsOf()}
+              rows={listRows()}
+              rowKey={(row) => (row.asset ? row.asset.id : `folder:${row.folder.path}`)}
+              sort={place().sort ? { column: place().sort!.field, direction: place().sort!.direction } : { column: "filename", direction: "asc" }}
+              onSort={sortBy}
+              widths={listWidths()}
+              onResize={resizeColumn}
+              {...(props.manage
+                ? {
+                    selection: {
+                      has: (key: string) => chosen().has(key),
+                      selectable: (row: ListItem) => !!row.asset,
+                      toggle: (row: ListItem) => {
+                        if (row.asset) toggleChosen(row.asset.id, !chosen().has(row.asset.id));
+                      },
+                      page: (on: boolean) => {
+                        const next = new Set(chosen());
+                        for (const row of result().rows) {
+                          if (on) next.add(row.id);
+                          else next.delete(row.id);
+                        }
+                        setChosen(next);
+                      },
+                      rowLabel: (row: ListItem) => (row.asset ? assetName(row.asset) : folderName(row.folder.path)),
+                      pageLabel: "Select every asset shown",
+                    },
+                  }
+                : {})}
+              empty={<p class="cms-muted">{searching() || place().filter.items.length > 0 ? "Nothing matches." : "No assets."}</p>}
+              footer={
+                <Show when={result().total > 0}>
+                  <Pager page={place().page} size={pageSize()} total={result().total} onPage={(page) => go({ page })} onSize={setSize} />
+                </Show>
+              }
+            />
+          </Loading>
+        </Show>
       </div>
       <p class="cms-asset-drop-note" aria-hidden="true">
         Drop files to upload
@@ -657,6 +730,17 @@ export function AssetBrowser(props: {
             skip={folder()}
             onClose={close}
             onPick={moveFolderInto}
+          />
+          <BulkDeleteDialog
+            ids={deleting()}
+            pages={false}
+            assets
+            hidden={hiddenChosen()}
+            onClose={() => setDeleting(null)}
+            onDone={() => {
+              setChosen(new Set<string>());
+              changed();
+            }}
           />
           <FolderPickDialog
             open={dialog.open === "moveAssets"}

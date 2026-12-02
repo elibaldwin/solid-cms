@@ -249,7 +249,9 @@ test("ASSET-8: the library filters as the other lists do, kept in the address an
   await page.goto(at(box));
   await page.getByRole("button", { name: "Add filter" }).click();
   await page.getByRole("button", { name: "Kind of file" }).click();
-  await page.getByRole("group", { name: "Kind of file" }).getByLabel("Document").check();
+  // Its values are chosen in the one list for choosing several (SEL-4), which stays open while ticking.
+  await page.getByRole("listbox", { name: "Kind of file" }).getByRole("option", { name: "Document" }).click();
+  await expect(page.getByRole("listbox", { name: "Kind of file" }).getByRole("option", { name: "Document" })).toHaveAttribute("aria-selected", "true");
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(opened(page)).toHaveText([new RegExp(`table-${run}`)]);
   await expect(page).toHaveURL(/f=%24kind\.anyOf%3Adocument/);
@@ -298,7 +300,7 @@ test("ASSET-1 and ASSET-2: at 1440 a count shows whole beside a name that gives 
     });
   // Upload is on the search's row, unless the row can't hold everything with the search at its narrowest.
   const tools = (scope: Page | ReturnType<Page["getByRole"]>) =>
-    scope.locator(".cms-asset-main > .cms-list-tools").evaluate((row) => {
+    scope.locator(".cms-asset-main .cms-list-tools").evaluate((row) => {
       const kids = [...row.children].filter((kid) => kid.getBoundingClientRect().width > 0) as HTMLElement[];
       const search = kids.find((kid) => kid.classList.contains("cms-input"))!;
       const upload = row.querySelector(".cms-asset-tools-end")!.getBoundingClientRect();
@@ -350,11 +352,19 @@ test("SMALL-3: a folder that holds only folders gives no count of its own, and t
   await page.route("**/admin/api/assetFolderTree", (route) => route.fulfill({ json: { value: folders } }));
   await page.goto("/admin/assets");
   await expect(tree(page).getByRole("treeitem", { name: "Folder 39, 1039 assets" })).toBeAttached();
+  // The tree scrolls on its own under a head that stays, as tall as the library (TABLE-2).
   const room = await page.getByRole("complementary", { name: "Folders" }).evaluate((aside) => {
-    const edge = aside.getBoundingClientRect().left + aside.clientWidth;
-    return { scrolls: aside.scrollHeight > aside.clientHeight, closest: Math.min(...[...aside.querySelectorAll(".cms-tree-detail")].map((count) => edge - count.getBoundingClientRect().right)) };
+    const scroller = aside.querySelector<HTMLElement>(".cms-asset-folders-tree")!;
+    const head = aside.querySelector(".cms-asset-folders-head")!;
+    const edge = scroller.getBoundingClientRect().left + scroller.clientWidth;
+    return {
+      scrolls: scroller.scrollHeight > scroller.clientHeight,
+      headApart: !scroller.contains(head),
+      fullHeight: Math.abs(aside.getBoundingClientRect().bottom - document.querySelector(".cms-main")!.getBoundingClientRect().bottom) < 40,
+      closest: Math.min(...[...aside.querySelectorAll(".cms-tree-detail")].map((count) => edge - count.getBoundingClientRect().right)),
+    };
   });
-  expect(room.scrolls).toBe(true);
+  expect(room).toMatchObject({ scrolls: true, headApart: true, fullHeight: true });
   // Room for a scrollbar drawn over the rows, as the platform's overlay scrollbars are.
   expect(room.closest).toBeGreaterThanOrEqual(12);
 });

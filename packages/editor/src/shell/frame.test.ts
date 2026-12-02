@@ -22,8 +22,9 @@ describe("groups of types", () => {
     expect(groupNames(config(["Writing", "Data"]))).toEqual(["Writing", "Data"]);
     // A group the order leaves out follows those it names.
     expect(groupNames(config(["Writing"]))).toEqual(["Writing", "Data"]);
-    const { items, groups } = navGroups(config(["Writing", "Data"]), "/admin");
-    expect(items.map((item) => item.label)).toEqual(["Pages", "Assets", "Scheduled", "Redirects", "Notes"]);
+    const { pages, items, groups } = navGroups(config(["Writing", "Data"]), "/admin");
+    expect(pages.items.map((item) => item.label)).toEqual(["All pages"]);
+    expect(items.map((item) => item.label)).toEqual(["Assets", "Scheduled", "Redirects", "Notes"]);
     expect(groups.map((group) => [group.name, group.items.map((item) => item.label)])).toEqual([
       ["Writing", ["Authors", "Posts"]],
       ["Data", ["Datasets", "Sources"]],
@@ -36,7 +37,7 @@ describe("groups of types", () => {
 
   test("GROUP-2: the frame drawn before the editor loads has the same headings, each row one line", () => {
     const html = frameHtml(config(["Writing", "Data"]), "/admin", "/admin/content/post");
-    expect([...html.matchAll(/data-nav-group="([^"]+)"/g)].map((match) => match[1])).toEqual(["Writing", "Data"]);
+    expect([...html.matchAll(/data-nav-group="([^"]+)"/g)].map((match) => match[1])).toEqual(["$pages", "Writing", "Data"]);
     expect(html).toMatch(/aria-current="page"><svg[^]*?<span class="cms-truncate">Posts<\/span><\/a>/);
   });
 });

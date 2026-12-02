@@ -83,7 +83,6 @@ export interface ListQuery extends EntryQuery {
   type?: string;
   filter?: Filter;
 }
-
 export interface ListRow extends EntryRow {
   type: string;
   updatedAt: string;
@@ -97,6 +96,8 @@ export interface ListResult {
   rows: ListRow[];
   total: number;
   dropped: string[];
+  /** The names of the entries a reference column's values point at, by id (TABLE-6). */
+  labels?: Record<string, string>;
 }
 
 export interface LoadedEntry {
@@ -269,6 +270,16 @@ export interface RedirectRow {
 export interface RedirectList {
   rows: RedirectRow[];
   canChange: boolean;
+  /** How many match in all, when a page of them was asked for. */
+  total?: number;
+}
+
+/** A page of redirects, searched and sorted by the server (TABLE-3). */
+export interface RedirectQuery {
+  search?: string;
+  sort?: { field: "path" | "to" | "madeBy" | "createdAt"; direction: "asc" | "desc" };
+  page: number;
+  pageSize: number;
 }
 
 export type AddRedirectResult = { ok: true; redirect: RedirectRow } | { ok: false; issues: Issue[] };
@@ -383,8 +394,10 @@ export interface EditorApi {
   updateAsset(id: string, values: Record<string, unknown>): Promise<SaveResult>;
   /** Refused, with where it is used, while anything references the asset. */
   deleteAsset(id: string): Promise<SaveResult>;
+  /** Deletes several assets with their stored files (SEL-3). One something refers to is kept and said, with what refers to it. */
+  deleteAssets(ids: string[]): Promise<BulkDeleteResult>;
   /** Every redirect, by path; with a search, those whose path or destination contain it. */
-  listRedirects(search?: string): Promise<RedirectList>;
+  listRedirects(query?: string | RedirectQuery): Promise<RedirectList>;
   /** The other addresses that lead to a page. */
   pageRedirects(id: string): Promise<RedirectList>;
   /** Registers a redirect from a path to a page's or another address, or to a page by id. Refused, with why, when it can't work. */

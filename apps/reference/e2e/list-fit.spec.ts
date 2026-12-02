@@ -131,12 +131,12 @@ test("FILTER-4 and ED-1: a type's list fits the same, with a column added or tak
   };
   await check();
   await page.getByRole("button", { name: "Columns" }).click();
-  await page.getByRole("menuitemcheckbox", { name: "Description" }).click();
+  await page.getByRole("option", { name: "Description" }).click();
   await expect(headers).toHaveCount(6);
   await page.keyboard.press("Escape");
   await check();
   await page.getByRole("button", { name: "Columns" }).click();
-  await page.getByRole("menuitemcheckbox", { name: "Description" }).click();
+  await page.getByRole("option", { name: "Description" }).click();
   await expect(headers).toHaveCount(7);
   await page.keyboard.press("Escape");
   await check();
@@ -172,7 +172,7 @@ test("SMALL-13: the title keeps a readable width at 1024, 1280 and 1440; the tim
     const columns = page.locator("thead th");
     const title = columns.filter({ hasText: "Title" });
     const changed = page.locator("tbody tr").nth(1);
-    const scrolls = () => page.locator(".cms-table-wrap").evaluate((wrap) => wrap.scrollWidth > wrap.clientWidth);
+    const scrolls = () => page.locator(".cms-table-scroll").evaluate((wrap) => wrap.scrollWidth > wrap.clientWidth);
     await expect.poll(async () => (await title.boundingBox())!.width).toBeGreaterThanOrEqual(192);
     if (width === 1024) {
       // The others give way first: the date without its hour, the status in a word, and nothing to scroll yet.
@@ -195,6 +195,6 @@ test("SMALL-13: the title keeps a readable width at 1024, 1280 and 1440; the tim
   await expect(changed.locator("td").nth(3)).toHaveText(/\d{1,2}:\d{2}/);
   // Narrower still, the title keeps its width and the list scrolls sideways.
   await page.setViewportSize({ width: 800, height: 900 });
-  await expect.poll(() => page.locator(".cms-table-wrap").evaluate((wrap) => wrap.scrollWidth > wrap.clientWidth)).toBe(true);
+  await expect.poll(() => page.locator(".cms-table-scroll").evaluate((wrap) => wrap.scrollWidth > wrap.clientWidth)).toBe(true);
   expect((await page.locator("thead th").filter({ hasText: "Title" }).boundingBox())!.width).toBeGreaterThanOrEqual(192);
 });

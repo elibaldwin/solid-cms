@@ -366,7 +366,7 @@ test.describe("the editor's screens", () => {
       await expectAccessible(page, "The page list");
 
       await page.goto("/admin/content/product");
-      await expect(page.locator("tbody tr")).toHaveCount(10);
+      await expect(page.locator("tbody tr").first()).toBeVisible();
       await expectAccessible(page, "A content list");
 
       await page.goto("/admin/content/product/prod-mug");

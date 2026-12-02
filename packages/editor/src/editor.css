@@ -165,8 +165,19 @@
 .cms-form {
   max-inline-size: calc(var(--cms-form-max) + var(--cms-space-16));
 }
+/* A list fills the height there is: its heading and tools stay, and its rows scroll under their headings (TABLE-2). */
 .cms-page[data-list] {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
   max-inline-size: var(--cms-list-max);
+}
+.cms-page[data-list] > * {
+  flex: none;
+}
+.cms-page[data-list] > .cms-table-wrap {
+  flex: 0 1 auto;
+  min-block-size: calc(var(--cms-space-16) * 3);
 }
 .cms-page-header {
   display: flex;
@@ -178,15 +189,11 @@
   display: grid;
   gap: var(--cms-space-1);
 }
-.cms-page-actions,
-.cms-list-tools {
+.cms-page-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--cms-space-2);
-}
-.cms-list-tools > .cms-input {
-  inline-size: var(--cms-panel-default);
 }
 /* A list's filter (FILTER-5): its conditions as chips, a group of them boxed, and the popover that makes one. */
 .cms-filters {
@@ -244,11 +251,6 @@
   align-items: center;
   gap: var(--cms-space-2);
 }
-.cms-filter-choices {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cms-space-1);
-}
 .cms-filter-form-actions {
   display: flex;
   justify-content: flex-end;
@@ -282,15 +284,10 @@
 }
 
 /* Tables and cards */
-.cms-table-wrap,
 .cms-card {
   border: var(--cms-hairline) solid var(--cms-border);
   border-radius: var(--cms-radius-lg);
   background: var(--cms-surface);
-}
-/* A list that can't give its title a readable width scrolls sideways (SMALL-13). */
-.cms-table-wrap {
-  overflow: auto hidden;
 }
 .cms-card {
   display: grid;
@@ -299,79 +296,6 @@
 }
 .cms-table-loading {
   padding: var(--cms-space-5);
-}
-/* Columns keep their widths whatever the rows hold, and a long value stays on one line, ending in an ellipsis (ED-1). */
-.cms-table {
-  inline-size: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-}
-.cms-table td:not([colspan]) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.cms-table th {
-  block-size: var(--cms-control-h-lg);
-  padding-inline: var(--cms-space-4);
-  border-block-end: var(--cms-hairline) solid var(--cms-border);
-  background: var(--cms-bg);
-  color: var(--cms-text-muted);
-  font-size: var(--cms-text-sm);
-  font-weight: var(--cms-weight-medium);
-  text-align: start;
-  white-space: nowrap;
-}
-.cms-table td {
-  block-size: var(--cms-space-10);
-  padding-inline: var(--cms-space-4);
-  border-block-end: var(--cms-hairline) solid var(--cms-border);
-}
-.cms-table tbody tr:last-child td {
-  border-block-end: 0;
-}
-.cms-table tbody tr:hover {
-  background: var(--cms-hover);
-}
-.cms-table-primary {
-  color: var(--cms-text);
-  font-weight: var(--cms-weight-medium);
-}
-.cms-table-sort {
-  display: inline-flex;
-  align-items: center;
-  max-inline-size: 100%;
-  gap: var(--cms-space-1);
-  padding: var(--cms-space-0);
-  border: 0;
-  border-radius: var(--cms-radius-xs);
-  background: transparent;
-  font-weight: inherit;
-  cursor: pointer;
-}
-.cms-table-sort:hover,
-.cms-table-sort[data-sorted] {
-  color: var(--cms-text);
-}
-.cms-table-sort-mark {
-  flex: none;
-  color: var(--cms-text-subtle);
-}
-.cms-table-sort:hover > .cms-table-sort-mark,
-.cms-table-sort[data-sorted] > .cms-table-sort-mark {
-  color: var(--cms-accent-text);
-}
-.cms-pager {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--cms-space-2);
-  padding: var(--cms-space-2) var(--cms-space-4);
-  border-block-start: var(--cms-hairline) solid var(--cms-border);
-}
-.cms-pager > [role="status"] {
-  margin-inline-end: auto;
-  font-size: var(--cms-text-sm);
 }
 
 /* Entry form */
@@ -1536,21 +1460,32 @@ button.cms-outline-region[aria-pressed="true"] {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-items: start;
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--cms-space-4);
   border-radius: var(--cms-radius-lg);
+}
+/* The library fills the height there is: the folders and the assets each scroll on their own (TABLE-2). */
+.cms-page[data-list] > .cms-asset-browser {
+  flex: 1 1 auto;
+  min-block-size: 0;
 }
 .cms-asset-browser[data-folders] {
   grid-template-columns: calc(var(--cms-space-16) * 3.5) minmax(0, 1fr);
 }
+/* Its head stays; the tree under it scrolls, as tall as the library. */
 .cms-asset-folders {
-  position: sticky;
-  inset-block-start: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cms-space-2);
+  min-block-size: 0;
+}
+.cms-asset-folders-tree {
   display: grid;
   /* The tree is as wide as the column, never as its longest row: a name gives way, a count doesn't. */
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--cms-space-2);
-  max-block-size: 80dvh;
+  flex: 1 1 auto;
+  align-content: start;
+  min-block-size: 0;
   overflow: auto;
   scrollbar-gutter: stable;
 }
@@ -1583,9 +1518,33 @@ dialog.cms-drawer.cms-drawer-start {
   margin-inline: 0 auto;
 }
 .cms-asset-main {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--cms-space-4);
+  min-block-size: 0;
   min-inline-size: 0;
+}
+.cms-asset-main > * {
+  flex: none;
+}
+.cms-asset-main > .cms-asset-scroll,
+.cms-asset-main > .cms-table-wrap {
+  flex: 0 1 auto;
+  min-block-size: calc(var(--cms-space-16) * 2);
+}
+.cms-asset-scroll {
+  display: grid;
+  align-content: start;
+  gap: var(--cms-space-4);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+/* An empty grid as wide as the real one, to count its columns (TABLE-8). */
+.cms-asset-grid-probe {
+  block-size: 0;
+  margin-block-end: calc(var(--cms-space-4) * -1);
+  overflow: hidden;
+  visibility: hidden;
 }
 /* Where this is: each folder above a link to it (ASSET-2) */
 .cms-asset-where {
@@ -1680,7 +1639,7 @@ dialog.cms-drawer.cms-drawer-start {
   box-shadow: inset 0 0 0 var(--cms-hairline) var(--cms-accent);
 }
 /* The tools hold one row as long as they can: the search gives way before Upload wraps. */
-.cms-asset-main > .cms-list-tools > .cms-input {
+.cms-asset-main .cms-list-tools > .cms-input {
   flex: 1 1 calc(var(--cms-space-16) * 2);
   inline-size: auto;
   max-inline-size: var(--cms-panel-default);
@@ -1701,15 +1660,27 @@ dialog.cms-drawer.cms-drawer-start {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A name in the list is cut with an ellipsis, its thumbnail kept whole (TABLE-7). */
 .cms-asset-row-name {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: var(--cms-space-2);
+  max-inline-size: 100%;
+  min-inline-size: 0;
 }
 .cms-asset-row-thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
   inline-size: var(--cms-space-8);
   block-size: var(--cms-space-8);
+  overflow: hidden;
   border-radius: var(--cms-radius-sm);
+  background: var(--cms-surface-sunken);
+}
+.cms-asset-row-thumb > img {
+  inline-size: 100%;
+  block-size: 100%;
   object-fit: cover;
 }
 .cms-asset-tools-end {
@@ -1861,10 +1832,6 @@ dialog.cms-drawer.cms-drawer-start {
 .cms-page-title {
   padding-inline-start: calc(var(--cms-tree-indent) * var(--cms-depth, 0));
 }
-.cms-table-actions {
-  inline-size: calc(var(--cms-control-h-sm) + var(--cms-space-4) * 2);
-  text-align: end;
-}
 .cms-choices {
   display: grid;
   gap: var(--cms-space-2);
@@ -1995,31 +1962,6 @@ dialog.cms-drawer.cms-drawer-start {
   justify-content: flex-end;
   gap: var(--cms-space-1);
 }
-/*
- * A table whose columns fit what they hold: each [data-fit] column is as wide as its widest value, on one line, and the
- * [data-fill] column takes what is left, its value cut short with an ellipsis. The Scheduled screen's When, Change and
- * actions fit; the entry fills.
- */
-.cms-table[data-fit] {
-  table-layout: auto;
-}
-.cms-table[data-fit] [data-fit] {
-  inline-size: 1%;
-  white-space: nowrap;
-}
-.cms-table[data-fit] [data-fill] {
-  inline-size: 100%;
-  max-inline-size: 0;
-}
-/* The column that names the row keeps a width a title can be read in (SMALL-13). */
-.cms-table[data-fit] th[data-fill] {
-  min-inline-size: calc(var(--cms-space-16) * 3);
-}
-/* Two filling columns (a redirect's From and To) share what is left evenly. */
-.cms-table[data-fit]:has(th[data-fill] ~ th[data-fill]) [data-fill] {
-  inline-size: 50%;
-}
-/* A list's shown fields after the first fit what they hold, up to the share the list measured (--cms-cap); the first fills the rest. */
 /* An address cut in its middle: what is before its last two parts gives way first, so the end that differs shows. */
 .cms-truncate.cms-truncate-middle {
   display: flex;
@@ -2036,12 +1978,6 @@ dialog.cms-drawer.cms-drawer-start {
 }
 .cms-truncate-tail {
   flex: 0 1 auto;
-}
-.cms-table[data-fit] [data-capped] .cms-truncate {
-  max-inline-size: var(--cms-cap, calc(var(--cms-space-16) * 4));
-}
-.cms-table[data-fit] .cms-row-actions {
-  flex-wrap: nowrap;
 }
 /* A scheduled entry's status opens its schedule (SCHED-2) */
 .cms-status-button {
@@ -2150,8 +2086,7 @@ dialog.cms-drawer {
 }
 
 /* Lists: saved searches, bulk actions, a column of checkboxes */
-.cms-saved-searches,
-.cms-bulk {
+.cms-saved-searches {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2161,15 +2096,6 @@ dialog.cms-drawer {
 .cms-saved-search {
   display: inline-flex;
   align-items: center;
-}
-.cms-bulk {
-  padding: var(--cms-space-2) var(--cms-space-3);
-  border-radius: var(--cms-radius-md);
-  background: var(--cms-surface-sunken);
-  font-size: var(--cms-text-sm);
-}
-.cms-table-select {
-  inline-size: calc(var(--cms-icon) + var(--cms-space-4) * 2);
 }
 /* Rich text: a value an import kept that is in no design token, and what the toolbar says about it (RT-2). */
 .cms-rich-legacy {

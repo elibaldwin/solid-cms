@@ -225,7 +225,7 @@ export function createBrowser(config: Pick<CmsConfig, "types" | "pages">, db: Db
       // In the tree order a page is set in under each page above it: those are looked up for this page of rows alone.
       if (options.sort?.column === "tree" && config.pages) {
         const wanted = [...new Set(rows.flatMap((row) => parentPaths(String(row.values.path ?? ""))))];
-        const pageTypes = [...config.pages.keys()].filter((type) => config.types.get(type)?.fields.path);
+        const pageTypes = options.types.filter((type) => config.pages?.has(type) && config.types.get(type)?.fields.path);
         const existing = new Set<string>();
         if (wanted.length > 0 && pageTypes.length > 0) {
           const { rows: paths } = await db.query<{ path: string }>(pageTypes.map((type) => `select path from ${quote(tableName(type))} where path = any($1::text[])`).join(" union "), [wanted]);

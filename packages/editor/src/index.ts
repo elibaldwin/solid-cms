@@ -5,4 +5,4 @@ export type { AssetFolders, AssetQuery, AssetRow, LoadedAsset } from "./api";
 export type { CreateResult, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, ListQuery, ListResult, ListRow,
   UsageSummary,
   EntryBrief,
-  BulkDeleteResult, DrawnSide, EntryChanges, VersionSide, FragmentSummary, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, ScheduleMark, DiscardedDraft, BulkResult, AddRedirectResult, RedirectList, RedirectRow } from "./api";
+  BulkDeleteResult, DrawnSide, EntryChanges, VersionSide, FragmentSummary, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, ScheduleMark, DiscardedDraft, BulkResult, AddRedirectResult, RedirectList, RedirectQuery, RedirectRow } from "./api";

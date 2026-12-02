@@ -61,7 +61,7 @@ test("UI-1: every token a component uses is defined, with light and dark values 
   const defined = new Set([...tokens!.css.matchAll(/(--cms-[\w-]+)\s*:/g)].map((match) => match[1]));
   const sources = [...(await read("**/*.css")), ...(await read("**/*.{ts,tsx}"))].filter((file) => !file.path.endsWith(".test.ts"));
   // Set on an element at run time, not design tokens.
-  const dynamic = new Set(["--cms-slider-fill", "--cms-slider-track", "--cms-tree-level", "--cms-color-hue", "--cms-color-solid"]);
+  const dynamic = new Set(["--cms-slider-fill", "--cms-slider-track", "--cms-tree-level", "--cms-color-hue", "--cms-color-solid", "--cms-cap", "--cms-col-w"]);
   // A name ending in a dash is the gallery building token names in a loop.
   const used = new Set(sources.flatMap((file) => [...file.css.matchAll(/var\((--cms-[\w-]+)/g)].map((match) => match[1]!)).filter((name) => !name.endsWith("-")));
   expect([...used].filter((name) => !defined.has(name) && !dynamic.has(name)).sort()).toEqual([]);

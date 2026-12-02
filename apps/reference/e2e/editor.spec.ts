@@ -9,7 +9,7 @@ test("the page list links to the editor without a page load", async ({ page }) =
   await expect(page).toHaveURL(/\/admin\/pages\/page-sandbox(\?|$)/);
   await expect(page.getByRole("heading", { name: "Sandbox", level: 1 })).toBeVisible();
   await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: /Pages/ }).click();
-  await expect(page.getByRole("heading", { name: "Pages" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pages", level: 1 })).toBeVisible();
 });
 
 test.describe("editing the sandbox page", () => {

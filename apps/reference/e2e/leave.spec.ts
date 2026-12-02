@@ -62,14 +62,14 @@ test("SAFE-5: a form with a save that failed stays put on the shell's nav, its b
 
   await page.getByLabel("Name", { exact: true }).fill("");
   expect(await warnsOnUnload(page)).toBe(true);
-  await staysAt(page, url, () => page.getByRole("navigation", { name: "Content" }).getByRole("link", { name: "Pages" }).click());
+  await staysAt(page, url, () => page.getByRole("navigation", { name: "Content" }).getByRole("link", { name: "All pages" }).click());
   await expect(page.getByRole("status")).toHaveText("Not saved");
   await staysAt(page, url, () => page.getByRole("link", { name: /← / }).click());
   await staysAt(page, url, () => page.goBack());
 
   // A change that can be saved is saved on the way out.
   await page.getByLabel("Name", { exact: true }).fill("Leaving lamps, renamed");
-  await page.getByRole("navigation", { name: "Content" }).getByRole("link", { name: "Pages" }).click();
+  await page.getByRole("navigation", { name: "Content" }).getByRole("link", { name: "All pages" }).click();
   await expect(page).toHaveURL(/\/admin$/);
   await page.goto(url);
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Leaving lamps, renamed");

@@ -102,21 +102,22 @@ test("URL-1 to URL-4: the whole view is in the address, Back and Forward move be
   await page.goForward();
   await expect(search).toHaveValue("ug");
 
-  // An address made earlier opens the same view, on the same page of results; a simple filter reads as it was meant.
-  const view = "/admin/content/product?f=category.anyOf:cat-travel,cat-kitchen&f=price.before:25&sort=price.desc&page=2";
+  // An address made earlier opens the same view, at the same page size (TABLE-3); a simple filter reads as it was meant.
+  const view = "/admin/content/product?f=category.anyOf:cat-travel,cat-kitchen&f=price.before:25&sort=price.desc&size=25";
   await page.goto(view);
   await expect(page.getByRole("group", { name: "Filter" }).getByRole("button", { name: "Category is any of: Travel, Kitchen", exact: true })).toBeVisible();
-  await expect(names(page)).toHaveText(["Pen", "Notebook"]);
-  await expect(status(page)).toHaveText("11–12 of 12");
+  await expect(names(page).nth(10)).toHaveText("Pen");
+  await expect(names(page).nth(11)).toHaveText("Notebook");
+  await expect(status(page)).toHaveText("1–12 of 12");
   await page.getByRole("link", { name: "Pen", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Edit product" })).toBeVisible();
   await page.goBack();
-  await expect(names(page)).toHaveText(["Pen", "Notebook"]);
+  await expect(names(page).nth(11)).toHaveText("Notebook");
   // The form's own way back returns to that view too.
   await page.getByRole("link", { name: "Notebook", exact: true }).click();
   await page.getByRole("link", { name: "← Product" }).click();
   await expect(page).toHaveURL((url) => url.pathname + url.search === view);
-  await expect(status(page)).toHaveText("11–12 of 12");
+  await expect(status(page)).toHaveText("1–12 of 12");
 
   // A part of an address that can't be read any more is left out, and the list says so.
   await page.goto("/admin/content/product?f=weight.after:3&f=name.is:Mug");
@@ -129,7 +130,7 @@ test("FILTER-6 and FILTER-8: a saved search keeps the whole view, older ones sti
   await savePreference(page, "list.saved.product", [{ name: "Bottles", search: "bott", field: "price", direction: "desc" }]);
   await page.goto("/admin/content/product?f=category.anyOf:cat-travel&sort=price.desc");
   await page.getByRole("button", { name: "Columns" }).click();
-  await page.getByRole("menuitemcheckbox", { name: "Slug" }).click();
+  await page.getByRole("option", { name: "Slug" }).click();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Save search" }).click();
   const saved = page.getByRole("navigation", { name: "Saved searches" });

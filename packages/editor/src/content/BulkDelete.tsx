@@ -15,7 +15,16 @@ export const BULK_DELETE_CONFIRM_ABOVE = 25;
  * destructive kind, says the action and the count, and isn't the default: Enter and Escape cancel. Above the config's
  * threshold the count is typed to confirm. Afterwards it says what was deleted and what was left, with what uses it.
  */
-export function BulkDeleteDialog(props: { ids: string[] | null; pages: boolean; onClose: () => void; onDone: (left: string[]) => void }) {
+export function BulkDeleteDialog(props: {
+  ids: string[] | null;
+  pages: boolean;
+  /** Assets, which are deleted with their stored files (SEL-3). */
+  assets?: boolean;
+  /** How many of them the list doesn't show now (SEL-2). */
+  hidden?: number;
+  onClose: () => void;
+  onDone: (left: string[]) => void;
+}) {
   const env = useEnv();
   const [briefs, setBriefs] = createSignal<EntryBrief[] | null>(null);
   const [typed, setTyped] = createSignal("");
@@ -56,7 +65,7 @@ export function BulkDeleteDialog(props: { ids: string[] | null; pages: boolean; 
   };
   const run = async () => {
     setBusy(true);
-    setResult(await env.api.deleteEntries(props.ids ?? []));
+    setResult(await (props.assets ? env.api.deleteAssets(props.ids ?? []) : env.api.deleteEntries(props.ids ?? [])));
     setBusy(false);
   };
   return (
@@ -98,14 +107,15 @@ export function BulkDeleteDialog(props: { ids: string[] | null; pages: boolean; 
             <Show when={briefs()} fallback={<p class="cms-muted">Checking what is selected…</p>}>
               <p>
                 {props.pages ? `This deletes ${count()} ${noun(count())}${kinds().length > 1 ? `: ${said(kinds())}` : ""}.` : `This deletes ${said(kinds())}.`}
+                {props.hidden ? ` ${props.hidden} of them ${props.hidden === 1 ? "isn't" : "aren't"} shown in the list now.` : ""}
               </p>
-              <ul class="cms-issues" aria-label={props.pages ? "Pages to delete" : "Entries to delete"}>
+              <ul class="cms-issues" aria-label={props.pages ? "Pages to delete" : props.assets ? "Assets to delete" : "Entries to delete"}>
                 <For each={briefs()!.slice(0, NAMED)}>{(brief) => <li>{brief.label}</li>}</For>
                 <Show when={count() > NAMED}>
                   <li class="cms-muted">and {count() - NAMED} more</li>
                 </Show>
               </ul>
-              <p>
+              <p hidden={props.assets}>
                 {published() === 0
                   ? `None of them is published.`
                   : published() === 1
@@ -113,7 +123,8 @@ export function BulkDeleteDialog(props: { ids: string[] | null; pages: boolean; 
                     : `${published()} of them are published, so they will leave the site.`}
               </p>
               <Callout tone="danger" title="This can't be undone" role="note">
-                Deleting them removes their drafts, what is published and their history.{props.pages ? " Addresses that lead to them are removed too." : ""}
+                {props.assets ? "Deleting them removes their stored files." : "Deleting them removes their drafts, what is published and their history."}
+                {props.pages ? " Addresses that lead to them are removed too." : ""}
               </Callout>
               <Show when={mustType()}>
                 <Input aria-label={`Type ${count()} to confirm`} placeholder={`Type ${count()} to confirm`} inputmode="numeric" value={typed()} onInput={(event) => setTyped(event.currentTarget.value)} />

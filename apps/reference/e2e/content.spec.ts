@@ -8,16 +8,15 @@ test("EDIT-11: a list view searches, sorts and pages through the server query", 
   await page.goto("/admin/content/product");
   const rows = page.locator("tbody tr");
   const count = page.getByRole("status");
-  await expect(rows).toHaveCount(10);
-  await expect(count).toHaveText("1–10 of 13");
-
-  await page.getByRole("button", { name: "Next" }).click();
-  await expect(rows).toHaveCount(3);
-  await expect(count).toHaveText("11–13 of 13");
+  // A type's list starts at 50 rows a page (TABLE-3), which holds every product here; the server pages it.
+  await expect(rows).toHaveCount(13);
+  await expect(count).toHaveText("1–13 of 13");
   await expect(page.getByRole("button", { name: "Next" })).toBeDisabled();
+  const second = await page.request.post("/admin/api/listView", { headers: { "x-cms-editor": "1" }, data: { args: [{ type: "product", page: 2, pageSize: 10 }] } });
+  expect(((await second.json()) as { value: { rows: unknown[]; total: number } }).value).toMatchObject({ total: 13, rows: { length: 3 } });
 
   await page.getByRole("button", { name: "price" }).click();
-  await expect(count).toHaveText("1–10 of 13");
+  await expect(count).toHaveText("1–13 of 13");
   await expect(rows.first()).toContainText("Cached product");
   await expect(page.getByRole("columnheader", { name: "price" })).toHaveAttribute("aria-sort", "ascending");
   await page.getByRole("button", { name: "price" }).click();
@@ -30,7 +29,7 @@ test("EDIT-11: a list view searches, sorts and pages through the server query", 
 
   // The navigation lists every structured type, and none of the page types: those with no group first, then each group's.
   // Each list is named in the plural; the site's settings, one entry, as they are.
-  await expect(page.getByRole("navigation", { name: "Content" }).getByRole("link")).toHaveText(["Pages", "Assets", "Scheduled", "Redirects", "Notices", "Menus", "Fragments", "Site settings", "Authors", "Blog posts", "Categories", "Products"]);
+  await expect(page.getByRole("navigation", { name: "Content" }).getByRole("link")).toHaveText(["All pages", "Landing pages", "Blog pages", "Product pages", "Assets", "Scheduled", "Redirects", "Notices", "Menus", "Fragments", "Site settings", "Authors", "Blog posts", "Categories", "Products"]);
 });
 
 test("GROUP-2: the navigation shows each group under a heading that folds, remembered for the person, and the palette names a type's group", async ({ page }) => {
@@ -41,7 +40,7 @@ test("GROUP-2: the navigation shows each group under a heading that folds, remem
   try {
     await page.goto("/admin");
     const nav = page.getByRole("navigation", { name: "Content" });
-    await expect(nav.getByRole("heading")).toHaveText(["Writing", "Shop"]);
+    await expect(nav.getByRole("heading")).toHaveText(["Pages", "Writing", "Shop"]);
     const shop = nav.getByRole("button", { name: "Shop" });
     await expect(shop).toHaveAttribute("aria-expanded", "true");
     await expect(nav.locator('[data-nav-group="Shop"]').getByRole("link")).toHaveText(["Categories", "Products"]);

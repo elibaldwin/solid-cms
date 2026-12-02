@@ -117,3 +117,14 @@
 .cms-gallery-radius {
   border: var(--cms-hairline) solid var(--cms-border-strong);
 }
+/* The table's specimen: tall enough for its rows to scroll under the headings. */
+.cms-gallery-table {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cms-space-3);
+  block-size: calc(var(--cms-space-16) * 6);
+}
+.cms-gallery-table > .cms-table-wrap {
+  flex: 0 1 auto;
+  min-block-size: 0;
+}

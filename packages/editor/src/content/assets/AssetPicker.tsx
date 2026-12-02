@@ -19,7 +19,7 @@ export function AssetDialog(props: { api: EditorApi; open: boolean; accept?: str
   };
   return (
     <Dialog open={props.open} onClose={() => props.onClose()} onClosed={() => props.onClosed?.()} title="Choose an asset" size="lg">
-      <AssetBrowser api={props.api} accept={props.accept} action="Choose" selected={props.selected} start={props.start} scope={props.scope} pageSize={12} onPick={picked} onUploaded={(ids) => void uploaded(ids)} />
+      <AssetBrowser api={props.api} accept={props.accept} action="Choose" selected={props.selected} start={props.start} scope={props.scope} onPick={picked} onUploaded={(ids) => void uploaded(ids)} />
     </Dialog>
   );
 }

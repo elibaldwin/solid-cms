@@ -54,6 +54,7 @@ export const EDITOR_CALLS = {
   loadAsset: true,
   updateAsset: true,
   deleteAsset: true,
+  deleteAssets: true,
   listRedirects: true,
   pageRedirects: true,
   addRedirect: true,

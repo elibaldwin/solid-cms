@@ -14,8 +14,13 @@ export interface AssetPlace {
   filter: Filter;
   sort?: { field: string; direction: "asc" | "desc" };
   page: number;
+  /** Rows a page when chosen (TABLE-3); the grid makes it whole rows (TABLE-8). */
+  size?: number;
   layout: "grid" | "list";
 }
+
+/** The library's page size until a person chooses. */
+export const ASSET_PAGE_SIZE = 50;
 
 export const defaultPlace = (folder = ""): AssetPlace => ({ folder, search: "", everywhere: false, filter: emptyFilter(), page: 1, layout: "grid" });
 
@@ -27,7 +32,7 @@ export const SORTS = [
   { value: "size.desc", label: "Largest first", sort: { field: "size", direction: "desc" } },
   { value: "size", label: "Smallest first", sort: { field: "size", direction: "asc" } },
 ] as const;
-const sortable = (field: string) => field === CREATED_COLUMN || field === "size" || field === "filename";
+const sortable = (field: string) => [CREATED_COLUMN, "size", "filename", "mime", "width", "folder"].includes(field);
 export const sortValue = (place: AssetPlace) => (place.sort ? (place.sort.direction === "desc" ? `${place.sort.field}.desc` : place.sort.field) : "filename");
 
 /** A place from the address: `folder`, `everywhere` and `layout` besides a list's own `q`, `f`, `sort` and `page`. */
@@ -42,6 +47,7 @@ export function readPlace(query: string, columns: readonly ListColumn[]): { plac
       filter: view.filter,
       ...(view.sort ? { sort: view.sort } : {}),
       page: view.page,
+      ...(view.size ? { size: view.size } : {}),
       layout: params.get("layout") === "list" ? "list" : "grid",
     },
     dropped,
@@ -52,7 +58,7 @@ export function writePlace(place: AssetPlace): string {
   const params = new URLSearchParams();
   if (place.folder) params.set("folder", place.folder);
   if (place.everywhere && place.search) params.set("everywhere", "1");
-  for (const [key, value] of new URLSearchParams(writeView({ search: place.search, filter: place.filter, page: place.page, ...(place.sort ? { sort: place.sort } : {}) }))) params.append(key, value);
+  for (const [key, value] of new URLSearchParams(writeView({ search: place.search, filter: place.filter, page: place.page, ...(place.size ? { size: place.size } : {}), ...(place.sort ? { sort: place.sort } : {}) }, ASSET_PAGE_SIZE))) params.append(key, value);
   if (place.layout === "list") params.set("layout", "list");
   const text = params.toString();
   return text ? `?${text}` : "";

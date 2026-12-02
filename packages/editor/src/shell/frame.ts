@@ -1,6 +1,6 @@
 import { ASSET_TYPE, type CmsConfig } from "@cms/core";
 import type { IconNode } from "@cms/ui";
-import { CalendarClock, ChevronRight, Database, FileText, Images, LayoutTemplate, PanelsTopLeft, Settings2, Signpost } from "@cms/ui/icons";
+import { CalendarClock, ChevronRight, Database, FileText, Files, Images, LayoutTemplate, PanelsTopLeft, Settings2, Signpost } from "@cms/ui/icons";
 import { typeIcon } from "./icons";
 import { typeListLabel } from "./labels";
 
@@ -26,9 +26,14 @@ export interface NavItem {
 
 /** A heading of the navigation and the types under it. */
 export interface NavGroup {
+  /** What a fold is kept by: the name, unless the group is the editor's own. */
+  id: string;
   name: string;
   items: NavItem[];
 }
+
+/** The group of every page and each page type (TYPES-1). */
+export const PAGES_GROUP = "$pages";
 
 /** The groups' order (GROUP-1): as `editor.typeGroups` lists them, then the rest in the order their first type comes. */
 export function groupNames(config: CmsConfig): string[] {
@@ -36,10 +41,14 @@ export function groupNames(config: CmsConfig): string[] {
   return [...new Set([...(config.editor.typeGroups ?? []), ...declared])].filter((group) => declared.includes(group));
 }
 
-/** The navigation as it is drawn: the items with no group first, then each group under its heading. */
-export function navGroups(config: CmsConfig, basePath: string): { items: NavItem[]; groups: NavGroup[] } {
+/** The navigation as it is drawn: Pages first, folding as a group does, then the items with no group, then each group under its heading. */
+export function navGroups(config: CmsConfig, basePath: string): { pages: NavGroup; items: NavItem[]; groups: NavGroup[] } {
   const all = navItems(config, basePath);
-  return { items: all.filter((item) => !item.group), groups: groupNames(config).map((name) => ({ name, items: all.filter((item) => item.group === name) })) };
+  return {
+    pages: { id: PAGES_GROUP, name: "Pages", items: all.filter((item) => item.group === PAGES_GROUP) },
+    items: all.filter((item) => !item.group),
+    groups: groupNames(config).map((name) => ({ id: name, name, items: all.filter((item) => item.group === name) })),
+  };
 }
 
 /** The editor's navigation, in order: what the shell draws, and what the server's frame draws before it (NAV-3). */
@@ -47,7 +56,8 @@ export function navItems(config: CmsConfig, basePath: string): NavItem[] {
   // Assets have a screen of their own.
   const structured = [...config.types.values()].filter((def) => !config.pages.has(def.name) && def.name !== ASSET_TYPE);
   return [
-    { href: basePath, label: "Pages", icon: FileText, current: null },
+    { href: basePath, label: "All pages", icon: Files, current: null, group: PAGES_GROUP },
+    ...[...config.pages.keys()].map((name) => ({ href: `${basePath}/content/${name}`, label: typeListLabel(config, name), icon: typeIcon(config, name) ?? FileText, current: name, group: PAGES_GROUP })),
     ...(config.regions.size > 0 ? [{ href: `${basePath}/layout`, label: "Layout", icon: PanelsTopLeft, current: LAYOUT }] : []),
     { href: `${basePath}/assets`, label: "Assets", icon: Images, current: ASSET_TYPE },
     { href: `${basePath}/scheduled`, label: "Scheduled", icon: CalendarClock, current: SCHEDULED },
@@ -83,16 +93,14 @@ export function frameHtml(config: CmsConfig, basePath: string, path: string): st
   const type = /^\/content\/([^/]+)/.exec(rest)?.[1];
   const current = rest.startsWith("/scheduled") ? SCHEDULED : rest.startsWith("/redirects") ? REDIRECTS : rest.startsWith("/assets") ? ASSET_TYPE : type ? decodeURIComponent(type) : rest === "" || rest === "/" ? null : undefined;
   const link = (item: NavItem) => `<a class="cms-nav-link" href="${escape(item.href)}"${item.current === current ? ' aria-current="page"' : ""}>${iconHtml(item.icon)}<span class="cms-truncate">${escape(item.label)}</span></a>`;
-  const { items, groups } = navGroups(config, basePath);
+  const { pages, items, groups } = navGroups(config, basePath);
   // A group the person folded is hidden by the head's script before this is drawn, from the browser's copy of their choice.
+  const group = (each: NavGroup) =>
+    `<div class="cms-nav-group" data-nav-group="${escape(each.id)}"><h2 class="cms-nav-heading"><button type="button" class="cms-nav-fold" aria-expanded="true">${iconHtml(ChevronRight)}<span class="cms-caps cms-truncate">${escape(each.name)}</span></button></h2><div class="cms-nav-group-items">${each.items.map(link).join("")}</div></div>`;
   const links =
+    group(pages) +
     items.map(link).join("") +
-    groups
-      .map(
-        (group) =>
-          `<div class="cms-nav-group" data-nav-group="${escape(group.name)}"><h2 class="cms-nav-heading"><button type="button" class="cms-nav-fold" aria-expanded="true">${iconHtml(ChevronRight)}<span class="cms-caps cms-truncate">${escape(group.name)}</span></button></h2><div class="cms-nav-group-items">${group.items.map(link).join("")}</div></div>`,
-      )
-      .join("");
+    groups.map(group).join("");
   return `<div class="cms-ui cms-app" data-cms-frame=""><div class="cms-shell"><div class="cms-sidebar"><a class="cms-sidebar-brand" href="${escape(basePath)}">${brand}</a><nav class="cms-nav" aria-label="Content">${links}</nav></div><main class="cms-main"></main></div></div>`;
 }
 

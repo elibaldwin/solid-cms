@@ -97,6 +97,9 @@ function fieldColumn(name: string, field: AnyField): ListColumn | undefined {
  * The columns a list of these types can filter by: the fields they all have alike, and what every entry has. Rich text,
  * JSON, blocks and the like aren't columns. The list of every page adds the page's type.
  */
+/** The most rows a list is given at a time (TABLE-3): the server refuses more. */
+export const MAX_PAGE_SIZE = 200;
+
 export function listColumns(config: Pick<CmsConfig, "types">, types: readonly string[], options: { pages?: boolean } = {}): ListColumn[] {
   const defs = types.map((type) => config.types.get(type)).filter((def) => def !== undefined);
   const fields: ListColumn[] = [];

@@ -7,7 +7,7 @@ import type { PageSummary } from "../api";
 import { CommandPalette, ShortcutsDialog, type Command } from "./CommandPalette";
 import { useEnv } from "./env";
 import { editorKeys, keysOf } from "./keys";
-import { NAV_FOLDED_KEY, navGroups, REDIRECTS, SCHEDULED } from "./frame";
+import { NAV_FOLDED_KEY, navGroups, REDIRECTS, SCHEDULED, type NavGroup } from "./frame";
 import { typeListLabel } from "./labels";
 import { editRegionLabel, regionUrl } from "./regions";
 
@@ -46,6 +46,7 @@ export function AppShell(props: { current: string | null; children: JSX.Element 
       go("Assets", `${env.basePath}/assets`),
       go("Scheduled", `${env.basePath}/scheduled`),
       go("Redirects", `${env.basePath}/redirects`, "old addresses moved pages"),
+      ...[...env.config.pages.keys()].map((name) => ({ ...go(typeListLabel(env.config, name), `${env.basePath}/content/${name}`, "list pages"), detail: "Pages" })),
       ...structured().map((def) => ({ ...go(typeListLabel(env.config, def.name), `${env.basePath}/content/${def.name}`, "list content"), ...(def.group ? { detail: def.group } : {}) })),
       ...pages().map((page) => go(page.title || "Untitled", `${env.basePath}/pages/${encodeURIComponent(page.id)}`, page.path)),
       // A layout region is selected on the page last opened that draws it, or else the home page (REGION-4).
@@ -105,6 +106,24 @@ export function AppShell(props: { current: string | null; children: JSX.Element 
   });
   const fold = (name: string) => env.setPreference("nav.folded", folded().includes(name) ? folded().filter((each) => each !== name) : [...folded(), name]);
   const nav = () => navGroups(env.config, env.basePath);
+  // A heading that folds the items under it: Pages, and each group of types (TYPES-1, GROUP-2).
+  const group = (each: NavGroup) => (
+    <div class="cms-nav-group" data-nav-group={each.id}>
+      <h2 class="cms-nav-heading">
+        <button type="button" class="cms-nav-fold" aria-expanded={folded().includes(each.id) ? "false" : "true"} onClick={() => fold(each.id)}>
+          <Icon icon={ChevronRight} size="sm" />
+          <span class="cms-caps cms-truncate" ref={fullText()}>
+            {each.name}
+          </span>
+        </button>
+      </h2>
+      <Show when={!folded().includes(each.id)}>
+        <div class="cms-nav-group-items">
+          <For each={each.items}>{(item) => link(item.href, item.label, item.icon, () => props.current === item.current)}</For>
+        </div>
+      </Show>
+    </div>
+  );
   const account = (): MenuItem[] => [
     { heading: "Theme" },
     { label: "Light", icon: Sun, checked: env.theme() === "light", onSelect: () => env.setTheme("light") },
@@ -121,26 +140,9 @@ export function AppShell(props: { current: string | null; children: JSX.Element 
           <Brand />
         </a>
         <nav class="cms-nav" aria-label="Content">
+          {group(nav().pages)}
           <For each={nav().items}>{(item) => link(item.href, item.label, item.icon, () => props.current === item.current)}</For>
-          <For each={nav().groups}>
-            {(group) => (
-              <div class="cms-nav-group" data-nav-group={group.name}>
-                <h2 class="cms-nav-heading">
-                  <button type="button" class="cms-nav-fold" aria-expanded={folded().includes(group.name) ? "false" : "true"} onClick={() => fold(group.name)}>
-                    <Icon icon={ChevronRight} size="sm" />
-                    <span class="cms-caps cms-truncate" ref={fullText()}>
-                      {group.name}
-                    </span>
-                  </button>
-                </h2>
-                <Show when={!folded().includes(group.name)}>
-                  <div class="cms-nav-group-items">
-                    <For each={group.items}>{(item) => link(item.href, item.label, item.icon, () => props.current === item.current)}</For>
-                  </div>
-                </Show>
-              </div>
-            )}
-          </For>
+          <For each={nav().groups}>{(each) => group(each)}</For>
         </nav>
         <Menu
           label="Account"

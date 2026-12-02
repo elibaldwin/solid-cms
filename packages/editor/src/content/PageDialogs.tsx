@@ -28,7 +28,8 @@ export function suggestPath(route: string, title: string): string {
 }
 
 /** Makes a page: its type, a blank start or one of the type's templates, a title and an address, and whatever else the type requires. */
-export function NewPageDialog(props: { open: boolean; onClose: () => void }) {
+/** `type` sets the page type to start with: a page type's list makes its own (TYPES-2). */
+export function NewPageDialog(props: { open: boolean; onClose: () => void; type?: string | undefined }) {
   const env = useEnv();
   const types = () => [...env.config.pages.values()];
   const [state, setState] = createStore<{ type: string; template: string; title: string; path: string; pathEdited: boolean; fields: Record<string, unknown>; issues: Issue[]; busy: boolean }>({
@@ -41,7 +42,7 @@ export function NewPageDialog(props: { open: boolean; onClose: () => void }) {
     issues: [],
     busy: false,
   });
-  const def = () => env.config.pages.get(state.type) ?? types()[0];
+  const def = () => env.config.pages.get(state.type || props.type || "") ?? types()[0];
   const path = () => (state.pathEdited ? state.path : suggestPath(def()?.route ?? "/*path", state.title));
   // Whatever else the type can't do without, such as the post a blog page shows.
   const required = createMemo(() =>

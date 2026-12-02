@@ -1,5 +1,5 @@
 import { COMPARISONS, CREATED_COLUMN, HAS_ALT_COLUMN, IN_USE_COLUMN, KIND_COLUMN, conditionsOf, isFilterGroup, PAGE_TYPE_COLUMN, PUBLISHED_COLUMN, STATUS_COLUMN, UPDATED_COLUMN, USED_BY_COLUMN, USES_COLUMN, type CmsConfig, type Filter, type FilterCondition, type FilterOp, type ListColumn } from "@cms/core";
-import { Button, Checkbox, Field, IconButton, Input, Popover, Select } from "@cms/ui";
+import { Button, IconButton, Input, MultiSelectList, Popover, Select } from "@cms/ui";
 import { ListFilter, Plus, X } from "@cms/ui/icons";
 import { For, Show, createEffect, createSignal, createStore } from "solid-js";
 import type { EditorApi } from "../api";
@@ -116,15 +116,7 @@ function ConditionForm(props: { context: FilterContext; column: ListColumn; init
           <Select size="sm" aria-label={label()} value={text()} options={[{ value: "true", label: "Yes" }, { value: "false", label: "No" }]} onChange={(event) => setText(event.currentTarget.value)} />
         </Show>
         <Show when={kind() === "choice"}>
-          <div class="cms-filter-choices" role="group" aria-label={label()}>
-            <For each={props.column.choices ?? []}>
-              {(choice) => (
-                <Field label={choiceLabel(props.context, props.column, choice)} layout="check">
-                  <Checkbox checked={chosen().includes(choice)} onChange={(event) => setChosen(event.currentTarget.checked ? [...chosen(), choice] : chosen().filter((each) => each !== choice))} />
-                </Field>
-              )}
-            </For>
-          </div>
+          <MultiSelectList label={label()} options={(props.column.choices ?? []).map((choice) => ({ value: choice, label: choiceLabel(props.context, props.column, choice) }))} value={chosen()} onChange={setChosen} />
         </Show>
         <Show when={kind() === "reference" || kind() === "relation"}>
           <RefPicker

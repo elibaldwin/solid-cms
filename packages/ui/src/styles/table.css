@@ -1,0 +1,277 @@
+/* The one table (TABLE-1): a frame whose rows scroll under headings that stay, with the pager below. */
+.cms-table-wrap {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  border: var(--cms-hairline) solid var(--cms-border);
+  border-radius: var(--cms-radius-lg);
+  background: var(--cms-surface);
+  overflow: hidden;
+}
+/* A list that can't give its name column a readable width scrolls sideways (SMALL-13). */
+.cms-table-scroll {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+/* Columns keep their widths whatever the rows hold, and a long value stays on one line, ending in an ellipsis (ED-1). */
+.cms-table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+.cms-table td:not([colspan]) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cms-table th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  block-size: var(--cms-control-h-lg);
+  padding-inline: var(--cms-space-4);
+  border-block-end: var(--cms-hairline) solid var(--cms-border);
+  background: var(--cms-bg);
+  color: var(--cms-text-muted);
+  font-size: var(--cms-text-sm);
+  font-weight: var(--cms-weight-medium);
+  text-align: start;
+  white-space: nowrap;
+}
+.cms-table td {
+  block-size: var(--cms-space-10);
+  padding-inline: var(--cms-space-4);
+  border-block-end: var(--cms-hairline) solid var(--cms-border);
+}
+.cms-table tbody tr:last-child td {
+  border-block-end: 0;
+}
+.cms-table tbody tr:hover {
+  background: var(--cms-hover);
+}
+.cms-table-primary {
+  color: var(--cms-text);
+  font-weight: var(--cms-weight-medium);
+}
+.cms-table-sort {
+  display: inline-flex;
+  align-items: center;
+  max-inline-size: 100%;
+  gap: var(--cms-space-1);
+  padding: var(--cms-space-0);
+  border: 0;
+  border-radius: var(--cms-radius-xs);
+  background: transparent;
+  font-weight: inherit;
+  cursor: pointer;
+}
+.cms-table-sort:hover,
+.cms-table-sort[data-sorted] {
+  color: var(--cms-text);
+}
+.cms-table-sort-mark {
+  flex: none;
+  color: var(--cms-text-subtle);
+}
+.cms-table-sort:hover > .cms-table-sort-mark,
+.cms-table-sort[data-sorted] > .cms-table-sort-mark {
+  color: var(--cms-accent-text);
+}
+.cms-table-select {
+  inline-size: calc(var(--cms-icon) + var(--cms-space-4) * 2);
+}
+.cms-table-actions {
+  inline-size: calc(var(--cms-control-h-sm) + var(--cms-space-4) * 2);
+  text-align: end;
+}
+/*
+ * A table whose columns fit what they hold: each [data-fit] column is as wide as its widest value, on one line, and the
+ * [data-fill] column takes what is left, its value cut short with an ellipsis.
+ */
+.cms-table[data-fit] {
+  table-layout: auto;
+}
+.cms-table[data-fit] [data-fit] {
+  inline-size: 1%;
+  white-space: nowrap;
+}
+.cms-table[data-fit] [data-fill] {
+  inline-size: 100%;
+  max-inline-size: 0;
+}
+/* The column that names the row keeps a width a name can be read in (SMALL-13). */
+.cms-table[data-fit] th[data-fill] {
+  min-inline-size: calc(var(--cms-space-16) * 3);
+}
+/* Two filling columns (a redirect's From and To) share what is left evenly. */
+.cms-table[data-fit]:has(th[data-fill] ~ th[data-fill]) [data-fill] {
+  inline-size: 50%;
+}
+/* A capped column fits what it holds up to the share the table measured (--cms-cap). */
+.cms-table[data-fit] [data-capped] .cms-truncate {
+  max-inline-size: var(--cms-cap, calc(var(--cms-space-16) * 4));
+}
+/* A width a person set (TABLE-4): the column keeps it, and a value wider is cut. The naming column takes it as its least. */
+.cms-table[data-fit] [data-fit][data-sized] {
+  inline-size: var(--cms-col-w);
+  min-inline-size: var(--cms-col-w);
+}
+.cms-table[data-fit] [data-fit][data-sized] .cms-truncate,
+.cms-table[data-fit] th[data-fit][data-sized] > .cms-table-sort {
+  max-inline-size: calc(var(--cms-col-w) - var(--cms-space-4) * 2);
+}
+.cms-table[data-fit] th[data-fill][data-sized] {
+  min-inline-size: var(--cms-col-w);
+}
+.cms-table[data-fit] .cms-row-actions {
+  flex-wrap: nowrap;
+}
+/* A column's edge, to drag or move with the arrow keys (TABLE-4). */
+/* Inside its heading, so the last one doesn't make the table wider than its frame. */
+.cms-col-resize {
+  position: absolute;
+  inset-block: var(--cms-space-0);
+  inset-inline-end: var(--cms-space-0);
+  z-index: 1;
+  inline-size: var(--cms-space-2);
+  cursor: col-resize;
+  touch-action: none;
+}
+.cms-col-resize::after {
+  content: "";
+  position: absolute;
+  inset-block: var(--cms-space-2);
+  inset-inline-end: var(--cms-space-0);
+  inline-size: var(--cms-hairline);
+  background: var(--cms-border);
+}
+.cms-col-resize:hover::after,
+.cms-col-resize[data-dragging]::after,
+.cms-col-resize:focus-visible::after {
+  inset-block: var(--cms-space-0);
+  inline-size: var(--cms-ring);
+  background: var(--cms-accent);
+}
+.cms-ui .cms-col-resize:focus-visible {
+  outline: none;
+}
+.cms-pager {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--cms-space-2);
+  padding: var(--cms-space-2) var(--cms-space-4);
+  border-block-start: var(--cms-hairline) solid var(--cms-border);
+  background: var(--cms-surface);
+}
+.cms-pager > [role="status"] {
+  margin-inline-end: auto;
+  font-size: var(--cms-text-sm);
+}
+.cms-pager-size {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cms-space-2);
+  font-size: var(--cms-text-sm);
+}
+
+/* A list's tools, and the selection's bar in their place (SEL-1): one cell, as tall as the taller of the two. */
+.cms-list-bar {
+  display: grid;
+}
+.cms-list-bar > * {
+  grid-area: 1 / 1;
+}
+.cms-list-bar[data-selecting] > .cms-list-tools {
+  visibility: hidden;
+}
+.cms-list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cms-space-2);
+}
+.cms-list-tools > .cms-input {
+  inline-size: var(--cms-panel-default);
+}
+/* No taller than the tools it stands in for, so nothing under it moves (SEL-1). */
+.cms-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: stretch;
+  gap: var(--cms-space-2);
+  min-block-size: var(--cms-control-h);
+  padding: var(--cms-space-0) var(--cms-space-3);
+  border-radius: var(--cms-radius-md);
+  background: var(--cms-surface-sunken);
+  font-size: var(--cms-text-sm);
+}
+
+/* Choosing several (SEL-4): a list box whose options tick where they are. */
+.cms-multiselect {
+  display: grid;
+  gap: var(--cms-space-2);
+  min-inline-size: var(--cms-popover-min);
+}
+.cms-multiselect-list {
+  display: grid;
+  max-block-size: calc(var(--cms-control-h) * 9);
+  overflow: auto;
+  border-radius: var(--cms-radius-sm);
+}
+.cms-ui .cms-multiselect-list:focus-visible {
+  outline: var(--cms-ring) solid var(--cms-focus);
+  outline-offset: var(--cms-space-px);
+}
+.cms-multiselect-option {
+  cursor: pointer;
+  user-select: none;
+}
+.cms-multiselect-box {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--cms-icon);
+  block-size: var(--cms-icon);
+  border: var(--cms-hairline) solid var(--cms-border-strong);
+  border-radius: var(--cms-radius-xs);
+  color: transparent;
+}
+.cms-multiselect-box .cms-icon {
+  stroke-width: 3;
+}
+.cms-multiselect-option[aria-selected="true"] .cms-multiselect-box {
+  border-color: var(--cms-accent);
+  background: var(--cms-accent);
+  color: var(--cms-accent-contrast);
+}
+.cms-multiselect-grip {
+  display: inline-grid;
+  place-items: center;
+  margin-inline-start: auto;
+  color: var(--cms-text-subtle);
+  cursor: grab;
+  touch-action: none;
+}
+.cms-multiselect-option[data-dragging] {
+  opacity: 0.6;
+}
+.cms-multiselect-option[data-drop] {
+  box-shadow: inset 0 var(--cms-ring) 0 var(--cms-accent);
+}
+.cms-multiselect-count {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: var(--cms-leading);
+  padding-inline: var(--cms-space-1);
+  border-radius: var(--cms-radius-full);
+  background: var(--cms-surface-sunken);
+  color: var(--cms-text-muted);
+  font-size: var(--cms-text-xs);
+}

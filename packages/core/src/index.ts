@@ -24,6 +24,7 @@ export {
   encodeFilter,
   isFilterGroup,
   listColumns,
+  MAX_PAGE_SIZE,
   type Filter,
   type FilterCondition,
   type FilterOp,

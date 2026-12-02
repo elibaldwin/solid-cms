@@ -10,6 +10,7 @@ import {
   ColorSwatch,
   Combobox,
   ContextMenu,
+  DataTable,
   Dialog,
   EmptyState,
   Field,
@@ -18,12 +19,16 @@ import {
   Input,
   Kbd,
   Menu,
+  MultiSelect,
+  MultiSelectList,
   NumberInput,
+  Pager,
   Panel,
   Popover,
   Section,
   SegmentedControl,
   Select,
+  SelectionBar,
   Skeleton,
   Slider,
   Spinner,
@@ -37,6 +42,7 @@ import {
   tooltip,
   useToast,
   type MenuItem,
+  type TableColumn,
   type ThemePreference,
   type TreeNode,
 } from "../index";
@@ -66,6 +72,29 @@ function Row(props: { label: string; children: JSX.Element }) {
     </div>
   );
 }
+
+/** Rows for the table's specimen. */
+interface SampleRow {
+  id: string;
+  title: string;
+  address: string;
+  status: string;
+  changed: string;
+}
+const SAMPLE_ROWS: SampleRow[] = Array.from({ length: 12 }, (_, index) => ({
+  id: `row-${index}`,
+  title: ["Autumn collection", "How are public schools funded in each state?", "About us", "Spring sale", "Contact"][index % 5]!,
+  address: ["/autumn", "/answers/how-are-public-schools-funded/state/alabama", "/about", "/sale", "/contact"][index % 5]!,
+  status: index % 3 === 0 ? "Draft" : "Published",
+  changed: `${(index % 28) + 1} Nov`,
+}));
+const SAMPLE_COLUMNS: TableColumn<SampleRow>[] = [
+  { id: "title", header: "Title", sortable: true, fill: true, cell: (row) => <span class="cms-truncate cms-table-primary">{row.title}</span> },
+  { id: "address", header: "Address", sortable: true, capped: true, cellClass: "cms-mono cms-muted", cell: (row) => <span class="cms-truncate">{row.address}</span> },
+  { id: "changed", header: "Last changed", sortable: true, cell: (row) => row.changed },
+  { id: "status", header: "Status", sortable: true, cell: (row) => <Badge tone={row.status === "Draft" ? "neutral" : "success"}>{row.status}</Badge> },
+];
+const COLUMN_OPTIONS = ["Title", "Address", "Type", "Status", "Last changed", "Published on", "Author", "Topic", "Question", "Location"].map((label) => ({ value: label.toLowerCase().replaceAll(" ", "-"), label }));
 
 const menuItems = (log: (text: string) => void): MenuItem[] => [
   { label: "Duplicate", icon: Copy, shortcut: "⌘D", onSelect: () => log("Duplicate") },
@@ -158,6 +187,19 @@ export default function Gallery(props: { theme?: ThemePreference; onTheme?: (the
   const [selected, setSelected] = createSignal<string | null>("heading");
   const [panel, setPanel] = createSignal(260);
   const [last, setLast] = createSignal("Nothing chosen yet");
+  const [tableSort, setTableSort] = createSignal<{ column: string; direction: "asc" | "desc" } | undefined>({ column: "title", direction: "asc" });
+  const [tableWidths, setTableWidths] = createSignal<Record<string, number>>({});
+  const [tablePage, setTablePage] = createSignal(1);
+  const [tableSize, setTableSize] = createSignal(25);
+  const [picked, setPicked] = createSignal<string[]>(["row-1"]);
+  const [shownColumns, setShownColumns] = createSignal(["title", "address", "status", "last-changed"]);
+  const [kinds, setKinds] = createSignal(["image"]);
+  const sortedRows = () => {
+    const sort = tableSort();
+    if (!sort) return SAMPLE_ROWS;
+    const key = sort.column as keyof SampleRow;
+    return [...SAMPLE_ROWS].sort((a, b) => a[key].localeCompare(b[key]) * (sort.direction === "asc" ? 1 : -1));
+  };
 
   return (
     <ToastProvider>
@@ -518,6 +560,80 @@ export default function Gallery(props: { theme?: ThemePreference; onTheme?: (the
               <div class="cms-gallery-pad cms-muted">Canvas</div>
             </div>
           </div>
+        </Group>
+
+        <Group
+          id="table"
+          title="DataTable, Pager, SelectionBar"
+          note="The one table every list uses (TABLE-1). Its headings sort; their edges are dragged, or moved with the arrow keys, to change a width. Rows scroll under the headings while the pager stays. Ticking a row puts the selection's bar in the tools' place, so nothing moves."
+        >
+          <div class="cms-gallery-table">
+            <SelectionBar
+              count={picked().length}
+              hidden={picked().filter((id) => !sortedRows().some((row) => row.id === id)).length}
+              label="Selected rows"
+              onClear={() => setPicked([])}
+              tools={
+                <>
+                  <Input type="search" aria-label="Search the specimen" placeholder="Search" leading={<Icon icon={Search} size="sm" />} />
+                  <Button variant="ghost">Save search</Button>
+                </>
+              }
+            >
+              <Button size="sm" variant="primary">
+                Publish…
+              </Button>
+              <Button size="sm" variant="danger">
+                Delete…
+              </Button>
+            </SelectionBar>
+            <DataTable
+              label="Specimen pages"
+              layoutKey="gallery"
+              columns={SAMPLE_COLUMNS}
+              rows={sortedRows()}
+              rowKey={(row) => row.id}
+              sort={tableSort()}
+              onSort={(column) => {
+                const now = tableSort();
+                setTableSort(now?.column !== column ? { column, direction: "asc" } : now.direction === "asc" ? { column, direction: "desc" } : undefined);
+              }}
+              widths={tableWidths()}
+              onResize={(column, width) => {
+                const { [column]: _, ...rest } = tableWidths();
+                setTableWidths(width === undefined ? rest : { ...rest, [column]: width });
+              }}
+              selection={{
+                has: (id) => picked().includes(id),
+                toggle: (row) => setPicked(picked().includes(row.id) ? picked().filter((id) => id !== row.id) : [...picked(), row.id]),
+                page: (on) => setPicked(on ? SAMPLE_ROWS.map((row) => row.id) : []),
+                rowLabel: (row) => row.title,
+                pageLabel: "Select every row shown",
+              }}
+              footer={<Pager page={tablePage()} size={tableSize()} total={240} onPage={setTablePage} onSize={(size) => (setTableSize(size), setTablePage(1))} />}
+            />
+          </div>
+        </Group>
+
+        <Group id="multiselect" title="MultiSelect" note="Choosing several from a list (SEL-4): it stays open while ticking, searches when the list is long, and works from the keyboard. Columns also reorder: drag a ticked one by its grip, or Alt and an arrow key.">
+          <Row label="Columns">
+            <MultiSelect label="Columns" reorder options={COLUMN_OPTIONS} value={shownColumns()} onChange={setShownColumns} />
+            <span class="cms-muted">{shownColumns().join(", ")}</span>
+          </Row>
+          <Row label="In a filter">
+            <div class="cms-gallery-narrow cms-gallery-card">
+              <MultiSelectList
+                label="Kind of file"
+                options={[
+                  { value: "image", label: "Image" },
+                  { value: "video", label: "Video" },
+                  { value: "document", label: "Document" },
+                ]}
+                value={kinds()}
+                onChange={setKinds}
+              />
+            </div>
+          </Row>
         </Group>
 
         <Group id="feedback" title="Badge, Kbd, Spinner, Skeleton, EmptyState, Callout">

@@ -17,7 +17,7 @@ test("NAV-3 and NAV-4: the editor's shell comes with its theme, its styles and i
     // The frame is drawn: the navigation, or the page editor's top bar.
     expect(html.slice(html.indexOf("<body")), path).toContain(`class="${frame}"`);
   }
-  expect(await (await page.request.get("/admin")).text()).toMatch(/class="cms-nav-link" href="\/admin" aria-current="page"[^>]*>.*?Pages(<\/span>)?<\/a>/s);
+  expect(await (await page.request.get("/admin")).text()).toMatch(/class="cms-nav-link" href="\/admin" aria-current="page"[^>]*>.*?All pages(<\/span>)?<\/a>/s);
 
   // Without any script, the frame is on screen in the editor's colors, not the browser's own white page.
   const cookies = await page.context().cookies();
@@ -25,7 +25,7 @@ test("NAV-3 and NAV-4: the editor's shell comes with its theme, its styles and i
   await scriptless.addCookies(cookies);
   const still = await scriptless.newPage();
   await still.goto("/admin");
-  await expect(still.getByRole("navigation", { name: "Content" }).getByRole("link", { name: "Pages" })).toBeVisible();
+  await expect(still.getByRole("navigation", { name: "Content" }).getByRole("link", { name: "All pages" })).toBeVisible();
   const background = await still.locator(".cms-sidebar").evaluate((element) => getComputedStyle(element).backgroundColor);
   expect(background).not.toBe("rgba(0, 0, 0, 0)");
   await scriptless.close();
