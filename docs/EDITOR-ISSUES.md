@@ -526,4 +526,20 @@ Two ways to do what the owner asks:
 - **a. Keep them as entries, and keep the two types out of the editor.** A page type can be marked as the site's own: no entry in the navigation, not in All pages, its filter or "New page", not offered in a picker. Small. The ten entries stay in the database and the script still makes them.
 - **b. Pages that are only code.** The site declares an address, its queries and the component that draws it, with no entry and no page type; the two types and the script go. This is what the owner's words describe, and what a developer on a code-first CMS would expect to have. Larger: the address lookup, the cache's dependencies, the sitemap and a link field's "a page on this site" all assume an entry today, and each needs an answer.
 
-Decided by the owner (2026-12-02): "yeah let's do B". Pages that are only code, as their own milestone after M63, analysis first. Drafted in `docs/PLAN-v10.md` section 8 as ROUTE-1 to ROUTE-6 (M64), to move into the spec when M63 is verified.
+Decided by the owner (2026-12-02): "yeah let's do B". Pages that are only code, as their own milestone after M63, analysis first. Drafted in `docs/PLAN-v10.md` section 8 as ROUTE-1 to ROUTE-6 (M65, after the charts of issue 47), to move into the spec when M63 is verified.
+
+## 47. A chart's download image stands in for the chart, and sometimes stays
+
+Where: a chart on a page (here an article's Chart Wrapper with a Flourish chart). The chart's box shows the chart's download image, which carries its own title, subtitle and source, under the wrapper's title and subtitle and over its source, so each is there twice. Screenshot: `47-chart-fallback-image.webp`.
+
+> I think early on we made chart download images into fallbacks for the charts themselves rendering. this made sense when we weren't yet rendering flourish charts, but it doesn't match the live site and seems to produce some cases where charts just don't load in and are left with the fallback where the title and subtitle are repeated. I think we should better match what the live site does, which i believe includes a skeleton element (possibly with a set aspect ratio) while the chart loads instead of this fallback image situation
+
+What is there now, read from the code (2026-12-02):
+
+- Ours (`FlourishLive.tsx`, v7's CHART-2 and CHART-3): the server draws the wrapper's download image in the chart's box; with no image, a table of the chart's data; and last a line saying the chart isn't available. The chart starts when it nears the screen, and the image is hidden once Flourish says it has drawn. If that hasn't happened within 15 seconds, or starting it throws, the chart's frame is emptied and the image stays for good. That is the state in the screenshot.
+- Live (the reference's `flourish-live.tsx`, read for what it does): no image. While the chart loads, a skeleton block covers its box, which has a least height per breakpoint: the heights the content gives, or 400, 400 and 575 px for phone, tablet and desktop. The skeleton goes when the chart's template has loaded, or after a longest wait. The owner's memory of a skeleton is right; it is a set height, not an aspect ratio.
+
+Not looked into yet: why a chart here fails to draw within the 15 seconds (which charts, how often, and whether it is the editor's preview, the site or both); and what live leaves on screen when a chart never loads.
+
+A decision this needs, since it undoes v7's CHART-3 ("a chart always shows something": the image, the table, the line): what a reader gets when the chart cannot be drawn, and what a reader without scripts gets. Queued as M64, drafted in `docs/PLAN-v10.md` section 8.2 with a default for each.
+

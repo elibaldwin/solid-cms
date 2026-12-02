@@ -225,7 +225,17 @@ Drafted 2026-12-02. Kept here, and not yet in `REQUIREMENTS-v10.md`, because the
 - **NOTES-2 (MUST): with the caret at the end of a noted phrase in a rich text edited in place, the caret is drawn between the phrase's last letter and the note's icon,** so Backspace is seen to take the letter the caret is next to. [44]
 - **FRAME-1 (MUST): on the page editor's canvas a frame a block draws doesn't take the pointer until its block is selected.** A click, a double click, a right click or a drag that starts over it acts on the block, and the first click selects it. Once the block is selected its frame answers as on the page (hover tooltips, clicks, its own controls) until the selection moves away. For every frame, from one place in the preview. The owner chose this over a frame that never answers: "let's go with interactive once selected and i'll see how that feels"; it is kept easy to switch. [45]
 
-### 8.2 M64: pages that are only code (ROUTE)
+### 8.2 M64: charts load as live's do (LOAD)
+
+From issue 47. The owner: "I think we should better match what the live site does, which i believe includes a skeleton element (possibly with a set aspect ratio) while the chart loads instead of this fallback image situation". Analysis first, written in PROGRESS before the build.
+
+- **LOAD-1 (MUST): while a chart loads, its box shows a skeleton at the height the content gives,** or live's default heights where it gives none (400, 400 and 575 px), and the download image is not drawn in its place. Nothing moves when the chart arrives. For every kind of chart the site draws in a frame (Flourish, Datawrapper), from one place. This replaces the image's part in v7's CHART-3.
+- **LOAD-2 (MUST): why charts are left undrawn is found and fixed.** The analysis counts, over the fidelity quick run's pages, on the site and in the editor's preview, how many charts do not draw within the wait, and names each cause (the wait too short for a page with many charts, a chart started while hidden, an error from Flourish, the preview). A chart that would draw on the live site draws here.
+- **LOAD-3 (MUST): a chart that cannot be drawn says so, once.** Default, to be confirmed by the owner: the box keeps its height and shows one plain line ("This chart couldn't be loaded.") with a way to try again; the download image is not shown, so no title is there twice. The analysis says what live leaves on screen in the same case.
+- **LOAD-4 (MUST): a reader without scripts still gets the chart's content.** Default: the download image, and with no image the data table, inside `noscript`, so a reader with scripts never sees them. A search engine reads the same.
+- **LOAD-5 (MUST): it is the same in the editor's preview** (SAME): the skeleton, then the chart; and the fidelity quick run's chart rows do not fall.
+
+### 8.3 M65: pages that are only code (ROUTE)
 
 From issue 46. The owner: "they should just be in code and not show up as page types in t editor, since there's nothing for a non-engineer user to edit", and, of the two ways put to them, "yeah let's do B". Analysis first, written in PROGRESS before the build: what assumes a page is an entry today, and the answer chosen for each. A requirement that cannot be met as written is put to the owner.
 
