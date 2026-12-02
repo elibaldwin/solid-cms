@@ -259,3 +259,9 @@ From issue 46. The owner: "they should just be in code and not show up as page t
 
 To settle in the analysis, with the default: a link field offers code pages by their declared label (default: yes, as "a page on this site" would otherwise lose `/search`); whether the page editor's preview of another page can lead to a code page (default: links to it work as any link does in the preview).
 
+Also in M65, from issue 51 (the owner: "Could we make it possible for data model columns to be marked as non-user-editable in code?"):
+
+- **LOCK-1 (MUST): a field can be marked in code as not a person's to change.** It is shown wherever the field is shown, and read, searched, sorted and filtered as any field, but a form, the inspector, a bulk action and "Duplicate" give no way to change it, and it reads as set by the system and not as a disabled control someone might expect to unlock. The server refuses a change to it that comes from the editor, so the rule does not rest on the form. The import and the site's own code write it as before.
+- **LOCK-2 (MUST): usafacts marks its fields that say so.** The three Pyrite id fields (agency, source, dataset) and a category's generated filter slugs; the agency's label becomes "Pyrite ID". The analysis goes through the schema and Builder's model definitions in the export for any other field Builder marks or describes as not to be edited, and lists what it finds.
+- **LOCK-3 (MUST): making an entry by hand still works for a type that has such a field.** A required one cannot block the save: the analysis says what a new entry's value is (empty until the system sets it, or the type is not offered under "New"), per type, with the default taken listed for the owner.
+

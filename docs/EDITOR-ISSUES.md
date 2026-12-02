@@ -577,3 +577,15 @@ Where: Fragments, shown as a gallery (M61's prototype). Recording: `50-fragments
 
 The cause, read from the code (`FragmentGallery.tsx`): a tile's picture is not an image. It is the fragment drawn live in a small preview frame, as the page editor's canvas is. The prototype was built so that only tiles on screen hold a frame (PROTO-3: "never more frames than tiles on screen"): a tile that leaves the screen lets its frame go, and when it comes back it builds a new one, loading the fragment and drawing it from nothing. There is no picture for the browser to keep. Ways to answer it: keep a frame once drawn, while it is within a screen or two and for the most recent tiles up to a limit, so coming back is instant, at a cost in memory to be measured; keep what was loaded so a rebuilt frame skips the request (part of the wait only); or make real thumbnail images when a fragment is saved, which is the fastest to show and the largest to build.
 
+## 51. Fields a person isn't meant to change should be marked so in code
+
+Where: Answer data, Agencies: the column and field "[DO NOT EDIT] Pyrite ID" (`th[data-column="pyriteId"]`). Screenshot: `51-do-not-edit-pyrite-id.png`.
+
+> the various answer data citation models (agency, source, dataset) have columns that are not supposed to be user editable. in the case of agency this was apparently important enough to put a big warning in the display name of the column. Could we make it possible for data model columns to be marked as non-user-editable in code? then we could use that for the pyrite id fields on these models and remove that warning on the display name for the agency pyrite id
+
+Checked on 2026-12-02: a field has no such setting today (`packages/core/src/schema/fields.ts`); the warning lives in the label, carried over from Builder (`apps/usafacts/src/schema/types.ts`: the agency's `pyriteId` is labelled "[DO NOT EDIT] Pyrite ID", the other two types' are "Pyrite ID"). One more field says the same in its help: a category's `indexPageFilterSlugs`, "Auto generated do not edit".
+
+What the setting has to mean, to be settled when it is specified: the field is shown and can be read, searched, sorted and filtered, but a person cannot change it in a form, the inspector or a bulk action; the server refuses a change to it from the editor, not only the form; the import and the site's own code still write it; and a new entry made by hand either leaves it empty or is not offered for that type.
+
+Queued with the pages that are only code, as M65: `docs/PLAN-v10.md` section 8.3 (LOCK-1 to LOCK-3).
+
