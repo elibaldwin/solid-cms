@@ -549,6 +549,8 @@ A decision this needs, since it undoes v7's CHART-3 ("a chart always shows somet
 
 Agreed by the owner (2026-12-02), to the two defaults put to them: "both defaults sound good". A chart that cannot be drawn keeps its box and shows one plain line with a way to try again, and no image; a reader without scripts, and a search engine, get the download image or the data table.
 
+Built in M64 (2026-12-02; LOAD-1 to LOAD-7), `verify` passing at cb3c6c5. The cause of "sometimes stays": a live chart's 15-second wait counted from the page's load, not from the chart's start, so a chart reached later was given up on without being asked for. Seen on :4600 after a restart: a chart loads behind a skeleton and draws, also when reached late; one that can't be drawn says so once, with "Try again"; without script its picture stands; and the editor's preview draws live charts (6 of 6 on the trade-with-Asia article, none before). Open with the owner: Datawrapper's charts get the skeleton too, where live shows nothing while they load, and the fidelity tool reads that as a fall in color.
+
 ## 48. `/debate` has no banner, where the live page has a large one
 
 Where: the basic page at `/debate` ("The American Dream at 250 years"). It starts with empty space and then its first grid. Screenshot: `48-debate-missing-banner.webp`.
@@ -564,6 +566,8 @@ Why it wasn't caught: the fidelity sample has no video detail page, and it compa
 Queued with the charts as M64, drafted in `docs/PLAN-v10.md` section 8.2 (TOP-1 to TOP-3).
 
 Agreed by the owner (2026-12-02), on the sample gaining a page for each content format: "yep fine to ask the live site for a few more pages, sounds good".
+
+Built in M64 (2026-12-02; TOP-1 to TOP-4). Seen on :4600 after a restart: the banner is on `/debate` and the other video pages, on the site and in the editor's preview, with one `h1`. One fault sent back: the trail above the title reads "JUST THE FACTSDEBATE", with no dot between its items, where live's breadcrumb puts one. TOP-2's sweep left three larger things listed for the owner: "Keep exploring" on 3,209 answers and explainers, the structured data, and live's page injection.
 
 ## 49. A white gap beside a table's header, above its scrollbar
 
