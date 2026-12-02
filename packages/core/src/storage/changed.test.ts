@@ -47,6 +47,21 @@ test("CHANGED-1: a new entry keeps its draft, as nothing is published", async ()
   expect(await ctx.cms.hasDraft(id)).toBe(true);
 });
 
+test("CHANGED-6: a draft taken back to what is published leaves the entry's last-changed time as it was before that draft", async () => {
+  const { cms } = ctx;
+  const { id, category } = await publishedProduct("Toaster");
+  const before = (await cms.get(id))!.updatedAt;
+  await cms.save(id, { name: "Toaster, chrome", price: 10, category });
+  await cms.save(id, { name: "Toaster, chrome and red", price: 10, category });
+  expect((await cms.get(id))!.updatedAt).not.toBe(before);
+  await cms.save(id, { name: "Toaster", price: 10, category });
+  expect(await cms.hasDraft(id)).toBe(false);
+  expect((await cms.get(id))!.updatedAt).toBe(before);
+  // A draft that stays is a change, with its own time.
+  await cms.save(id, { name: "Toaster, toasted", price: 10, category });
+  expect((await cms.get(id))!.updatedAt).not.toBe(before);
+});
+
 test("CHANGED-3: publishing with nothing changed does nothing and records no version", async () => {
   const { cms } = ctx;
   const { id, category } = await publishedProduct("Teapot");
@@ -73,5 +88,5 @@ test("CHANGED-4: the migration to system 13 clears every draft equal to its publ
   expect(await cms.hasDraft(same.id)).toBe(false);
   expect(await draftRefs(same.id)).toBe(0);
   expect(await cms.hasDraft(changed.id)).toBe(true);
-  expect((await readMeta<Snapshot>(db, "snapshot"))!.system).toBe(13);
+  expect((await readMeta<Snapshot>(db, "snapshot"))!.system).toBeGreaterThanOrEqual(13);
 });

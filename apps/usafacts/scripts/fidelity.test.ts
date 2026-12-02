@@ -329,7 +329,8 @@ test("FID-9 and FID-8: a difference planted inside an opened state is reported, 
   // FID-19: a panel far taller than what it holds has no edge gaps to compare, so its layout is as before.
   expect(score.components["state:sources"]!.layout).toEqual([5, 5]);
   expect(score.components["state:menu"]!.presence).toEqual([0, 1]);
-});
+  // Waiting out the state that never opens takes most of bun's default five seconds.
+}, 20_000);
 
 test("FID-14: a button inside the label that names it is read as that label: its words, its box and its ground", async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });

@@ -326,6 +326,7 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     if (issues.length > 0) throw new ValidationError(issues);
     for (const hooks of config.hooksFor(def.name)) data = (await hooks.beforeSave?.({ ...context, data })) ?? data;
     const stored = extractRefs(config, def.name, data);
+    const hadDraft = !creating && (await tx.query(`select 1 from ${quote(tableName(def.name))} where entry_id = $1 and stage = 'draft'`, [id])).rows.length > 0;
 
     const { columns } = modelOf(def);
     const names = ["entry_id", "stage", ...columns.map((column) => quote(column.name))];
@@ -345,7 +346,9 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
       );
     }
     const cleared = creating ? [] : await clearUnchangedDrafts(tx, config, def.name, modelOf(def), [id]);
-    await tx.query(`update ${ENTRIES} set updated_at = now() where id = $1`, [id]);
+    // CHANGED-6: a draft taken back to what is published leaves the entry's time as it was before that draft.
+    if (cleared.length > 0) await tx.query(`update ${ENTRIES} set updated_at = coalesce(draft_base, updated_at), draft_base = null where id = $1`, [id]);
+    else await tx.query(`update ${ENTRIES} set draft_base = ${hadDraft ? "draft_base" : "updated_at"}, updated_at = now() where id = $1`, [id]);
     return cleared.length === 0;
   }
 
@@ -685,7 +688,7 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         await tx.query(`update ${table} set stage = 'published' where entry_id = $1 and stage = 'draft'`, [id]);
         await tx.query(`delete from ${REFS} where source_id = $1 and stage = 'published'`, [id]);
         await tx.query(`update ${REFS} set stage = 'published' where source_id = $1 and stage = 'draft'`, [id]);
-        await tx.query(`update ${ENTRIES} set published_at = now(), updated_at = now() where id = $1`, [id]);
+        await tx.query(`update ${ENTRIES} set published_at = now(), updated_at = now(), draft_base = null where id = $1`, [id]);
         await recordVersion(tx, id, data, "published");
         return true;
       });
@@ -705,7 +708,7 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
           await tx.query(`update ${table} set stage = 'draft' where entry_id = $1 and stage = 'published'`, [id]);
           await tx.query(`update ${REFS} set stage = 'draft' where source_id = $1 and stage = 'published'`, [id]);
         }
-        await tx.query(`update ${ENTRIES} set published_at = null, updated_at = now() where id = $1`, [id]);
+        await tx.query(`update ${ENTRIES} set published_at = null, updated_at = now(), draft_base = null where id = $1`, [id]);
       });
     },
 
@@ -726,7 +729,7 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
           `delete from ${SCHEDULE} where entry_id = $1 and action = 'publish' returning id, at`,
           [id],
         );
-        await tx.query(`update ${ENTRIES} set updated_at = now() where id = $1`, [id]);
+        await tx.query(`update ${ENTRIES} set updated_at = now(), draft_base = null where id = $1`, [id]);
         return {
           version,
           schedules: schedules.map((row) => ({ id: row.id, action: "publish" as const, at: new Date(row.at).toISOString() })).sort((a, b) => a.at.localeCompare(b.at)),

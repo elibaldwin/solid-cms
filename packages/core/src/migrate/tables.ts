@@ -18,7 +18,8 @@ export const indexName = (table: string, column: string) => `${table}_${column}_
  * register a redirect (REDIR-1): to a page or to an address, with who or what made it. 11 adds trigram indexes on every
  * page type's title and path, so the editor's lists find words inside them without reading every page (FILTER-7). 12 keeps
  * the asset library's folders as things of their own, so an empty one stays (ASSET-10). 13 changes no table: applying it
- * clears the drafts that equal their published version (CHANGED-4).
+ * clears the drafts that equal their published version (CHANGED-4). 14 keeps an entry's time from before its
+ * draft, so a draft taken back to what is published leaves the time as it was (CHANGED-6).
  */
 export function buildTables(models: readonly TableModel[], system: number): Record<string, unknown> {
   if (system < 1) return {};
@@ -30,6 +31,7 @@ export function buildTables(models: readonly TableModel[], system: number): Reco
       createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
       updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
       publishedAt: timestamp("published_at", { withTimezone: true }),
+      ...(system >= 14 ? { draftBase: timestamp("draft_base", { withTimezone: true }) } : {}),
     },
     (table) => [index(`${ENTRIES}_type_idx`).on(table.type)],
   );

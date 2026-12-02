@@ -1,0 +1,34 @@
+import { test } from "@playwright/test";
+
+// TABLE-9: All pages at 200 rows, sorted by each column it can be, against its own order (the tree) and FILTER-7's
+// calls. The server's answer through the editor's call, the median of five after a warm-up. Printed, not stored.
+const ROWS = 200;
+const median = (times: number[]) => times.sort((a, b) => a - b)[Math.floor(times.length / 2)]!;
+
+test("the lists on the full import", async ({ page }) => {
+  await page.request.post("/admin/login", { form: { username: "admin", password: "admin" } });
+  const call = async (args: unknown[]) => {
+    const response = await page.request.post("/admin/api/listView", { headers: { "x-cms-editor": "1" }, data: { args } });
+    if (!response.ok()) throw new Error(`listView: ${response.status()} ${await response.text()}`);
+    return ((await response.json()) as { value: { total: number; dropped: string[] } }).value;
+  };
+  const time = async (query: Record<string, unknown>) => {
+    const times: number[] = [];
+    let answer: { total: number; dropped: string[] } | undefined;
+    for (let run = 0; run < 6; run++) {
+      const at = performance.now();
+      answer = await call([query]);
+      if (run > 0) times.push(Math.round(performance.now() - at));
+    }
+    return { ms: median(times), total: answer!.total, ...(answer!.dropped.length ? { dropped: answer!.dropped } : {}) };
+  };
+  const result: Record<string, unknown> = {};
+  result.treeOrder = await time({ page: 1, pageSize: ROWS });
+  for (const column of ["title", "path", "$type", "$status", "$updatedAt", "$publishedAt"])
+    for (const direction of ["asc", "desc"]) result[`${column} ${direction}`] = await time({ page: 1, pageSize: ROWS, sort: { field: column, direction } });
+  result.lastPageByTitle = await time({ page: 186, pageSize: ROWS, sort: { field: "title", direction: "asc" } });
+  // FILTER-7's two, as it measured them.
+  result.answersUnfiltered = await time({ type: "answer-page", page: 1, pageSize: 10 });
+  result.answersFiltered = await time({ type: "answer-page", page: 1, pageSize: 10, filter: { match: "all", items: [{ column: "$status", op: "anyOf", value: ["published"] }, { column: "title", op: "contains", value: "income" }] } });
+  console.log(JSON.stringify(result, null, 2));
+});

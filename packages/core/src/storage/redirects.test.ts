@@ -89,6 +89,7 @@ describe("REDIR-1: redirects a person registers", () => {
       const { rows: later } = await db.query<{ indexname: string }>("select indexname from pg_indexes where indexname like '%\\_trgm\\_idx'");
       for (const { indexname } of later) await db.query(`drop index "${indexname}"`);
       await db.query("drop table cms_folders");
+      await db.query("alter table cms_entries drop column draft_base");
       await writeMeta(db, "snapshot", { ...(await appliedSnapshot(db)), system: 9 });
       const plan = await planMigration(config, await appliedSnapshot(db));
       await applyMigration(db, { id: "registered_redirects", ...plan });

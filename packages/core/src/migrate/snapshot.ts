@@ -20,7 +20,7 @@ export interface Snapshot {
 }
 
 /** 1: entries, references and versions. 2: adds per-user preferences. 3: adds redirects, and an index on page paths. */
-export const SYSTEM_VERSION = 13;
+export const SYSTEM_VERSION = 14;
 export const emptySnapshot = (): Snapshot => ({ system: 0, types: {}, components: {}, tokens: [] });
 
 export function snapshotOf(config: Pick<CmsConfig, "types" | "components" | "tokens">): Snapshot {

@@ -22,6 +22,8 @@ for (const app of ["demo-news", "demo-store", "demo-restaurant"]) {
     const db = await createTestDb();
     try {
       for (const migration of migrations.slice(0, at)) await applyMigration(db, migration, { config: before });
+      // Today's store keeps an entry's time from before its draft, a column system 14 adds (CHANGED-6).
+      await db.query("alter table cms_entries add column if not exists draft_base timestamptz");
       const old = createCms({ config: before, db });
       const header = await old.create("fragment", { name: "Header", blocks: [text("h1")], params: [] });
       await old.publish(header);
