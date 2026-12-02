@@ -435,6 +435,7 @@ export function EntryList(props: { type?: string }) {
       page={view().page}
       size={pageSize()}
       total={result().total}
+      sizeLabel={gallery() && props.type === FRAGMENT_TYPE ? "Per page" : undefined}
       onPage={(page) => show({ ...latest(), page })}
       onSize={(size) => {
         env.setPreference(sizeKey(), size);
