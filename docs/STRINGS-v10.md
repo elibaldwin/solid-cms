@@ -97,4 +97,5 @@ Every string v10 adds to the editor or changes in it, by milestone. Where a stri
 ## M63: the third round, first part
 
 - New (PER-1), over the asset grid: "Per page", with the whole-row counts nearest 25, 50, 100 and 200 at the columns shown (28, 49, 98 and 196 at seven across). The list layout keeps "Rows per page".
+- Changed (after the look), the Fragments gallery's pager: "Per page", over the same round sizes. The Fragments table keeps "Rows per page".
 - SAME-1 to SAME-3, THUMB-2, FILL-1, FILL-2, BAR-3, TILE-1, FRAME-1, NOTES-2 and ASIDE-1 add no words.
