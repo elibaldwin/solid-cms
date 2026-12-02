@@ -589,3 +589,9 @@ What the setting has to mean, to be settled when it is specified: the field is s
 
 Queued with the pages that are only code, as M65: `docs/PLAN-v10.md` section 8.3 (LOCK-1 to LOCK-3).
 
+Decided by the owner (2026-12-02), on what making an entry by hand should do:
+
+> I think it should be possible to set the initial id when creating a new entry, then it just can't be edited later. in the case of agency, source, dataset, the reason for this on the live site is that they were all created programmatically and needed to maintain the ids effectively as external foreign keys to a different database
+
+So the Pyrite ids are "set once": given when the entry is made, fixed after. A value the system generates (a category's filter slugs) keeps the stronger marking, never a person's. The requirements in the plan are rewritten to this (LOCK-1 to LOCK-3).
+
