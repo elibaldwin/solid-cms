@@ -503,3 +503,9 @@ Where: the page editor's canvas, a Flourish or Datawrapper chart.
 
 The cause, read from the code: the preview finds what was clicked by listening on its own document (`mountPreview.tsx`: pointerdown, pointerup, click, the context menu). A chart is another site's page in a frame, and a click inside a frame goes to that page and never reaches the preview's. The outline shows because the pointer crosses the block's own edge on its way in. So this is every frame a page draws, not only charts: a video's player once it has loaded, an embedded page, a Raw HTML frame. The usual answer is that a frame on the canvas doesn't take the pointer, so the click lands on its block; the cost is that a chart's own tooltips and controls don't answer on the canvas (they still do in View draft). A middle way is that the frame takes the pointer only once its block is selected. To be chosen when it is built.
 
+Decided by the owner (2026-12-02), after asking whether the simpler way would also lose hover tooltips (it would: a frame takes the pointer whole or not at all):
+
+> let's go with interactive once selected and i'll see how that feels
+
+So a frame on the canvas doesn't take the pointer until its block is selected; a click on it selects the block. Once selected, the frame answers as on the page (hover, click, its own controls). The cost the owner was told: while it is selected, a right click or a drag that starts inside the frame goes to the frame, so those act on the block only from its outline, its label or its toolbar.
+
