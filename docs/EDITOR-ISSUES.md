@@ -479,3 +479,11 @@ Decided by the owner (2026-12-02), on hearing 42a:
 
 Issues 40 to 42 are v10's M63 (`docs/REQUIREMENTS-v10.md` section 3.12, v10.6): SAME-1 to SAME-3 hold the preview to the page, THUMB-2 and THUMB-3 answer 42b and 42c, FILL-1 answers 40, PER-1 and PER-2 answer 41.
 
+## 43. An article's answer card in the side rail shows a cut-off chart
+
+Where: an article with an answer page as an aside (`aside.uf-callout-aside.uf-answer-aside`, here the one that links to `/answers/what-is-the-value-of-us-trade/country/united-states`). The small picture above the title shows the top-left corner of a chart: "Imports (2025)" and the start of a second label, cut off, with empty space over it. Screenshot: `43-callout-aside-answer-card.png`.
+
+> this component on this article looks a bit broken
+
+Looked into on 2026-12-02 (the code and the live site's component, read only). The card's picture is a box 74 by 59, as live's is (`cards.css`, `.uf-answer-aside-media`), and the page's Flourish chart is drawn in it. Live asks Flourish for the chart's small form there: its aside card passes the chart with `state.simplified: true` added (`aside-page-card.tsx` in the reference). Ours passes the chart as stored (`AnswerCard.tsx`, the `aside` size), so the full chart is drawn at its normal size and the box shows a corner of it. That is the only place live adds `simplified`. Not checked: whether live's other uses of a Flourish chart add or change any other setting that ours leaves out.
+
