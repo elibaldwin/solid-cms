@@ -7,7 +7,7 @@ import type { Stage } from "../schema/names";
 import { extractExternal, extractRefs } from "../content/refs";
 import { externalSlots, resolveExternal, type ExternalSources } from "./external";
 import { planPageFetch, planRefResolve, type GlobalSelect } from "./plan";
-import { applyQueryRows, toQueryResult, urlParamsGiven, type QueryRow } from "./queries";
+import { applyQueryRows, openQueryResult, urlParamsGiven, type QueryRow } from "./queries";
 import { PAGE_BLOCK } from "../schema/queries";
 import { queryTags } from "../cache/tags";
 import { isQuery, type QueryList } from "../schema/fields";
@@ -142,7 +142,7 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
           .filter((row) => row.block === PAGE_BLOCK)
           .map((row) => {
             const field = raw ? config.pages.get(raw.type)?.queries?.[row.prop] : undefined;
-            return [row.prop, toQueryResult(row, field && isQuery(field) ? urlParamsGiven(field.query, url) : {})];
+            return [row.prop, openQueryResult(config, row, field && isQuery(field) ? urlParamsGiven(field.query, url) : {})];
           }),
       );
       const trees = [data.blocks as Block[], ...Object.values(standalone)];
@@ -154,8 +154,6 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
       collectIds(queries, deps);
       unwrapRich(config, data);
       unwrapRich(config, standalone);
-      // The page type's own queries too: a page with no block that reads them (a listing) has its images in place.
-      unwrapRich(config, pageQueries);
       // Ids in other systems, everywhere in what was read: one call per source, after the one database round trip.
       const slots = externalSlots(config, globals, []);
       externalSlots(config, standalone, slots);
@@ -186,7 +184,8 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
       const params = queried ? [JSON.stringify(refs), JSON.stringify(blocks ?? []), JSON.stringify(options.url ?? {}), JSON.stringify({ ...fields, ...(options.id ? { id: options.id } : {}), $type: type })] : [JSON.stringify(refs)];
       const { rows } = await db.query<{ refs: ResolvedRow[]; queries: QueryRow[]; fragments: Record<string, RawFragment> }>(sql, params, { generic: true });
       const resolved = unwrapRich(config, groupResolved(rows[0]?.refs ?? []));
-      for (const row of rows[0]?.queries ?? []) resolved[`blocks/${row.block}/${row.prop}`] = [toQueryResult(row)];
+      // Opened as the published page opens them: a query's rows reach the preview as they reach the page (SAME-1).
+      for (const row of rows[0]?.queries ?? []) resolved[`blocks/${row.block}/${row.prop}`] = [openQueryResult(config, row)];
       const fragments: Record<string, ResolvedFragment> = {};
       for (const fragment of Object.values(rows[0]?.fragments ?? {})) {
         fragments[fragment.id] = { id: fragment.id, name: fragment.name, stage: fragment.stage, blocks: fragment.blocks, params: fragment.params ?? [], resolved: unwrapRich(config, groupResolved(fragment.refs)) };

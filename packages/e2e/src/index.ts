@@ -3,3 +3,4 @@ export { canonical, chooseEntries, openEditor, outline, outlineRow, pageAction, 
 export { expect, test } from "./fixtures";
 export { colorContrast, contrastFailures, describeFailure, forceState, CONTROLS, type ContrastFailure } from "./contrast";
 export { crampedControls, misalignedLists, touchingRows } from "./layout";
+export { EDITOR_OWN, compareDrawn, previewAgainstPage, readDrawn, type Drawn, type DrawnDifference } from "./same";

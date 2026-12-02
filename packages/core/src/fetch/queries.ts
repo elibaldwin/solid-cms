@@ -1,6 +1,6 @@
 import type { Block } from "../schema/blocks";
 import { walkBlocks } from "../schema/blocks";
-import { stripNulls } from "../content/resolve";
+import { stripNulls, unwrapRich } from "../content/resolve";
 import { expandProjection, type CmsConfig } from "../schema/config";
 import { isPageQuery, isQuery, type AnyField, type QueryList, type QueryList_, type QueryShape, type QueryValue } from "../schema/fields";
 import { comparisons, isSource } from "../schema/where";
@@ -253,6 +253,12 @@ export const toQueryResult = (row: QueryRow, params: Record<string, string> = {}
   params,
 });
 
+/**
+ * A query's result as its component receives it, with every value that came wrapped with its references opened. The
+ * published page and the editor's preview both read rows through this, so they can't differ (SAME-1, SAME-2).
+ */
+export const openQueryResult = (config: Pick<CmsConfig, "types" | "components">, row: QueryRow, params: Record<string, string> = {}): QueryList<unknown> => unwrapRich(config, toQueryResult(row, params));
+
 /** The URL's parameters one query reads, as the address gave them: what a list keeps when it links to its next page. */
 export const urlParamsGiven = (query: QueryShape, url: Readonly<Record<string, string>>): Record<string, string> => Object.fromEntries(urlParamsOf(query).flatMap((name) => (url[name] ? [[name, url[name]]] : [])));
 
@@ -264,7 +270,7 @@ function urlParamsOf(query: QueryShape): string[] {
 }
 
 /** Puts each query's result where its component reads it: the block's prop of that name. */
-export function applyQueryRows(config: Pick<CmsConfig, "components">, blocks: Block[], rows: readonly QueryRow[], url: Readonly<Record<string, string>> = {}, pageQueries: Readonly<Record<string, QueryList<unknown>>> = {}): void {
+export function applyQueryRows(config: Pick<CmsConfig, "types" | "components">, blocks: Block[], rows: readonly QueryRow[], url: Readonly<Record<string, string>> = {}, pageQueries: Readonly<Record<string, QueryList<unknown>>> = {}): void {
   const byBlock = new Map(rows.map((row) => [`${row.block}/${row.prop}`, row]));
   for (const block of walkBlocks(blocks)) {
     for (const [prop, field] of Object.entries(config.components.get(block.type)?.props ?? {})) {
@@ -275,7 +281,7 @@ export function applyQueryRows(config: Pick<CmsConfig, "components">, blocks: Bl
       }
       if (!isQuery(field)) continue;
       const row = byBlock.get(`${block.id}/${prop}`);
-      block.props[prop] = row ? toQueryResult(row, urlParamsGiven(field.query, url)) : emptyQueryResult();
+      block.props[prop] = row ? openQueryResult(config, row, urlParamsGiven(field.query, url)) : emptyQueryResult();
     }
   }
 }

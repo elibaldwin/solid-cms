@@ -158,8 +158,10 @@ const latestPosts = component(
       heading: f.text({ default: "Latest posts" }),
       author: f.ref(author, { label: "Only by", select: { name: true } }),
       count: f.number({ label: "Posts per page", default: 3 }),
+      // Each post's first paragraph, from its rich text: a value a query's rows carry wrapped with its references.
+      excerpts: f.boolean({ label: "Show excerpts", default: false }),
       posts: f.query(blogPost, {
-        select: { title: true, slug: true, publishedOn: true, author: { name: true } },
+        select: { title: true, slug: true, publishedOn: true, body: true, author: { name: true } },
         where: { author: { prop: "author" } },
         orderBy: { publishedOn: "desc" },
         limit: { prop: "count", default: 3, max: 24 },

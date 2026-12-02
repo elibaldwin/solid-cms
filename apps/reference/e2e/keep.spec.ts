@@ -106,5 +106,6 @@ test("KEEP-3: one editor is kept, the last opened, and it is let go after it has
   const seen = countLoads(page);
   await page.goBack();
   await expect(preview(page).locator("main")).toBeAttached();
-  expect(seen.loads).toBe(1);
+  // Built again, with one load: the frame's page can be there before the load is asked for.
+  await expect.poll(() => seen.loads).toBe(1);
 });

@@ -7,9 +7,12 @@ interface Post {
   slug: string;
   publishedOn?: string;
   author?: { name: string };
+  body?: { content?: { content?: { text?: string }[] }[] };
 }
 
-export default function LatestPosts(props: { heading?: string; posts: { items: Post[]; page: number; pages: number }; class?: string; id?: string }) {
+const excerpt = (post: Post) => (post.body?.content?.[0]?.content ?? []).map((node) => node.text ?? "").join("");
+
+export default function LatestPosts(props: { heading?: string; posts: { items: Post[]; page: number; pages: number }; excerpts?: boolean; class?: string; id?: string }) {
   return (
     <section id={props.id} class={props.class}>
       <Show when={props.heading}>
@@ -23,6 +26,7 @@ export default function LatestPosts(props: { heading?: string; posts: { items: P
                 <a href={`/blog/${post.slug}`}>{post.title}</a>
                 <Show when={post.author}>{(author) => <span>{` by ${author().name}`}</span>}</Show>
                 <Show when={post.publishedOn}>{(date) => <time datetime={date()}>{` ${date()}`}</time>}</Show>
+                <Show when={props.excerpts && excerpt(post)}>{(text) => <p>{text()}</p>}</Show>
               </li>
             )}
           </For>

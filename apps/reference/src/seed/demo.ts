@@ -344,7 +344,7 @@ export async function seedDemo(cms: Cms, assets: AssetLibrary): Promise<void> {
     blocks: [
       { id: "journalhero", type: "Hero", props: { title: "Journal" } },
       { id: "journalphoto", type: "Image", props: { image: "asset-harbor", ratio: "16:9" } },
-      { id: "journallatest", type: "LatestPosts", props: { heading: "Latest posts", count: 2 } },
+      { id: "journallatest", type: "LatestPosts", props: { heading: "Latest posts", count: 2, excerpts: true } },
     ],
   });
 
