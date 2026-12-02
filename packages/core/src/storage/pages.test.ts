@@ -83,9 +83,9 @@ describe("PLAT-6: a page's path", () => {
     await expect(make("/moved-draft")).rejects.toThrow(/another page/);
   });
 
-  test("page tables are indexed by path, and by its words for the editor's lists (FILTER-7)", async () => {
+  test("page tables are indexed by path, by its words for the editor's lists (FILTER-7), and by its parts for the tree's order (TABLE-9)", async () => {
     const { rows } = await ctx.db.query<{ indexname: string }>("select indexname from pg_indexes where tablename in ('cms_t_landing', 'cms_t_post') and indexname like '%path%' order by 1");
-    expect(rows.map((row) => row.indexname)).toEqual(["cms_t_landing_path_idx", "cms_t_landing_path_trgm_idx", "cms_t_post_path_idx", "cms_t_post_path_trgm_idx"]);
+    expect(rows.map((row) => row.indexname)).toEqual(["cms_t_landing_path_idx", "cms_t_landing_path_tree_idx", "cms_t_landing_path_trgm_idx", "cms_t_post_path_idx", "cms_t_post_path_tree_idx", "cms_t_post_path_trgm_idx"]);
   });
 });
 

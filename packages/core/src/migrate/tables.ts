@@ -19,7 +19,8 @@ export const indexName = (table: string, column: string) => `${table}_${column}_
  * page type's title and path, so the editor's lists find words inside them without reading every page (FILTER-7). 12 keeps
  * the asset library's folders as things of their own, so an empty one stays (ASSET-10). 13 changes no table: applying it
  * clears the drafts that equal their published version (CHANGED-4). 14 keeps an entry's time from before its
- * draft, so a draft taken back to what is published leaves the time as it was (CHANGED-6).
+ * draft, so a draft taken back to what is published leaves the time as it was (CHANGED-6). 15 indexes every page type's
+ * address by its parts, the tree's order a page type's list opens in (TYPES-2, TABLE-9).
  */
 export function buildTables(models: readonly TableModel[], system: number): Record<string, unknown> {
   if (system < 1) return {};
@@ -159,6 +160,8 @@ export function buildTables(models: readonly TableModel[], system: number): Reco
       ...(isPage && system >= 11
         ? model.columns.filter((col) => (col.field === "title" || col.field === "path") && col.type === "text").map((col) => index(indexName(model.table, `${col.name}_trgm`)).using("gin", table[`f_${col.field}`]!.op("gin_trgm_ops")))
         : []),
+      // A page type's list is in the tree's order, by its address's parts (TYPES-2, TABLE-9).
+      ...(isPage && system >= 15 ? [index(indexName(model.table, "path_tree")).on(sql`string_to_array(${table.f_path!}, '/')`)] : []),
     ]);
   }
   return tables;

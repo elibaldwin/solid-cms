@@ -86,7 +86,7 @@ describe("REDIR-1: redirects a person registers", () => {
       await db.query("alter table cms_redirects drop column to_url, drop column made_by, drop column created_by");
       await db.query("alter table cms_redirects alter column target_id set not null");
       await db.query("insert into cms_redirects (path, target_id) values ('/was-here', $1)", [id]);
-      const { rows: later } = await db.query<{ indexname: string }>("select indexname from pg_indexes where indexname like '%\\_trgm\\_idx'");
+      const { rows: later } = await db.query<{ indexname: string }>("select indexname from pg_indexes where indexname like '%\\_trgm\\_idx' or indexname like '%\\_path\\_tree\\_idx'");
       for (const { indexname } of later) await db.query(`drop index "${indexname}"`);
       await db.query("drop table cms_folders");
       await db.query("alter table cms_entries drop column draft_base");

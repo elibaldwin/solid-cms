@@ -15,5 +15,6 @@ import m13 from "./0014_list_search";
 import m14 from "./0015_asset_folders";
 import m15 from "./0016_drafts_equal_to_published";
 import m16 from "./0017_entry_time_before_draft";
+import m17 from "./0018_tree_order";
 
-export default [m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15, m16];
+export default [m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15, m16, m17];

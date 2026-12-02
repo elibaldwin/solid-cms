@@ -27,6 +27,8 @@ test("the lists on the full import", async ({ page }) => {
   for (const column of ["title", "path", "$type", "$status", "$updatedAt", "$publishedAt"])
     for (const direction of ["asc", "desc"]) result[`${column} ${direction}`] = await time({ page: 1, pageSize: ROWS, sort: { field: column, direction } });
   result.lastPageByTitle = await time({ page: 186, pageSize: ROWS, sort: { field: "title", direction: "asc" } });
+  // A page type's list at 200 rows: its tree order, and the names of what its references point at (TABLE-6).
+  result.answersTree = await time({ type: "answer-page", page: 1, pageSize: ROWS });
   // FILTER-7's two, as it measured them.
   result.answersUnfiltered = await time({ type: "answer-page", page: 1, pageSize: 10 });
   result.answersFiltered = await time({ type: "answer-page", page: 1, pageSize: 10, filter: { match: "all", items: [{ column: "$status", op: "anyOf", value: ["published"] }, { column: "title", op: "contains", value: "income" }] } });
