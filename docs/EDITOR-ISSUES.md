@@ -487,3 +487,11 @@ Where: an article with an answer page as an aside (`aside.uf-callout-aside.uf-an
 
 Looked into on 2026-12-02 (the code and the live site's component, read only). The card's picture is a box 74 by 59, as live's is (`cards.css`, `.uf-answer-aside-media`), and the page's Flourish chart is drawn in it. Live asks Flourish for the chart's small form there: its aside card passes the chart with `state.simplified: true` added (`aside-page-card.tsx` in the reference). Ours passes the chart as stored (`AnswerCard.tsx`, the `aside` size), so the full chart is drawn at its normal size and the box shows a corner of it. That is the only place live adds `simplified`. Not checked: whether live's other uses of a Flourish chart add or change any other setting that ours leaves out.
 
+## 44. While editing, the caret at the end of a noted phrase sits after the note's icon
+
+Where: a Rich text edited in place on the canvas, with a note on some of its words (M62's NOTES-1). Screenshot: `44-note-icon-caret.png`.
+
+> small nit with the rendering of the annotation with the inline rich text editor: the typing cursor shows up after the superscript icon when it's at the end of the annotation, which then looks a bit odd when you backspace and the icons disappears along with the last letter. ideally the cursor could show up between the superscript icon and the text when in that position
+
+The cause, read from the code: while editing, the icon is a widget the editor draws at the phrase's end, placed on the caret's near side (`Decoration.widget(…, { side: -1 })` in `packages/richtext/src/index.ts`), so a caret at that same position is drawn after it. Placing it on the far side puts the caret between the words and the icon. One thing to look at when it is changed: a letter typed with the caret there goes after the phrase, so it would appear past the icon while the caret had been before it; whether that reads right is to be tried.
+
