@@ -11,10 +11,12 @@ export interface Drawn {
   broken: number;
   /** How many of the site's fallback marks are drawn. */
   marks: number;
+  /** How many of each thing the site names are drawn: its charts drawn, waiting and failed, say (LOAD-7). */
+  counts: Record<string, number>;
 }
 
 export interface DrawnDifference {
-  kind: "text" | "image missing" | "image extra" | "broken" | "marks";
+  kind: "text" | "image missing" | "image extra" | "broken" | "marks" | "count";
   detail: string;
 }
 
@@ -25,9 +27,9 @@ export interface DrawnDifference {
 export const EDITOR_OWN = "[data-cms-overlay], [data-cms-mark], [data-cms-region-edit], [data-cms-drop], [data-cms-placeholder], [data-cms-unknown]";
 
 /** Reads what a document draws, once every image in it has loaded or failed (lazy ones are asked for at once). */
-export async function readDrawn(target: Page | Frame, marks?: string, root = "body"): Promise<Drawn> {
+export async function readDrawn(target: Page | Frame, marks?: string, root = "body", counts: Readonly<Record<string, string>> = {}): Promise<Drawn> {
   return target.evaluate(
-    async ({ own, marks, root }) => {
+    async ({ own, marks, root, counts }) => {
       const within = document.querySelector(root) ?? document.body;
       const images = [...within.querySelectorAll("img")];
       for (const image of images) if (image.loading === "lazy") image.loading = "eager";
@@ -59,9 +61,10 @@ export async function readDrawn(target: Page | Frame, marks?: string, root = "bo
           .sort(),
         broken: shown.filter((image) => image.naturalWidth === 0).length,
         marks: marks ? [...within.querySelectorAll(marks)].filter((element) => !isOwn(element)).length : 0,
+        counts: Object.fromEntries(Object.entries(counts).map(([name, selector]) => [name, [...within.querySelectorAll(selector)].filter((element) => !isOwn(element)).length])),
       };
     },
-    { own: EDITOR_OWN, marks, root },
+    { own: EDITOR_OWN, marks, root, counts },
   );
 }
 
@@ -85,15 +88,23 @@ export function compareDrawn(page: Drawn, preview: Drawn): DrawnDifference[] {
   for (const image of left) found.push({ kind: "image extra", detail: image });
   if (page.broken !== preview.broken) found.push({ kind: "broken", detail: `${page.broken} on the page, ${preview.broken} in the preview` });
   if (page.marks !== preview.marks) found.push({ kind: "marks", detail: `${page.marks} on the page, ${preview.marks} in the preview` });
+  for (const name of new Set([...Object.keys(page.counts), ...Object.keys(preview.counts)])) {
+    const [here, there] = [page.counts[name] ?? 0, preview.counts[name] ?? 0];
+    if (here !== there) found.push({ kind: "count", detail: `${name}: ${here} on the page, ${there} in the preview` });
+  }
   return found;
 }
 
 /**
  * Opens a page in the page editor and on its own (its published address, as wide as the preview draws it), and
  * compares what the two draw (SAME-3). `root` is what is compared: the body where the preview draws the site's layout
- * around the page, else the element the page's blocks are drawn in.
+ * around the page, else the element the page's blocks are drawn in. `counts` names what else is counted on both sides,
+ * and `settle` runs on each before it is read: bringing each chart into view and waiting until it has drawn (LOAD-7).
  */
-export async function previewAgainstPage(page: Page, options: { id: string; path: string; marks?: string; root?: string }): Promise<{ differences: DrawnDifference[]; preview: Drawn; page: Drawn }> {
+export async function previewAgainstPage(
+  page: Page,
+  options: { id: string; path: string; marks?: string; root?: string; counts?: Readonly<Record<string, string>>; settle?: (target: Page | Frame) => Promise<void> },
+): Promise<{ differences: DrawnDifference[]; preview: Drawn; page: Drawn }> {
   await page.goto(`/admin/pages/${options.id}`);
   const preview = page.locator('iframe[title="Preview"]');
   await expect(preview).toBeAttached();
@@ -101,13 +112,15 @@ export async function previewAgainstPage(page: Page, options: { id: string; path
   const frame = (await (await preview.elementHandle())!.contentFrame())!;
   await expect.poll(() => frame.evaluate(() => document.body.querySelectorAll("*:not(script, style)").length), { timeout: 20_000 }).toBeGreaterThan(0);
   await page.waitForLoadState("networkidle");
-  const drawnHere = await readDrawn(frame, options.marks, options.root);
+  await options.settle?.(frame);
+  const drawnHere = await readDrawn(frame, options.marks, options.root, options.counts);
   const width = await preview.evaluate((element) => element.clientWidth);
   const site = await page.context().newPage();
   try {
     await site.setViewportSize({ width, height: page.viewportSize()?.height ?? 900 });
     await site.goto(options.path, { waitUntil: "networkidle" });
-    const drawn = await readDrawn(site, options.marks, options.root);
+    await options.settle?.(site);
+    const drawn = await readDrawn(site, options.marks, options.root, options.counts);
     return { differences: compareDrawn(drawn, drawnHere), preview: drawnHere, page: drawn };
   } finally {
     await site.close();

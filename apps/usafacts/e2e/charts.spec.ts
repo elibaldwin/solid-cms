@@ -2,8 +2,9 @@ import { execFileSync } from "node:child_process";
 import { keptFile } from "@cms/host/remote";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { basename, dirname } from "node:path";
-import type { Page, Route } from "@playwright/test";
-import { e2eDatabase, expect, openEditor, test } from "@cms/e2e";
+import type { BrowserContext, Page, Route } from "@playwright/test";
+import { e2eDatabase, expect, openEditor, previewAgainstPage, test } from "@cms/e2e";
+import { CHART_COUNTS, settleCharts } from "./chart-counts";
 import { CHART_DATA, pageHosts } from "../src/hosts";
 
 // CHART-2, CHART-3, QUIET-1 and QUIET-2 on invented content. The servers run without the Flourish key, as verify does.
@@ -205,7 +206,7 @@ test.describe("ASIDE-1: an aside's chart", () => {
 });
 
 /** The key the server would write into the editor's preview (LOAD-6), invented: the test servers have none. */
-async function previewKey(page: Page) {
+async function previewKey(page: Page | BrowserContext) {
   await page.route("**/admin/preview", async (route: Route) => {
     const response = await route.fetch();
     await route.fulfill({ response, body: (await response.text()).replace("<head>", '<head><meta name="cms:flourish-key" content="invented-key">') });
@@ -213,7 +214,7 @@ async function previewKey(page: Page) {
 }
 
 /** Flourish's hosts answered by stand-ins: the template answers each message from the API, and keeps what it was handed. */
-async function standInFlourish(page: Page) {
+async function standInFlourish(page: Page | BrowserContext) {
   const origin = new URL(test.info().project.use.baseURL!).host;
   await page.route("**/*", async (route: Route) => {
     const url = new URL(route.request().url());
@@ -250,6 +251,23 @@ test.describe("LOAD-6: the page editor's preview draws a live chart as the page 
     };
     expect(await handed(".uf-answer-aside")).toContain('"simplified":true');
     expect(await handed(".uf-answer-card")).not.toContain('"simplified"');
+  });
+});
+
+test.describe("LOAD-7: the preview against the page counts charts", () => {
+  withFlourish("the charts drawn, those left on a skeleton and those that failed are the same in the preview as on the page", async ({ page, context }) => {
+    // The page as the server sends it with a key, and the preview with the key the server hands it.
+    await context.addInitScript(() => {
+      if (location.pathname.startsWith("/admin")) return;
+      new MutationObserver(() => {
+        for (const fallback of document.querySelectorAll(".uf-flourish-fallback:not([data-flourish-key])")) fallback.setAttribute("data-flourish-key", "invented-key");
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await standInFlourish(context);
+    await previewKey(context);
+    const found = await previewAgainstPage(page, { id: `h${"3".padStart(31, "0")}`, path: PATH, root: "main", counts: CHART_COUNTS, settle: (target) => settleCharts(target, 5_000) });
+    expect(found.differences.filter((difference) => difference.kind === "count")).toEqual([]);
+    expect(found.page.counts["charts drawn"]).toBe(2);
   });
 });
 
