@@ -3,7 +3,7 @@ import type { Mark } from "@cms/solid";
 import { Badge, Button, Dialog, EmptyState, SegmentedControl, Select, Skeleton, Slider, type Tone } from "@cms/ui";
 import { For, Match, Show, Switch, createEffect, createSignal, onSettled, untrack } from "solid-js";
 import type { EntryChanges, VersionSide } from "../api";
-import { connectPreview } from "../page-editor/preview";
+import { createPreviewFrame } from "../page-editor/preview";
 import { presetsOf } from "../page-editor/viewport";
 import { useEnv } from "../shell/env";
 
@@ -213,8 +213,6 @@ function Frames(props: {
 }) {
   const env = useEnv();
   let pane: HTMLDivElement | undefined;
-  let beforeFrame: HTMLIFrameElement | undefined;
-  let afterFrame: HTMLIFrameElement | undefined;
   let afterBox: HTMLDivElement | undefined;
   const [room, setRoom] = createSignal({ width: 0, height: 0, gap: 0 });
   onSettled(() => {
@@ -233,13 +231,15 @@ function Frames(props: {
     };
   });
   const scale = () => Math.max(0.05, Math.min(1, (props.mode === "side" ? (room().width - room().gap) / 2 : room().width) / props.width));
-  const frameStyle = () => ({ width: `${props.width}px`, height: `${Math.max(1, Math.floor(room().height / scale()))}px`, transform: `scale(${scale()})`, "color-scheme": props.scheme });
+  const frameHeight = () => Math.max(1, Math.floor(room().height / scale()));
   const boxStyle = () => ({ width: `${Math.floor(props.width * scale())}px` });
 
-  const before = connectPreview({ frame: () => beforeFrame, config: env.config, theme: env.theme, scale, scheme: () => props.scheme, onReady: async () => undefined });
-  const after = connectPreview({ frame: () => afterFrame, config: env.config, theme: env.theme, scale, scheme: () => props.scheme, onReady: async () => undefined });
-  const windowOf = (side: "before" | "after") => (side === "before" ? beforeFrame : afterFrame)?.contentWindow ?? null;
-  const bridgeOf = (side: "before" | "after") => (side === "before" ? before() : after());
+  const frames = {
+    before: createPreviewFrame({ src: env.previewUrl, config: env.config, theme: env.theme, scale, scheme: () => props.scheme }),
+    after: createPreviewFrame({ src: env.previewUrl, config: env.config, theme: env.theme, scale, scheme: () => props.scheme }),
+  };
+  const windowOf = (side: "before" | "after") => frames[side].element()?.contentWindow ?? null;
+  const bridgeOf = (side: "before" | "after") => frames[side].bridge();
 
   // Where the two sides were last scrolled to by the other: that scroll is followed, not led.
   const expected = new Map<"before" | "after", number>();
@@ -254,7 +254,7 @@ function Frames(props: {
   };
   /** The blocks both sides have, in the same order: the top and bottom of each, on both sides (DIFF-3). */
   const shared = (): [number, number][] => {
-    const [beforeBridge, afterBridge, beforeView, afterView] = [before(), after(), windowOf("before"), windowOf("after")];
+    const [beforeBridge, afterBridge, beforeView, afterView] = [bridgeOf("before"), bridgeOf("after"), windowOf("before"), windowOf("after")];
     if (!beforeBridge || !afterBridge || !beforeView || !afterView || !props.drawn.before || !props.drawn.after) return [];
     const moved = new Set(props.changes.flatMap((change) => (change.kind === "moved" ? [change.block] : [])));
     const theirs = blockIds(props.drawn.after.doc.blocks);
@@ -363,7 +363,7 @@ function Frames(props: {
       <div class="cms-diff-frames" ref={(element) => (pane = element)}>
         <div class="cms-diff-side" data-side="before" style={boxStyle()}>
           <Show when={props.drawn.before} fallback={<EmptyState size="sm" title="Not published yet" description="There is nothing published to compare with." />}>
-            <iframe ref={(element) => (beforeFrame = element)} class="cms-diff-frame" src={env.previewUrl} title={`${props.labels.before}, as the site draws it`} style={frameStyle()} />
+            <frames.before.Frame class="cms-diff-frame" title={`${props.labels.before}, as the site draws it`} width={props.width} height={frameHeight()} />
           </Show>
         </div>
         <div
@@ -373,7 +373,7 @@ function Frames(props: {
           style={{ ...boxStyle(), ...(props.mode === "slider" ? { "clip-path": `inset(0 0 0 ${props.split}%)` } : {}) }}
         >
           <Show when={props.drawn.after}>
-            <iframe ref={(element) => (afterFrame = element)} class="cms-diff-frame" src={env.previewUrl} title={`${props.labels.after}, as the site draws it`} style={frameStyle()} />
+            <frames.after.Frame class="cms-diff-frame" title={`${props.labels.after}, as the site draws it`} width={props.width} height={frameHeight()} />
           </Show>
         </div>
         <Show when={props.mode === "slider"}>

@@ -90,10 +90,13 @@ export function Inspector(props: {
     if (props.isFragment) delete (fields as Record<string, unknown>).params;
     return fields;
   };
-  // For a block inside the fragment being edited: which of its props are offered as parameters.
+  // For a block inside the fragment being edited: which of its props are parameters, each leading to its entry (PARAM-3).
   const paramsOf = (block: Block) => ({
     has: (name: string) => ((state.doc?.fields.params as FragmentParam[] | undefined) ?? []).some((param) => param.block === block.id && param.prop === name),
-    toggle: (name: string, label: string) => session.toggleParam(block.id, name, label),
+    open: (name: string) => {
+      props.onTab("page");
+      requestAnimationFrame(() => document.querySelector<HTMLInputElement>(`.cms-param-row[data-param="${CSS.escape(`${block.id}/${name}`)}"] input`)?.focus());
+    },
   });
   return (
     <Tabs

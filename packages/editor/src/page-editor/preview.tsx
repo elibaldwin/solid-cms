@@ -1,6 +1,45 @@
 import { schemeAttribute, type CmsConfig } from "@cms/core";
 import { PREVIEW_BRIDGE, PREVIEW_READY, type PreviewBridge } from "@cms/solid";
-import { createEffect, createSignal, onSettled, type Accessor } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { createEffect, createSignal, onSettled, untrack, type Accessor } from "solid-js";
+
+/** What a preview frame is drawn with: the site's preview page at a true CSS width, scaled on screen. */
+export interface FrameProps {
+  title: string;
+  /** The page's CSS width and height, which its media queries answer to. */
+  width: number;
+  height: number;
+  /** How large it is drawn; the frame's own scale when left out. */
+  scale?: number;
+  class?: string;
+}
+
+/**
+ * One preview frame (BARE-2): the preview page in an iframe at its true width, scaled to the room, in the scheme being
+ * previewed, and connected to its bridge as `connectPreview` does. The canvas and the diff draw theirs with it, and so
+ * can anything that draws a page or a fragment in a box of its own.
+ */
+export function createPreviewFrame(options: {
+  src: string;
+  config: CmsConfig;
+  theme: () => unknown;
+  scale: () => number;
+  scheme: () => "light" | "dark";
+  onReady?: (bridge: PreviewBridge) => Promise<(() => void) | undefined>;
+}): { bridge: Accessor<PreviewBridge | undefined>; element: () => HTMLIFrameElement | undefined; Frame: (props: FrameProps) => JSX.Element } {
+  let element: HTMLIFrameElement | undefined;
+  const bridge = connectPreview({ ...options, frame: () => element, onReady: options.onReady ?? (async () => undefined) });
+  const Frame = (props: FrameProps) => (
+    <iframe
+      ref={(frame) => (element = frame)}
+      class={props.class}
+      src={untrack(() => options.src)}
+      title={props.title}
+      style={{ width: `${props.width}px`, height: `${props.height}px`, transform: `scale(${props.scale ?? options.scale()})`, "color-scheme": options.scheme() }}
+    />
+  );
+  return { bridge, element: () => element, Frame };
+}
 
 /**
  * The editor's side of the preview (ONE-6): it waits for the preview's bridge in the frame and hands it to `onReady`,

@@ -1,6 +1,7 @@
 import { NumberInput, Select } from "@cms/ui";
 import type { JSX } from "@solidjs/web";
 import { For, createEffect, createMemo, createSignal, onSettled } from "solid-js";
+import type { FrameProps } from "./preview";
 import type { Session } from "./session";
 import { MIN_HEIGHT, ZOOMS, activeBreakpoint, scaleFor, snapWidth, type Breakpoint, type Zoom } from "./viewport";
 
@@ -13,11 +14,11 @@ const RULER_STEP = 100;
  */
 export function Canvas(props: {
   session: Session;
-  previewUrl: string;
+  /** The preview frame, drawn at the canvas's size and scale. */
+  Frame: (props: FrameProps) => JSX.Element;
   breakpoints: readonly Breakpoint[];
   /** The preview's color scheme, resolved to light or dark. */
   scheme: "light" | "dark";
-  onFrame: (frame: HTMLIFrameElement) => void;
   onStage: (stage: HTMLDivElement) => void;
   /** Told the scale the preview is drawn at, whenever it changes. */
   onScale?: (scale: number) => void;
@@ -141,13 +142,7 @@ export function Canvas(props: {
             </For>
           </div>
           <div class="cms-device" data-scheme={props.scheme} data-shaped={state().viewport.height ? "" : undefined} style={{ height: `${Math.round(height() * scale())}px` }}>
-            <iframe
-              ref={props.onFrame}
-              class="cms-canvas-frame"
-              src={props.previewUrl}
-              title="Preview"
-              style={{ width: `${state().viewport.width}px`, height: `${height()}px`, transform: `scale(${scale()})`, "color-scheme": props.scheme }}
-            />
+            <props.Frame class="cms-canvas-frame" title="Preview" width={state().viewport.width} height={height()} scale={scale()} />
             <div
               class="cms-device-handle"
               data-edge="right"

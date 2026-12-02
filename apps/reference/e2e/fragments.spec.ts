@@ -279,7 +279,7 @@ test.describe("fragments in the editor", () => {
     expect(html).toContain('<a class="v-Button-primary" href="https://example.com/elsewhere">Read on</a>');
   });
 
-  test("FRAG-3 and FRAG-4: a fragment is edited in place, inside a boundary on the page, where its props are offered as parameters; publishing it changes the pages that show it", async ({ page, request }) => {
+  test("FRAG-3, FRAG-4, PARAM-1, PARAM-2, PARAM-3 and BARE-1: a fragment is edited in place, inside a boundary on the page; its parameters are chosen in the Fragment tab, which says what one is, and a parameter's field is marked; on its own it is drawn as itself; publishing it changes the pages that show it", async ({ page, request }) => {
     await openEditor(page, LAB, { fresh: true });
     expect((await request.get("/fragment-lab")).headers()["x-cms-cache"]).toBeDefined();
     await outlineRow(page, "Lab note Fragment").click();
@@ -302,15 +302,32 @@ test.describe("fragments in the editor", () => {
     await page.getByLabel("Label", { exact: true }).fill("Read more");
     await expect(inPlace.getByRole("link", { name: "Read more" })).toBeVisible();
 
-    // Each of the block's fields can be offered as a parameter. The link already is; now the label too.
-    await expect(page.getByRole("checkbox", { name: "To is a parameter" })).toBeChecked();
-    await expect(page.getByRole("checkbox", { name: "Label is a parameter" })).not.toBeChecked();
-    await page.getByRole("checkbox", { name: "Label is a parameter" }).check();
+    // PARAM-3: a field that is a parameter says so by its label; there is no checkbox under any field.
+    await expect(page.getByRole("button", { name: "To is a parameter. Show it in the Fragment tab" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Label is a parameter/ })).toHaveCount(0);
+    await expect(page.getByRole("checkbox", { name: /is a parameter$/ })).toHaveCount(0);
     await page.keyboard.press("Escape");
+    // PARAM-1 and PARAM-2: the Fragment tab says what a parameter is, and adds one from the fragment's blocks and their fields.
     await page.getByRole("tab", { name: "Fragment", exact: true }).click();
-    const listed = page.getByRole("region", { name: "Parameters" }).getByRole("listitem");
+    const parametersTab = page.getByRole("region", { name: "Parameters" });
+    await expect(parametersTab).toContainText("A parameter is a field that each page using this fragment can set for itself.");
+    const listed = parametersTab.getByRole("listitem");
+    await expect(listed).toHaveCount(2);
+    const add = parametersTab.getByRole("group", { name: "Add a parameter" });
+    await expect(add.getByLabel("Block", { exact: true }).locator("option")).toHaveText(["Section", "Rich text", "Button"]);
+    await add.getByLabel("Block", { exact: true }).selectOption({ label: "Button" });
+    // The link is a parameter already, so only the label is offered.
+    await expect(add.getByLabel("Field", { exact: true }).locator("option")).toContainText(["Label"]);
+    await expect(add.getByLabel("Field", { exact: true }).locator("option", { hasText: /^To$/ })).toHaveCount(0);
+    await add.getByLabel("Field", { exact: true }).selectOption({ label: "Label" });
+    await add.getByRole("button", { name: "Add parameter" }).click();
     await expect(listed).toHaveCount(3);
     await listed.nth(2).getByRole("textbox").fill("Button words");
+    // The mark by the field leads to its entry here.
+    await outlineRow(page, "Button").click();
+    await page.getByRole("tab", { name: "Content", exact: true }).click();
+    await page.getByRole("button", { name: "Label is a parameter. Show it in the Fragment tab" }).click();
+    await expect(page.getByRole("region", { name: "Parameters" }).getByRole("listitem").nth(2).getByRole("textbox")).toBeFocused();
     await saved(page);
 
     // Back on the page, the instance shows the fragment as published (OWN-1): its draft shows in its own editor only.
@@ -327,6 +344,10 @@ test.describe("fragments in the editor", () => {
     await page.getByRole("button", { name: "Open fragment on its own" }).click();
     await expect(page).toHaveURL(/\/admin\/fragments\/frag-lab-note/);
     await expect(page.getByRole("heading", { name: "Lab note", level: 1 })).toBeVisible();
+    // BARE-1: on a canvas of its own the fragment is drawn as itself: no layout's header or footer, no page heading.
+    const alone = page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
+    await expect(alone.getByRole("link", { name: "Read more" })).toBeVisible();
+    await expect(alone.locator("#cms-root header, #cms-root footer, #cms-root h1")).toHaveCount(0);
     await page.getByRole("button", { name: "Publish", exact: true }).click();
     await expect(page.locator(".cms-publication")).toHaveText("Published");
     const after = await request.get("/fragment-lab");

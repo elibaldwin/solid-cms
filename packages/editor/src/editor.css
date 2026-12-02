@@ -1897,10 +1897,27 @@ dialog.cms-drawer.cms-drawer-start {
   padding-inline-start: var(--cms-space-2);
   border-inline-start: var(--cms-space-0-5) solid var(--cms-fragment);
 }
-.cms-param-toggle {
-  margin-block-start: calc(var(--cms-space-2) * -1);
-  color: var(--cms-text-muted);
-  font-size: var(--cms-text-sm);
+.cms-param-field {
+  position: relative;
+  display: grid;
+}
+.cms-param-mark {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  z-index: 1;
+  padding: var(--cms-space-0) var(--cms-space-1);
+  border: 0;
+  border-radius: var(--cms-radius-xs);
+  background: var(--cms-accent-subtle);
+  color: var(--cms-accent-text);
+  font: inherit;
+  font-size: var(--cms-text-xs);
+  line-height: var(--cms-leading-tight);
+  cursor: pointer;
+}
+.cms-param-mark:hover {
+  background: var(--cms-accent-subtle-hover);
 }
 .cms-rows > li.cms-param-row {
   align-items: end;

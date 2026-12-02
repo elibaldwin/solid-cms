@@ -107,17 +107,15 @@ export function FragmentParams(props: { session: Session; config: FieldContext["
   return (
     <section class="cms-inspector-fields" aria-label="Parameters">
       <h2 class="cms-inspector-title">Parameters</h2>
-      <Show
-        when={params().length > 0}
-        fallback={<p class="cms-muted">No parameters yet. To add one, select a block and tick “Parameter” under a field. Each page that uses the fragment can then set its own value.</p>}
-      >
+      <p class="cms-muted">A parameter is a field that each page using this fragment can set for itself. Where a page leaves it empty, the fragment's own value shows.</p>
+      <Show when={params().length > 0} fallback={<p class="cms-muted">No parameters yet.</p>}>
         <ul class="cms-rows">
           <For each={params()}>
             {(param, index) => {
               const about = () => describe(props.config, { blocks: doc()?.blocks ?? [] }, param);
               const what = () => (about() ? `${componentLabel(props.config, about()!.inner.type)} › ${fieldLabel(param.prop, about()!.field)}` : "A block that's been removed");
               return (
-                <li class="cms-param-row">
+                <li class="cms-param-row" data-param={`${param.block}/${param.prop}`}>
                   <Field label={what()}>
                     <Input value={param.label ?? ""} placeholder={about() ? fieldLabel(param.prop, about()!.field) : ""} onInput={(event) => rename(index(), event.currentTarget.value)} />
                   </Field>
@@ -128,18 +126,71 @@ export function FragmentParams(props: { session: Session; config: FieldContext["
           </For>
         </ul>
       </Show>
+      <AddParam session={props.session} config={props.config} />
       <OfferStyle session={props.session} config={props.config} />
     </section>
   );
 }
 
+/** The fragment's blocks, each named by its component, numbered where several share one. */
+function namedBlocks(session: Session, config: FieldContext["config"]) {
+  const blocks = [...walkBlocks(session.state.doc?.blocks ?? [])].filter((block) => block.type !== FRAGMENT);
+  return blocks.map((block) => {
+    const same = blocks.filter((other) => other.type === block.type);
+    return { block, label: same.length > 1 ? `${componentLabel(config, block.type)} ${same.indexOf(block) + 1}` : componentLabel(config, block.type) };
+  });
+}
+
+/** Offers one of a block's fields as a parameter, chosen from the fragment's blocks and their fields (PARAM-1). */
+function AddParam(props: { session: Session; config: FieldContext["config"] }) {
+  const params = () => (props.session.state.doc?.fields.params as FragmentParam[] | undefined) ?? [];
+  const fieldsOf = (block: Block) =>
+    Object.entries(props.config.components.get(block.type)?.props ?? {})
+      .filter(([name, field]) => !isQuery(field) && field.kind !== "pageQuery" && !params().some((param) => param.block === block.id && param.prop === name))
+      .map(([name, field]) => ({ value: name, label: fieldLabel(name, field) }));
+  const blocks = () => namedBlocks(props.session, props.config).filter((each) => fieldsOf(each.block).length > 0);
+  const [chosenBlock, setChosenBlock] = createSignal<string>();
+  const [chosenField, setChosenField] = createSignal<string>();
+  const block = () => blocks().find((each) => each.block.id === chosenBlock()) ?? blocks()[0];
+  const fields = () => (block() ? fieldsOf(block()!.block) : []);
+  const field = () => fields().find((each) => each.value === chosenField())?.value ?? fields()[0]?.value;
+  const add = () => {
+    const at = block();
+    const name = field();
+    if (!at || !name) return;
+    props.session.toggleParam(at.block.id, name);
+    setChosenField(undefined);
+  };
+  return (
+    <Show when={blocks().length > 0}>
+      <div class="cms-fields" role="group" aria-label="Add a parameter">
+        <h3 class="cms-caps">Add a parameter</h3>
+        <Field label="Block">
+          <Select
+            value={block()?.block.id ?? ""}
+            onChange={(event) => {
+              setChosenBlock(event.currentTarget.value);
+              setChosenField(undefined);
+            }}
+            options={blocks().map((each) => ({ value: each.block.id, label: each.label }))}
+          />
+        </Field>
+        <Field label="Field">
+          <Select value={field() ?? ""} onChange={(event) => setChosenField(event.currentTarget.value)} options={fields()} />
+        </Field>
+        <Button size="sm" variant="secondary" disabled={!field()} onClick={add}>
+          Add parameter
+        </Button>
+      </div>
+    </Show>
+  );
+}
+
 /** Offers one of a block's style properties as a parameter: each place then picks one of the site's tokens for it. */
 function OfferStyle(props: { session: Session; config: FieldContext["config"] }) {
-  const blocks = () => [...walkBlocks(props.session.state.doc?.blocks ?? [])].filter((block) => block.type !== FRAGMENT);
-  const name = (block: Block) => {
-    const same = blocks().filter((other) => other.type === block.type);
-    return same.length > 1 ? `${componentLabel(props.config, block.type)} ${same.indexOf(block) + 1}` : componentLabel(props.config, block.type);
-  };
+  const named = () => namedBlocks(props.session, props.config);
+  const blocks = () => named().map((each) => each.block);
+  const name = (block: Block) => named().find((each) => each.block === block)?.label ?? componentLabel(props.config, block.type);
   // Only the properties the site has tokens for.
   const properties = () =>
     STYLE_PARAM_PROPERTIES.filter((property) => {

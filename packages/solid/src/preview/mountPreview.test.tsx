@@ -1,4 +1,4 @@
-import { defineConfig, f, fragmentType, page, region, type Block, type ResolvedFragment } from "@cms/core";
+import { FRAGMENT_TYPE, defineConfig, f, fragmentType, page, region, type Block, type ResolvedFragment } from "@cms/core";
 import type { JSX } from "@solidjs/web";
 import { For, flush } from "solid-js";
 import { beforeEach, describe, expect, test } from "vitest";
@@ -189,4 +189,14 @@ describe("INLINE-1, INLINE-2 and INLINE-4: text marked on the canvas", () => {
     expect(events.at(-1)).toEqual({ type: "field", block: null, path: ["date"] });
     expect(at("main time").hasAttribute("contenteditable")).toBe(false);
   });
+});
+
+test("BARE-1: a fragment is drawn as itself, with no page view, layout or region around it", async () => {
+  const bridge = mountPreview({ config, root: document.getElementById("cms-root")!, PageView, Layout });
+  await bridge.load({ type: FRAGMENT_TYPE, fields: { name: "Note", title: "Not a heading" }, blocks: [text("p1", "Hello")] }, {}, { "region-header": fragment("region-header", [text("h1", "Masthead")]), "region-footer": fragment("region-footer", []) });
+  flush();
+  const root = document.getElementById("cms-root")!;
+  expect(root.textContent).toBe("Hello");
+  expect(root.querySelector("h1, header, footer")).toBeNull();
+  expect(root.querySelectorAll("p")).toHaveLength(1);
 });

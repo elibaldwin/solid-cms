@@ -1,5 +1,5 @@
 import { isQuery, isShown, type AnyField, type FieldMap, type PropPath } from "@cms/core";
-import { Checkbox } from "@cms/ui";
+import { tooltip } from "@cms/ui";
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import { FieldInput, type FieldContext } from "../fields/FieldInput";
@@ -26,8 +26,8 @@ export function PropsPanel(props: {
   fields: FieldMap;
   values: Record<string, unknown>;
   onChange: (path: PropPath, value: unknown) => void;
-  /** For a block inside a fragment: which of its props are parameters, and how to change that. */
-  params?: { has: (name: string) => boolean; toggle: (name: string, label: string) => void };
+  /** For a block inside a fragment: which of its props are parameters, and how to reach one's entry in the Fragment tab. */
+  params?: { has: (name: string) => boolean; open: (name: string) => void };
   /** What goes right after a field's input: a plugin's action on it (ABOUT-5). */
   after?: (name: string) => JSX.Element;
   /** More inputs at the end of a group, which is added when no field names it. */
@@ -57,23 +57,25 @@ export function PropsPanel(props: {
           </p>
         }
       >
-        <FieldInput
-          context={props.context}
-          field={field}
-          label={fieldLabel(name, field)}
-          path={name}
-          siblings={current}
-          value={props.values[name] ?? field.options.default}
-          onChange={(path, value) => props.onChange([name, ...path], value)}
-        />
+        <div class="cms-param-field" data-param={props.params?.has(name) ? "" : undefined}>
+          <Show when={props.params?.has(name) ? props.params : undefined}>
+            {(params) => (
+              <button type="button" class="cms-param-mark" aria-label={`${fieldLabel(name, field)} is a parameter. Show it in the Fragment tab`} ref={tooltip(() => "A parameter: each page can set its own. Show it in the Fragment tab")} onClick={() => params().open(name)}>
+                Parameter
+              </button>
+            )}
+          </Show>
+          <FieldInput
+            context={props.context}
+            field={field}
+            label={fieldLabel(name, field)}
+            path={name}
+            siblings={current}
+            value={props.values[name] ?? field.options.default}
+            onChange={(path, value) => props.onChange([name, ...path], value)}
+          />
+        </div>
         {props.after?.(name)}
-        <Show when={props.params}>
-          {(params) => (
-            <Checkbox class="cms-param-toggle" checked={params().has(name)} aria-label={`${fieldLabel(name, field)} is a parameter`} onChange={() => params().toggle(name, fieldLabel(name, field))}>
-              Parameter, so each use can set its own value
-            </Checkbox>
-          )}
-        </Show>
       </Show>
     </Show>
   );

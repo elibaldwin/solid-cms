@@ -26,7 +26,7 @@ import { InsertPanel } from "./InsertPanel";
 import { loneSlot } from "./slots";
 import { Inspector, type InspectorTab } from "./Inspector";
 import { Outline, RegionRow } from "./Outline";
-import { connectPreview } from "./preview";
+import { createPreviewFrame } from "./preview";
 import { RegionInspector } from "./RegionInspector";
 import { createSession } from "./session";
 import { breakpointsPx, presetsOf, readView, writeView, type Preset, type Scheme } from "./viewport";
@@ -121,7 +121,6 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
     session.setScheme(next);
     env.setPreference("previewScheme", next);
   };
-  let frame: HTMLIFrameElement | undefined;
   let stage: HTMLDivElement | undefined;
   const [leftTab, setLeftTab] = createSignal<"outline" | "insert">("outline");
   const [rightTab, setRightTab] = createSignal<InspectorTab>("page");
@@ -140,8 +139,8 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
     localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...snapshot(layout), ...change }));
   };
 
-  const bridge = connectPreview({
-    frame: () => frame,
+  const preview = createPreviewFrame({
+    src: env.previewUrl,
     config: env.config,
     theme: env.theme,
     scale: canvasScale,
@@ -199,6 +198,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
       if (event.type === "drop") session.drop({ type: blockType(event.block), id: event.block }, event.target);
       if (event.type === "context") {
         session.select(event.block);
+        const frame = preview.element();
         const box = frame?.getBoundingClientRect();
         const zoom = frame && box && frame.offsetWidth > 0 ? box.width / frame.offsetWidth : 1;
         setMenuAt({ x: (box?.left ?? 0) + event.x * zoom, y: (box?.top ?? 0) + event.y * zoom });
@@ -206,6 +206,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
       });
     },
   });
+  const bridge = preview.bridge;
 
   onSettled(() => {
     const stop: (() => void)[] = [];
@@ -638,7 +639,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
                   <EmptyState size="sm" title={within || isFragment() ? "This fragment doesn't exist." : "This page doesn't exist."} description="It may have been deleted." />
                 </Match>
                 <Match when={leftTab() === "insert"}>
-                  <InsertPanel config={env.config} session={session} frame={() => frame} target={targetLabel()} folded={insertFolded()} onFold={(group, folded) => env.setPreference("insertFolded", { ...insertFolded(), [group]: folded })} />
+                  <InsertPanel config={env.config} session={session} frame={preview.element} target={targetLabel()} folded={insertFolded()} onFold={(group, folded) => env.setPreference("insertFolded", { ...insertFolded(), [group]: folded })} />
                 </Match>
                 <Match when={state.doc}>
                   {(doc) => (
@@ -646,7 +647,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
                       {/* The layout's regions, around the page's blocks and not among them: the first above, the rest below. */}
                       <For each={drawnRegions().slice(0, 1)}>{(each) => <RegionRow region={each} selected={selectedRegion()?.name === each.name} unpublished={regionUnpublished(each.name)} onEdit={() => void selectRegion(each.name)} />}</For>
                       <Show when={doc().blocks.length > 0} fallback={<EmptyState size="sm" title={isFragment() ? "This fragment is empty" : "This page is empty"} description="Add a block from the Insert tab to get started." />}>
-                        <Outline config={env.config} blocks={doc().blocks} session={session} frame={() => frame} menu={() => blockMenu(actions)} />
+                        <Outline config={env.config} blocks={doc().blocks} session={session} frame={preview.element} menu={() => blockMenu(actions)} />
                       </Show>
                       <For each={drawnRegions().slice(1)}>{(each) => <RegionRow region={each} selected={selectedRegion()?.name === each.name} unpublished={regionUnpublished(each.name)} onEdit={() => void selectRegion(each.name)} />}</For>
                     </>
@@ -711,8 +712,8 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
                 </Callout>
               </Show>
             </div>
-            <Canvas session={session} previewUrl={env.previewUrl} breakpoints={breakpoints()} scheme={scheme()} onFrame={(element) => (frame = element)} onStage={(element) => (stage = element)} onScale={setCanvasScale}>
-              <BlockToolbar session={session} bridge={bridge} frame={() => frame} stage={() => stage} menu={() => blockMenu(actions)} />
+            <Canvas session={session} Frame={preview.Frame} breakpoints={breakpoints()} scheme={scheme()} onStage={(element) => (stage = element)} onScale={setCanvasScale}>
+              <BlockToolbar session={session} bridge={bridge} frame={preview.element} stage={() => stage} menu={() => blockMenu(actions)} />
             </Canvas>
             <nav class="cms-selection-path" aria-label="Selection">
               <button type="button" class="cms-path-step" aria-current={state.selected || selectedRegion() ? undefined : "true"} onClick={() => (selectedRegion() ? leaveRegion() : session.select(null))}>

@@ -264,7 +264,9 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
                 styles.textContent = css;
               },
             );
-            const drawn = createMemo(() => regionsOf(config, doc().type).map((region) => region.name));
+            // A fragment is drawn as itself: no page view around it, no layout, no region (BARE-1).
+            const alone = () => doc().type === FRAGMENT_TYPE;
+            const drawn = createMemo(() => (alone() ? [] : regionsOf(config, doc().type).map((region) => region.name)));
             createEffect(
               () => (LayoutView ? blocksCss(config, styled(regions.filter((each) => drawn().includes(each.region.name)).flatMap((each) => each.blocks))) : ""),
               (css) => {
@@ -277,9 +279,14 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
             const pageView = () => (
               <Show when={String(state.remount[PAGE_KEY] ?? 0)} keyed>
                 {(_drawn) => (
-                  <options.PageView type={doc().type} fields={fields()} queries={pageQueries()} blocks={doc().blocks}>
-                    <PreviewBlocks config={config} blocks={doc().blocks} resolved={state.resolved} registry={registry} remount={state.remount} fragments={state.fragments} />
-                  </options.PageView>
+                  <Show
+                    when={!alone()}
+                    fallback={<PreviewBlocks config={config} blocks={doc().blocks} resolved={state.resolved} registry={registry} remount={state.remount} fragments={state.fragments} />}
+                  >
+                    <options.PageView type={doc().type} fields={fields()} queries={pageQueries()} blocks={doc().blocks}>
+                      <PreviewBlocks config={config} blocks={doc().blocks} resolved={state.resolved} registry={registry} remount={state.remount} fragments={state.fragments} />
+                    </options.PageView>
+                  </Show>
                 )}
               </Show>
             );
@@ -295,9 +302,11 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
             return (
               <EmbedContext value={(block) => renderEmbed(config, block)}>
                 {LayoutView ? (
-                  <LayoutContext value={parts}>
-                    <LayoutView />
-                  </LayoutContext>
+                  <Show when={!alone()} fallback={pageView()}>
+                    <LayoutContext value={parts}>
+                      <LayoutView />
+                    </LayoutContext>
+                  </Show>
                 ) : (
                   pageView()
                 )}

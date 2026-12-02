@@ -416,7 +416,7 @@ test.describe("the editor's screens", () => {
       await expectAccessible(page, "A fragment instance, with its parameters");
       await page.goto("/admin/fragments/frag-badge");
       await outlineRow(page, "Button").click();
-      await expect(page.getByRole("checkbox", { name: "Label is a parameter" })).toBeChecked();
+      await expect(page.getByRole("button", { name: "Label is a parameter. Show it in the Fragment tab" })).toBeVisible();
       await expectAccessible(page, "A fragment being edited, with a block selected");
       await page.getByRole("tab", { name: "Fragment", exact: true }).click();
       await expect(page.getByRole("region", { name: "Parameters" })).toBeVisible();
