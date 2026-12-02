@@ -3,9 +3,11 @@ import { f, fragmentType, type } from "@cms/core";
 export const types = [
   fragmentType(),
   type("agency", {
+    // LOCK-2: the id the Pyrite database knows it by, kept as an outside key: given once.
     pyriteId: f.text({
-      label: "[DO NOT EDIT] Pyrite ID",
+      label: "Pyrite ID",
       help: "This is the ID of the item on the Databricks Pyrite schema",
+      once: true,
     }),
     name: f.text({ help: "This is the name of the agency", required: true }),
     url: f.text({
@@ -33,10 +35,10 @@ export const types = [
       help: "Image that represents the category that will be displayed on mobile devices. For instance, this will be the banner on Article Category Index pages on mobile devices.",
     }),
     indexPageFilters: f.array(f.text()),
-    indexPageFilterSlugs: f.array(f.text(), { help: "Auto generated do not edit" }),
+    indexPageFilterSlugs: f.array(f.text(), { system: true }),
   }, { summary: { label: "name", detail: "url" }, group: "Site" }),
   type("dataset", {
-    pyriteId: f.text({ label: "Pyrite ID", help: "ID of this item on Databricks Pyrite", required: true }),
+    pyriteId: f.text({ label: "Pyrite ID", help: "ID of this item on Databricks Pyrite", required: true, once: true }),
     source: f.ref("source", {
       select: { name: true },
       help: "Reference to the Source Model on Builder that provides this dataset",
@@ -215,7 +217,7 @@ export const types = [
     searchTerms: f.array(f.object({ searchTerm: f.text() })),
   }, { group: "Site" }),
   type("source", {
-    pyriteId: f.text({ label: "Pyrite ID", help: "ID of this item on the Databricks Pyrite schema" }),
+    pyriteId: f.text({ label: "Pyrite ID", help: "ID of this item on the Databricks Pyrite schema", once: true }),
     agency: f.ref("agency", {
       select: { name: true },
       help: "Builder Reference to the agency that provides this source",

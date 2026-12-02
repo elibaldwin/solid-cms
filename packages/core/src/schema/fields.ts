@@ -24,6 +24,13 @@ export interface FieldOptions<Stored> {
    * (INPUT-7), and doesn't keep one it can't read.
    */
   address?: boolean;
+  /**
+   * Set once (LOCK-1): a person gives it when making the entry, and nothing in the editor changes it after. The import and
+   * the site's own code write it as before.
+   */
+  once?: boolean;
+  /** Never a person's (LOCK-2): a value the system makes, not asked for when making an entry and fixed after. */
+  system?: boolean;
 }
 
 /** Choices taken from what other fields of the same object refer to: a field of each entry, each value once (INPUT-1). */

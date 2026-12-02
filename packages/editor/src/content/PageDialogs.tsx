@@ -1,4 +1,4 @@
-import { applyOp, labelOf, type Issue, type PropPath } from "@cms/core";
+import { applyOp, fixedOf, labelOf, type FieldMap, type Issue, type PropPath } from "@cms/core";
 import { Button, Callout, Dialog, Field, Input, Select } from "@cms/ui";
 import { For, Loading, Show, createMemo, createStore, snapshot } from "solid-js";
 import { useEnv } from "../shell/env";
@@ -44,9 +44,9 @@ export function NewPageDialog(props: { open: boolean; onClose: () => void; type?
   });
   const def = () => env.config.pages.get(state.type || props.type || "") ?? types()[0];
   const path = () => (state.pathEdited ? state.path : suggestPath(def()?.route ?? "/*path", state.title));
-  // Whatever else the type can't do without, such as the post a blog page shows.
+  // Whatever else the type can't do without, such as the post a blog page shows, and what can only be given now (LOCK-1).
   const required = createMemo(() =>
-    Object.fromEntries(Object.entries(def()?.fields ?? {}).filter(([name, field]) => !["title", "path", "blocks"].includes(name) && field.options.required && field.options.default === undefined)),
+    Object.fromEntries(Object.entries(def()?.fields ?? {}).filter(([name, field]) => !["title", "path", "blocks"].includes(name) && ((field.options.required && field.options.default === undefined) || fixedOf(field) === "once"))),
   );
   const context: FieldContext = { config: env.config, api: env.api, issues: [] };
   const close = () => {
@@ -153,6 +153,7 @@ export function NewPageDialog(props: { open: boolean; onClose: () => void; type?
             context={context}
             fields={required()}
             values={state.fields}
+            entry="new"
             onChange={(at: PropPath, value) => setState((draft) => void applyOp({ fields: draft.fields, blocks: [] }, { type: "setField", path: at, value }))}
           />
         </Show>
@@ -231,6 +232,65 @@ export function DeletePageDialog(props: { page: { id: string; title: string } | 
           </Loading>
         )}
       </Show>
+    </Dialog>
+  );
+}
+
+/** A type's set-once fields: a copy can't take them from the page, nor be given them later (LOCK-3). */
+export function onceFields(fields: FieldMap | undefined): FieldMap {
+  return Object.fromEntries(Object.entries(fields ?? {}).filter(([, field]) => fixedOf(field) === "once"));
+}
+
+/** Copies a page whose type has set-once fields: they are asked for first, as the copy's own (LOCK-3). */
+export function DuplicateDialog(props: { page: { id: string; type: string; title: string } | null; noun?: string; onClose: () => void; onMade: (id: string) => void }) {
+  const env = useEnv();
+  const [state, setState] = createStore<{ fields: Record<string, unknown>; issues: Issue[]; busy: boolean }>({ fields: {}, issues: [], busy: false });
+  const fields = () => onceFields(env.config.types.get(props.page?.type ?? "")?.fields);
+  const context: FieldContext = { config: env.config, api: env.api, issues: [] };
+  const close = () => {
+    setState((draft) => {
+      Object.assign(draft, { fields: {}, issues: [], busy: false });
+    });
+    props.onClose();
+  };
+  const copy = async () => {
+    const page = props.page;
+    if (!page || state.busy) return;
+    setState((draft) => void (draft.busy = true));
+    const made = await env.api.duplicateEntry(page.id, snapshot(state.fields));
+    setState((draft) => void (draft.busy = false));
+    if (!made.ok) return setState((draft) => void (draft.issues = made.issues));
+    close();
+    props.onMade(made.id);
+  };
+  return (
+    <Dialog
+      open={props.page !== null}
+      onClose={close}
+      title={`Duplicate “${props.page?.title || "Untitled"}”`}
+      size="sm"
+      footer={
+        <>
+          <Button variant="ghost" onClick={close}>
+            Cancel
+          </Button>
+          <Button variant="primary" loading={state.busy} disabled={state.busy} onClick={() => void copy()}>
+            Duplicate
+          </Button>
+        </>
+      }
+    >
+      <div class="cms-fields">
+        <p>The copy needs its own values for these. They can't be changed once it is made.</p>
+        <Show when={state.issues.length > 0}>
+          <Callout tone="danger" title={`Couldn't duplicate the ${props.noun ?? "page"}`} role="alert">
+            <ul class="cms-issues" aria-label="Problems">
+              <For each={state.issues}>{(issue) => <li>{`${issue.path ? `${labelOf(fields()[issue.path], issue.path)}: ` : ""}${issue.message}`}</li>}</For>
+            </ul>
+          </Callout>
+        </Show>
+        <PropsPanel context={context} fields={fields()} values={state.fields} entry="new" onChange={(at: PropPath, value) => setState((draft) => void applyOp({ fields: draft.fields, blocks: [] }, { type: "setField", path: at, value }))} />
+      </div>
     </Dialog>
   );
 }

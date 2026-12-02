@@ -18,7 +18,7 @@ export const pages = [
         help: "Specific title for this answer page. This will also be the Name of the page on Builder",
         required: true,
       }),
-      titleHtml: f.text({ group: "Hidden in Builder" }),
+      titleHtml: f.text({ group: "Hidden in Builder", system: true }),
       // GRID-6: the banner above the page, which its title block held.
       pageBanner: f.object(
         {
@@ -308,7 +308,7 @@ export const pages = [
       tertiaryCategory: f.ref("category", { select: { name: true, url: true } }),
       // The tags of the page's three categories, stored as slugs as the plugin stored them (INPUT-1).
       tags: f.multiSelectFrom({ refs: ["category", "secondaryCategory", "tertiaryCategory"], field: "tags", slug: true }),
-      isMigrated: f.boolean({ group: "Hidden in Builder" }),
+      isMigrated: f.boolean({ group: "Hidden in Builder", system: true }),
       isRefreshEnabled: f.boolean({ label: "Enable Brand Refresh", default: true }),
       variant: f.select(["standard", "wide"], {
         help: "Layout variant, standard all the content is within a centered column. Wide, some content is in a rail to the right.",
@@ -438,7 +438,7 @@ export const pages = [
       methodology: f.multiline(),
       hasLlmGeneratedContent: f.boolean(),
       searchable: f.boolean({ default: true }),
-      agencyJson: f.json({ group: "Hidden in Builder" }),
+      agencyJson: f.json({ group: "Hidden in Builder", system: true }),
       customUpdatedTimestamp: f.date({
         help: "Updated date that will be used to calculate the page relevance in search",
       }),

@@ -694,9 +694,9 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     }
   }
 
-  async function duplicateEntry(id: string): Promise<CreateResult> {
+  async function duplicateEntry(id: string, values?: Record<string, unknown>): Promise<CreateResult> {
     try {
-      return { ok: true, id: await (await editorCms()).duplicate(id) };
+      return { ok: true, id: await (await editorCms()).duplicate(id, values ? { values } : {}) };
     } catch (error) {
       return refusal(error);
     }

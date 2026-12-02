@@ -10,7 +10,7 @@ import { useEnv } from "../shell/env";
 import { typeLabel } from "../shell/labels";
 import { UnpublishDialog } from "./ConfirmDialog";
 import { HistoryTable } from "./HistoryTable";
-import { DeletePageDialog } from "./PageDialogs";
+import { DeletePageDialog, DuplicateDialog, onceFields } from "./PageDialogs";
 import { ScheduleDialog } from "./ScheduleDialog";
 import { EntryStatus } from "./Status";
 import { WhereUsed } from "./UsageList";
@@ -68,9 +68,12 @@ export function AboutPage(props: { type: string; id: string }) {
     toast?.show({ title: "Unpublished", description: `Visitors no longer see this ${noun()}.`, tone: "success" });
     await load();
   };
+  const [asking, setAsking] = createSignal(false);
+  const opened = (id: string) => env.router.navigate(`${env.basePath}/${fragment() ? "fragments" : "pages"}/${encodeURIComponent(id)}`);
   const duplicate = async () => {
+    if (Object.keys(onceFields(env.config.types.get(props.type)?.fields)).length > 0) return setAsking(true);
     const made = await env.api.duplicateEntry(props.id);
-    if (made.ok) env.router.navigate(`${env.basePath}/${fragment() ? "fragments" : "pages"}/${encodeURIComponent(made.id)}`);
+    if (made.ok) opened(made.id);
     else toast?.show({ title: `Couldn't duplicate this ${noun()}`, description: made.issues.map((issue) => issue.message).join("; "), tone: "danger" });
   };
 
@@ -171,6 +174,7 @@ export function AboutPage(props: { type: string; id: string }) {
                 <p>Visitors will stop seeing this {noun()} right away. It isn't deleted. It stays here as a draft, and its history is retained.</p>
               </UnpublishDialog>
               <DeletePageDialog page={deleting() ? { id: props.id, title: title() } : null} noun={noun()} onClose={() => setDeleting(false)} onDeleted={() => env.router.navigate(back().to, { force: true })} />
+              <DuplicateDialog page={asking() ? { id: props.id, type: props.type, title: title() } : null} noun={noun()} onClose={() => setAsking(false)} onMade={opened} />
             </>
           )}
         </Show>

@@ -122,6 +122,7 @@ export function Inspector(props: {
               context={pageContext}
               fields={pageFields()}
               values={state.doc?.fields ?? {}}
+              entry="made"
               onChange={(path, value) => session.dispatch({ type: "setField", path, value })}
               after={(name) => (
                 <For each={props.isFragment ? [] : extensionsOf(env.config).actions.filter((action) => action.field === name)}>{(action) => <FieldAction action={action} context={props.context} />}</For>

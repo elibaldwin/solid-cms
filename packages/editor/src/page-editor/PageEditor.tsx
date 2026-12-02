@@ -7,7 +7,7 @@ import { Ellipsis, ExternalLink, FileDiff, Info, PanelLeft, PanelRight, Redo2, U
 import { For, Loading, Match, Show, Switch, createEffect, createMemo, createSignal, createStore, onSettled, snapshot, untrack } from "solid-js";
 import type { PageSummary } from "../api";
 import { DiscardDialog, UnpublishDialog } from "../content/ConfirmDialog";
-import { DeletePageDialog } from "../content/PageDialogs";
+import { DeletePageDialog, DuplicateDialog, onceFields } from "../content/PageDialogs";
 import { ScheduleDialog } from "../content/ScheduleDialog";
 import { EntryStatus, saveLabel } from "../content/Status";
 import { extensionsOf, type EditorContext } from "../extensions";
@@ -524,9 +524,12 @@ export function PageEditor(props: {
     setUnpublishing(false);
     if (await session.unpublish()) toast?.show({ title: "Unpublished", description: `Visitors no longer see this ${noun()}.`, tone: "success" });
   };
+  const [asking, setAsking] = createSignal(false);
+  const opened = (id: string) => env.router.navigate(isFragment() ? fragmentUrl(id) : `${env.basePath}/pages/${encodeURIComponent(id)}`);
   const duplicate = async () => {
+    if (Object.keys(onceFields(env.config.types.get(state.doc?.type ?? "")?.fields)).length > 0) return setAsking(true);
     const made = await env.api.duplicateEntry(props.id);
-    if (made.ok) env.router.navigate(isFragment() ? fragmentUrl(made.id) : `${env.basePath}/pages/${encodeURIComponent(made.id)}`);
+    if (made.ok) opened(made.id);
     else toast?.show({ title: "Not copied", description: made.issues.map((issue) => issue.message).join("; "), tone: "danger" });
   };
   // What the draft changes (DIFF-1), read once it is saved; when reviewing, with Publish in it (DIFF-7).
@@ -609,6 +612,7 @@ export function PageEditor(props: {
               </Button>
             </Show>
             <Menu label="Page actions" placement="bottom-end" items={pageMenu(actions)} trigger={(trigger) => <IconButton icon={Ellipsis} label="More actions" {...trigger} />} />
+            <DuplicateDialog page={asking() ? { id: props.id, type: state.doc?.type ?? "", title: title() } : null} noun={isFragment() ? "fragment" : "page"} onClose={() => setAsking(false)} onMade={opened} />
             <DeletePageDialog
               page={deleting() ? { id: props.id, title: title() } : null}
               noun={isFragment() ? "fragment" : "page"}

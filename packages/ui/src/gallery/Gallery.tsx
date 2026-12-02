@@ -14,6 +14,7 @@ import {
   Dialog,
   EmptyState,
   Field,
+  FixedValue,
   Icon,
   IconButton,
   IconLink,
@@ -266,7 +267,7 @@ export default function Gallery(props: { theme?: ThemePreference; onTheme?: (the
           </Row>
         </Group>
 
-        <Group id="inputs" title="Input, Textarea, Select, NumberInput, Combobox">
+        <Group id="inputs" title="Input, Textarea, Select, NumberInput, Combobox, FixedValue">
           <div class="cms-gallery-grid">
             <Field label="Title" help="Shown in the browser tab.">
               <Input value={text()} onInput={(event) => setText(event.currentTarget.value)} />
@@ -280,6 +281,7 @@ export default function Gallery(props: { theme?: ThemePreference; onTheme?: (the
             <Field label="Path">
               <Input value="/locked" disabled />
             </Field>
+            <FixedValue label="Pyrite ID" value="4821" note="Set when the entry was made." />
             <Field label="Status">
               <Select
                 value={choice()}

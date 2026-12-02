@@ -307,7 +307,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
         </Show>
 
         <div class="cms-card cms-form-fields">
-          <PropsPanel context={context} fields={fields()} values={state.data} onChange={change} />
+          <PropsPanel context={context} fields={fields()} values={state.data} onChange={change} entry={props.id === null ? "new" : "made"} />
         </div>
 
         <Show when={props.id}>

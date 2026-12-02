@@ -43,7 +43,7 @@ export async function seedDemo(cms: Cms, assets: AssetLibrary): Promise<void> {
   // Used only by the cache test, so that publishing them doesn't disturb the other pages.
   await put("category", "cat-cache", { name: "Cached category", slug: "cached" });
   await put("product", "prod-cache", { name: "Cached product", slug: "cached-product", price: 1, category: "cat-cache" });
-  await put("author", "author-ada", { name: "Ada", bio: "Writes about content modeling." });
+  await put("author", "author-ada", { name: "Ada", bio: "Writes about content modeling.", handle: "ada", posts: 2 });
   await put("blogPost", "post-hello", {
     title: "Hello, structured content",
     slug: "hello",
@@ -162,6 +162,7 @@ export async function seedDemo(cms: Cms, assets: AssetLibrary): Promise<void> {
     title: "Mug",
     path: "/products/mug",
     product: "prod-mug",
+    feedId: "FEED-MUG",
     blocks: [block("RichText", { body: text("Dishwasher safe.") })],
   });
 

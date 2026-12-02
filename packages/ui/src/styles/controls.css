@@ -206,6 +206,17 @@
 .cms-field-error {
   color: var(--cms-danger);
 }
+/* FixedValue: a value read as text, as plain as the field's label is. */
+.cms-fixed-value {
+  margin: 0;
+  font-size: var(--cms-text-md);
+  line-height: var(--cms-leading-tight);
+  color: var(--cms-text);
+  overflow-wrap: anywhere;
+}
+.cms-fixed-value[data-empty] {
+  color: var(--cms-text-subtle);
+}
 
 /* Input, Select, Textarea: one look for every boxed control. */
 .cms-input,

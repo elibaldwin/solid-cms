@@ -19,7 +19,12 @@ const product = type("product", {
   // Related products make sense once a product has a category to be related through.
   related: f.refs("product", { select: { name: true, slug: true }, group: "Selling", showIf: { field: "category", set: true } }),
 }, { icon: Package, group: "Shop" });
-const author = type("author", { name: f.text({ required: true }), bio: f.multiline() }, { group: "Writing" });
+// An author's handle is their address on the site, given once (LOCK-1); their count of posts is the site's to keep (LOCK-2).
+const author = type(
+  "author",
+  { name: f.text({ required: true }), bio: f.multiline(), handle: f.text({ once: true, help: "The end of the author's address, as in /authors/ada." }), posts: f.number({ system: true }) },
+  { group: "Writing" },
+);
 // When something starts, the day it is for, a spacing from the tokens, and data of any shape: an input of each kind (MODEL-3, EDIT-5).
 const notice = type("notice", { title: f.text({ required: true }), startsAt: f.datetime(), on: f.date(), gap: f.token("spacing"), data: f.json() });
 const blogPost = type("blogPost", {
@@ -306,6 +311,8 @@ export default defineConfig({
       route: "/products/:slug",
       fields: {
         title,
+        // The shopping feed's id for the listing, which the feed keys its offers by: given once, so each page keeps its own (LOCK-3).
+        feedId: f.text({ label: "Feed ID", once: true, help: "The shopping feed's id for this listing." }),
         product: f.ref(product, {
           required: true,
           select: { name: true, price: true, description: true, image: true, category: { name: true }, related: true },

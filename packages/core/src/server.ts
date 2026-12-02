@@ -9,6 +9,7 @@ import type { Migration } from "./migrate/runner";
 import { FRAGMENT_TYPE, type Block } from "./schema/blocks";
 import { regionBlock, regionOfFragment, regionShapeProblem, type AccessRules, type CmsConfig, type CmsUser, type TypeHooks } from "./schema/config";
 import { ValidationError } from "./content/validate";
+import { fixedIssues } from "./content/fixed";
 import { createPreferences, type Preferences } from "./storage/prefs";
 import { createRedirects, type Redirects } from "./storage/redirects";
 import { createScheduleStore, type ScheduleApi, type Scheduled } from "./storage/schedule";
@@ -202,6 +203,13 @@ export function createCms(options: {
       const issues = styleRuleIssues(data.blocks as Block[], before, (block) => config.stylesFor({ user, type, component: block.type }));
       if (issues.length > 0) throw new ValidationError(issues);
     };
+    /** A person's write can't give a system field or change a fixed one (LOCK-1, LOCK-2). */
+    const checkFixed = (type: string, data: Record<string, unknown>, stored: Record<string, unknown> | undefined) => {
+      const def = config.types.get(type);
+      if (!enforce || !def) return;
+      const issues = fixedIssues(def.fields, data, stored);
+      if (issues.length > 0) throw new ValidationError(issues);
+    };
     /** A component region's fragment keeps its one block (REGION-1). */
     const checkRegionShape = (id: string, data: Record<string, unknown>) => {
       const problem = "blocks" in data ? regionShapeProblem(regionOfFragment(config, id), data.blocks) : undefined;
@@ -238,6 +246,7 @@ export function createCms(options: {
       async create(type, data, createOptions = {}) {
         await allow("create", type, undefined, data);
         checkStyles(type, data, undefined);
+        checkFixed(type, data, undefined);
         if (createOptions.id !== undefined) checkRegionShape(createOptions.id, data);
         const id = await store.create(type, data, { ...createOptions, user });
         await after("afterSave", type, { type, id, data, user });
@@ -245,7 +254,11 @@ export function createCms(options: {
       },
       async save(id, data, options = {}) {
         const entry = await allowEntry("update", id);
-        if (entry) checkStyles(entry.type, data, (await store.get(id, "draft"))?.data);
+        if (entry) {
+          const stored = (await store.get(id, "draft"))?.data;
+          checkStyles(entry.type, data, stored);
+          checkFixed(entry.type, data, stored ?? {});
+        }
         checkRegionShape(id, data);
         const revision = await store.save(id, data, { user, ...(options.revision === undefined ? {} : { revision: options.revision }) });
         if (entry) await after("afterSave", entry.type, { type: entry.type, id, data, user });

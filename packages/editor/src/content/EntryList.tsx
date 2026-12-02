@@ -10,7 +10,7 @@ import { BulkDeleteDialog } from "./BulkDelete";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { AddFilter, FilterRows, createFilterEditor, describe, lastCondition, withoutLast, type FilterContext } from "./FilterBar";
 import { FragmentGallery } from "./FragmentGallery";
-import { DeletePageDialog, NewPageDialog } from "./PageDialogs";
+import { DeletePageDialog, DuplicateDialog, onceFields, NewPageDialog } from "./PageDialogs";
 import { PublicationBadge, shortTime } from "./Status";
 import { PAGE_SIZES, readView, rememberView, writeView, type ListView } from "./view";
 
@@ -326,12 +326,16 @@ export function EntryList(props: { type?: string }) {
   // Pages are made in a dialog and copied or deleted from their row.
   const [creating, setCreating] = createSignal(false);
   const [deleting, setDeleting] = createSignal<ListRow | null>(null);
+  const [asking, setAsking] = createSignal<ListRow | null>(null);
+  const copied = (row: ListRow) => {
+    toast?.show({ title: `Copied “${rowName(row)}”`, description: "Saved as a draft with a new address.", tone: "success" });
+    reload();
+  };
   const duplicate = async (row: ListRow) => {
+    if (Object.keys(onceFields(env.config.types.get(row.type)?.fields)).length > 0) return setAsking(row);
     const made = await env.api.duplicateEntry(row.id);
-    if (made.ok) {
-      toast?.show({ title: `Copied “${rowName(row)}”`, description: "Saved as a draft with a new address.", tone: "success" });
-      reload();
-    } else toast?.show({ title: "Couldn't copy the page", description: made.issues.map((issue) => issue.message).join("; "), tone: "danger" });
+    if (made.ok) copied(row);
+    else toast?.show({ title: "Couldn't copy the page", description: made.issues.map((issue) => issue.message).join("; "), tone: "danger" });
   };
 
   const rows = (): Row[] => [
@@ -615,6 +619,14 @@ export function EntryList(props: { type?: string }) {
       </ConfirmDialog>
       <Show when={pages()}>
         <NewPageDialog open={creating()} type={allPages() ? undefined : props.type} onClose={() => setCreating(false)} />
+        <DuplicateDialog
+          page={asking() ? { id: asking()!.id, type: asking()!.type, title: rowName(asking()!) } : null}
+          onClose={() => setAsking(null)}
+          onMade={() => {
+            const row = asking();
+            if (row) copied(row);
+          }}
+        />
         <DeletePageDialog
           page={deleting() ? { id: deleting()!.id, title: rowName(deleting()!) } : null}
           onClose={() => setDeleting(null)}

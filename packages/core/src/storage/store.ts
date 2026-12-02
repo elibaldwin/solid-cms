@@ -4,6 +4,7 @@ import type { TypeDef } from "../schema/types";
 import { summaryOf } from "../schema/summary";
 import { likeWord, searchWords } from "../schema/words";
 import { ValidationError, isValidationError, validateEntry, type Issue } from "../content/validate";
+import { fixedFields, withFixed } from "../content/fixed";
 import { upgradeData } from "../migrate/versions";
 import type { Migration } from "../migrate/runner";
 import { ENTRIES, IMPORT_CHECKS, IMPORT_COLUMNS, IMPORT_REFS, MIGRATIONS, PROVENANCE, REDIRECTS, REFS, SCHEDULE, VERSIONS, decodeRow, encodeValue, literal, modelOf, placeholder, quote, tableName, type Stage } from "../schema/names";
@@ -190,7 +191,8 @@ export interface Store {
    * A new draft entry with the same content. A page's copy gets a path of its own next to the original's, a title
    * that says it is a copy, and new ids for its blocks. Returns the copy's id.
    */
-  duplicate(id: string, options?: { user?: CmsUser | null }): Promise<string>;
+  /** A copy of the entry as a new draft. Its set-once and system fields are empty, or set-once ones take `values` (LOCK-3). */
+  duplicate(id: string, options?: { user?: CmsUser | null; values?: Record<string, unknown> }): Promise<string>;
   get(id: string, stage?: Stage): Promise<StoredEntry | null>;
   /** Every entry of a type, each as its draft if it has one, else as published. With `fields`, only those are read. */
   list(type: string, fields?: readonly string[]): Promise<StoredEntry[]>;
@@ -757,6 +759,10 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
             data.params = (data.params as FragmentParam[]).map((param) => ({ ...param, block: renamed.get(param.block) ?? param.block }));
           }
         }
+        for (const [name, fixed] of fixedFields(def.fields)) {
+          if (fixed === "once" && options.values?.[name] !== undefined) data[name] = options.values[name];
+          else delete data[name];
+        }
         if (def.name === FRAGMENT_TYPE && typeof data.name === "string") data.name = `${data.name} (copy)`;
         if (typeof data.title === "string") data.title = `${data.title} (copy)`;
         if (config.pages.has(def.name) && typeof data.path === "string") {
@@ -964,7 +970,8 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         const current = await readRow(tx, def, id, "draft");
         const replaced = current?.stage === "draft" ? await recordVersion(tx, id, decodeRow(modelOf(def), current.row), "replaced") : null;
         try {
-          await writeDraft(tx, def, id, data);
+          // A set-once or system field keeps today's value: an older version can't change it (LOCK-1).
+          await writeDraft(tx, def, id, current ? withFixed(def.fields, data, decodeRow(modelOf(def), current.row)) : data);
         } catch (error) {
           if (isValidationError(error)) throw new RestoreError(id, version, error.issues);
           throw error;

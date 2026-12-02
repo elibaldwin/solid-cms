@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fieldsOf, isImageField, itemOf, type AnyField, type FieldMap } from "@cms/core";
+import { fieldsOf, fixedOf, isImageField, itemOf, type AnyField, type FieldMap } from "@cms/core";
 import config from "../cms.config";
 import importConfig from "../import.config";
 import { featuredTarget } from "../src/components/cards/featured";
@@ -32,6 +32,17 @@ test("AUDIT-3: the hand-kept schema's inputs with Builder's choices are choice f
   expect(field("HowWeCanHelp", "groups.cards.numberColor")?.kind).toBe("select");
   // Magenta 500 is on 7 of BasicCard's 18 blocks, and live draws it.
   expect(field("BasicCard", "numberColor")?.choices).toContain("Magenta 500");
+});
+
+test("LOCK-2: the Pyrite ids are set once, and a category's filter slugs and the values Builder hides are the site's", () => {
+  for (const owner of ["agency", "source", "dataset"]) {
+    expect(fixedOf(field(owner, "pyriteId")!)).toBe("once");
+    expect(field(owner, "pyriteId")?.options?.label).toBe("Pyrite ID");
+  }
+  for (const [owner, path] of [["category", "indexPageFilterSlugs"], ["answer-page", "titleHtml"], ["article-page", "isMigrated"], ["explanser-page", "agencyJson"]] as const) expect([owner, path, fixedOf(field(owner, path)!)]).toEqual([owner, path, "system"]);
+  // Nothing else is fixed.
+  const fixed = [...everyField()].filter(([, each]) => fixedOf(each)).map(([at]) => at);
+  expect(fixed).toHaveLength(7);
 });
 
 test("THUMB-3: an article's share image is read from its SEO metadata, else from its Builder image, which it keeps", () => {

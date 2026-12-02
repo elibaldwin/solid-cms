@@ -1,5 +1,5 @@
-import { isQuery, isShown, type AnyField, type FieldMap, type PropPath } from "@cms/core";
-import { tooltip } from "@cms/ui";
+import { fixedOf, isQuery, isShown, type AnyField, type FieldMap, type PropPath } from "@cms/core";
+import { FixedValue, tooltip } from "@cms/ui";
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import { FieldInput, type FieldContext } from "../fields/FieldInput";
@@ -20,6 +20,12 @@ export function groupFields(fields: FieldMap): { group: string | undefined; entr
   return [...(loose.length > 0 ? [{ group: undefined, entries: loose }] : []), ...groups];
 }
 
+/** A fixed field's value as text: a list one after another, nothing as nothing. */
+const fixedText = (value: unknown): string | undefined =>
+  value === undefined || value === null || value === "" ? undefined : Array.isArray(value) ? value.map(fixedText).filter(Boolean).join(", ") || undefined : typeof value === "object" ? JSON.stringify(value) : String(value);
+
+const ONCE_NOTE = "Can't be changed once the entry is made.";
+
 /** Inputs for a set of fields, generated from their schema. Used for a block's props, a page's own fields and entry forms. */
 export function PropsPanel(props: {
   context: FieldContext;
@@ -32,6 +38,11 @@ export function PropsPanel(props: {
   after?: (name: string) => JSX.Element;
   /** More inputs at the end of a group, which is added when no field names it. */
   extra?: { group: string; content: () => JSX.Element };
+  /**
+   * An entry's own fields, on the form that makes it or once it is made (LOCK-1, LOCK-2): a set-once field is asked for
+   * with a line saying it is final, a system field isn't asked for, and once made both read as fixed.
+   */
+  entry?: "new" | "made";
 }) {
   /** Where a computed prop's list comes from, said in words; nothing for a prop an editor sets. */
   const computed = (name: string, field: AnyField) =>
@@ -47,8 +58,15 @@ export function PropsPanel(props: {
     const extra = props.extra;
     return extra && !sections.some((section) => section.group === extra.group) ? [...sections, { group: extra.group, entries: [] }] : sections;
   };
+  const fixed = (field: AnyField) => (props.entry ? fixedOf(field) : undefined);
+  const asked = (field: AnyField): AnyField =>
+    props.entry === "new" && fixed(field) === "once" ? { ...field, options: { ...field.options, help: field.options.help ? `${field.options.help} ${ONCE_NOTE}` : ONCE_NOTE } } : field;
   const input = ([name, field]: [string, AnyField]) => (
-    <Show when={isShown(field.options.showIf, current())}>
+    <Show when={isShown(field.options.showIf, current()) && !(props.entry === "new" && fixed(field) === "system")}>
+      <Show
+        when={!(props.entry === "made" && fixed(field))}
+        fallback={<FixedValue label={fieldLabel(name, field)} value={fixedText(props.values[name])} note={fixed(field) === "once" ? "Set when the entry was made." : "Filled in by the site."} />}
+      >
       <Show
         when={!computed(name, field)}
         fallback={
@@ -67,7 +85,7 @@ export function PropsPanel(props: {
           </Show>
           <FieldInput
             context={props.context}
-            field={field}
+            field={asked(field)}
             label={fieldLabel(name, field)}
             path={name}
             siblings={current}
@@ -76,6 +94,7 @@ export function PropsPanel(props: {
           />
         </div>
         {props.after?.(name)}
+      </Show>
       </Show>
     </Show>
   );

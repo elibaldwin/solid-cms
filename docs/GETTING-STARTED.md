@@ -115,6 +115,8 @@ export default defineConfig({
 });
 ```
 
+A field that is given once, when its entry is made, such as the id another system keys it by, is `f.text({ once: true })`. One the site fills in itself, which no one types, takes `system: true`. Once the entry exists, the editor shows either as fixed text and refuses a change to it; the import and the site's own code (`cms.save` with no user) still write them.
+
 Where the content lives:
 
 ```ts title="cms.db.ts"
