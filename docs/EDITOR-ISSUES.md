@@ -332,3 +332,15 @@ The separate points in it:
 
 A note made here earlier said the checkbox overlaps the line above it. Checked in the running editor on 2026-12-01: it does not (every toggle sits 8 px below its field); the red rectangle's edges crossed the text in the screenshot.
 
+---
+
+# Second round, noticed while v10 was being built
+
+From 2026-12-02, against the build as it stood during M61. The owner: "these don't need to be tackled immediately but maybe can be tacked on after m61". Recorded as reported; nothing looked into.
+
+## 34. The page editor's top bar overlaps itself in narrower windows
+
+Where: the page editor's top bar (`header.cms-topbar`, 1219 px wide here), on a page with a long title and unpublished changes. The centre group (device buttons, "Desktop", undo and redo, the colour-scheme buttons) and the end group ("About this page", View draft, More, Review changes, Publish) run into each other: the scheme buttons, undo and redo and "About this page" are drawn on top of one another. Screenshot: `34-topbar-overlap.png`.
+
+> on narrower screen widths (especially on pages with long titles and when there are unpublished changes) the controls in the editor header start to overlap
+
