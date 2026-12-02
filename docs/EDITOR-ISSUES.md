@@ -495,3 +495,11 @@ Where: a Rich text edited in place on the canvas, with a note on some of its wor
 
 The cause, read from the code: while editing, the icon is a widget the editor draws at the phrase's end, placed on the caret's near side (`Decoration.widget(…, { side: -1 })` in `packages/richtext/src/index.ts`), so a caret at that same position is drawn after it. Placing it on the far side puts the caret between the words and the icon. One thing to look at when it is changed: a letter typed with the caret there goes after the phrase, so it would appear past the icon while the caret had been before it; whether that reads right is to be tried.
 
+## 45. In the editor a click inside a chart does nothing
+
+Where: the page editor's canvas, a Flourish or Datawrapper chart.
+
+> when in the editor, if I click within a flourish chart or datawrapper chart, the click seems to do nothing and the chart component is not selected (even though the hover and outline for the chart work as in a normal component).
+
+The cause, read from the code: the preview finds what was clicked by listening on its own document (`mountPreview.tsx`: pointerdown, pointerup, click, the context menu). A chart is another site's page in a frame, and a click inside a frame goes to that page and never reaches the preview's. The outline shows because the pointer crosses the block's own edge on its way in. So this is every frame a page draws, not only charts: a video's player once it has loaded, an embedded page, a Raw HTML frame. The usual answer is that a frame on the canvas doesn't take the pointer, so the click lands on its block; the cost is that a chart's own tooltips and controls don't answer on the canvas (they still do in View draft). A middle way is that the frame takes the pointer only once its block is selected. To be chosen when it is built.
+
