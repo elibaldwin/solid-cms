@@ -6,9 +6,11 @@ import type { EditorApi, EntryChoice } from "../api";
 import { PublicationBadge, shortTime } from "../content/Status";
 import { PAGE_SIZES } from "../content/view";
 import { useEnv } from "../shell/env";
+import { navTypeOrder } from "../shell/frame";
 import { typeLabel, typeListLabel } from "../shell/labels";
 
 const SIZE_KEY = "list.size.$picker";
+const TYPE_KEY = "picker.type";
 const DEFAULT_SIZE = 25;
 /** The type control's choice of every allowed type. */
 const ALL = "";
@@ -21,7 +23,17 @@ const TYPING_MS = 250;
  */
 function ChoiceTable(props: { config: CmsConfig; api: EditorApi; types: readonly string[]; many: boolean; ticked: readonly string[]; onTick: (ids: string[]) => void; onPick: (id: string) => void }) {
   const env = useEnv();
-  const [type, setType] = createSignal(() => props.types[0] ?? ALL);
+  const order = createMemo(() => {
+    const listed = navTypeOrder(props.config);
+    const at = (name: string) => (listed.includes(name) ? listed.indexOf(name) : listed.length);
+    return [...props.types].sort((a, b) => at(a) - at(b));
+  });
+  // The type last chosen where these types are offered, kept for the person.
+  const typeKey = () => `${TYPE_KEY}.${[...props.types].sort().join(",")}`;
+  const [type, setType] = createSignal(() => {
+    const kept = env.preference(typeKey());
+    return typeof kept === "string" && (kept === ALL || props.types.includes(kept)) && props.types.length > 1 ? kept : (order()[0] ?? ALL);
+  });
   const [words, setWords] = createSignal("");
   const [query, setQuery] = createSignal("");
   const [page, setPage] = createSignal(1);
@@ -41,7 +53,7 @@ function ChoiceTable(props: { config: CmsConfig; api: EditorApi; types: readonly
     const kept = env.preference(SIZE_KEY);
     return typeof kept === "number" && PAGE_SIZES.includes(kept) ? kept : DEFAULT_SIZE;
   };
-  const shown = () => (type() === ALL ? [...props.types] : [type()]);
+  const shown = () => (type() === ALL ? order() : [type()]);
   const result = createMemo(() => props.api.chooseEntries({ types: shown(), search: query(), page: page(), pageSize: size() }));
   const pagesOnly = () => shown().every((each) => props.config.pages.has(each));
   const kinds = () => (shown().length === 1 ? typeListLabel(props.config, shown()[0]!).toLowerCase() : "entries");
@@ -52,13 +64,13 @@ function ChoiceTable(props: { config: CmsConfig; api: EditorApi; types: readonly
       header: pagesOnly() ? "Title" : "Name",
       fill: true,
       cell: (row) => (
-        <span class="cms-choice">
+        <span class="cms-pick">
           <button type="button" class="cms-table-primary cms-truncate" ref={fullText()} onClick={() => (props.many ? toggle(row) : props.onPick(row.id))}>
             {row.label}
           </button>
           <Show when={row.detail !== undefined && row.detail !== row.path ? row.detail : undefined}>
             {(detail) => (
-              <span class="cms-choice-detail cms-muted cms-truncate" ref={fullText()}>
+              <span class="cms-pick-detail cms-muted cms-truncate" ref={fullText()}>
                 {detail()}
               </span>
             )}
@@ -118,10 +130,12 @@ function ChoiceTable(props: { config: CmsConfig; api: EditorApi; types: readonly
           <Select
             aria-label="Type"
             value={type()}
-            options={[...props.types.map((each) => ({ value: each, label: typeListLabel(props.config, each) })), { value: ALL, label: "All types" }]}
+            options={[...order().map((each) => ({ value: each, label: typeListLabel(props.config, each) })), { value: ALL, label: "All types" }]}
             onChange={(event) => {
-              setType(event.currentTarget.value);
+              const next = event.currentTarget.value;
+              setType(next);
               setPage(1);
+              env.setPreference(typeKey(), next);
             }}
           />
         </Show>

@@ -51,6 +51,12 @@ export function navGroups(config: CmsConfig, basePath: string): { pages: NavGrou
   };
 }
 
+/** Every type in the order the navigation lists it: the page types, the items under no heading, then each group's. */
+export function navTypeOrder(config: CmsConfig): string[] {
+  const { pages, items, groups } = navGroups(config, "");
+  return [...pages.items, ...items, ...groups.flatMap((group) => group.items)].map((item) => item.current).filter((name): name is string => name !== null && config.types.has(name));
+}
+
 /** The editor's navigation, in order: what the shell draws, and what the server's frame draws before it (NAV-3). */
 export function navItems(config: CmsConfig, basePath: string): NavItem[] {
   // Assets have a screen of their own.

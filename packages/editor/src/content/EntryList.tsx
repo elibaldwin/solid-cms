@@ -1,4 +1,4 @@
-import { ASSET_TYPE, FRAGMENT_TYPE, PAGE_TYPE_COLUMN, PUBLISHED_COLUMN, STATUS_COLUMN, UPDATED_COLUMN, canSort, isFilterGroup, isRef, labelField, listColumns, type AnyField, type Filter, type FilterCondition } from "@cms/core";
+import { ASSET_TYPE, FRAGMENT_TYPE, PAGE_TYPE_COLUMN, PUBLISHED_COLUMN, STATUS_COLUMN, UPDATED_COLUMN, canSort, hasEveryWord, isFilterGroup, isRef, labelField, searchWords, listColumns, type AnyField, type Filter, type FilterCondition } from "@cms/core";
 import { Button, Callout, DataTable, EmptyState, Icon, IconButton, Input, Menu, MultiSelect, Pager, Select, SelectionBar, Skeleton, fullText, tooltip, useToast, type TableColumn } from "@cms/ui";
 import { Columns3, Copy, Ellipsis, FileText, Inbox, Plus, Search, Trash2, X } from "@cms/ui/icons";
 import { For, Loading, Show, createEffect, createMemo, createSignal } from "solid-js";
@@ -283,8 +283,8 @@ export function EntryList(props: { type?: string }) {
     return Promise.all(regions().map(async (region) => ({ region, entry: await env.api.loadEntry(region.fragment) })));
   });
   const shownRegions = () => {
-    const typed = view().search.trim().toLowerCase();
-    return view().page === 1 && view().filter.items.length === 0 ? regionRows().filter((row) => !typed || row.region.label.toLowerCase().includes(typed) || String(row.entry?.data.name ?? "").toLowerCase().includes(typed)) : [];
+    const words = searchWords(view().search);
+    return view().page === 1 && view().filter.items.length === 0 ? regionRows().filter((row) => hasEveryWord([row.region.label, String(row.entry?.data.name ?? "")], words)) : [];
   };
 
   // Server function arguments travel as JSON, which has no undefined: optional keys are left out, not set to undefined.

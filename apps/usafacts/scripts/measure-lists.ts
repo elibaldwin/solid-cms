@@ -31,6 +31,9 @@ test("the lists on the full import", async ({ page }) => {
   result.answersTree = await time({ type: "answer-page", page: 1, pageSize: ROWS });
   // FILTER-7's two, as it measured them.
   result.answersUnfiltered = await time({ type: "answer-page", page: 1, pageSize: 10 });
+  // CHOOSE-5: every list's search, several words in any order.
+  result.allPagesWords = await time({ page: 1, pageSize: 100, search: "alabama schools" });
+  result.answersWords = await time({ type: "answer-page", page: 1, pageSize: 100, search: "income state texas" });
   result.answersFiltered = await time({ type: "answer-page", page: 1, pageSize: 10, filter: { match: "all", items: [{ column: "$status", op: "anyOf", value: ["published"] }, { column: "title", op: "contains", value: "income" }] } });
   console.log(JSON.stringify(result, null, 2));
 });
@@ -58,6 +61,10 @@ test("the entry picker on the answer pages", async ({ page }) => {
     address: await time({ ...answers, page: 1, search: "/answers/how-many" }),
     page10: await time({ ...answers, page: 10 }),
     allPageTypes: await time({ types: ["answer-page", "article-page", "basic-page", "explanser-page", "guide-page"], pageSize: 25, page: 1, search: "income" }),
+    // CHOOSE-5: several words, each found on its own, in any order.
+    severalWords: await time({ ...answers, page: 1, search: "public schools in alabama" }),
+    otherOrder: await time({ ...answers, page: 1, search: "alabama schools" }),
+    nameAndAddress: await time({ ...answers, page: 1, search: "income state texas" }),
   };
   console.log(JSON.stringify(result, null, 2));
 });

@@ -261,12 +261,12 @@
 .cms-picker > .cms-table-wrap {
   flex: 1 1 auto;
 }
-.cms-choice {
+.cms-pick {
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
 }
-.cms-choice > button {
+.cms-pick > button {
   padding: var(--cms-space-0);
   border: 0;
   background: none;
@@ -275,10 +275,10 @@
   text-align: start;
   cursor: pointer;
 }
-.cms-choice > button:hover {
+.cms-pick > button:hover {
   text-decoration: underline;
 }
-.cms-choice-detail {
+.cms-pick-detail {
   font-size: var(--cms-text-sm);
 }
 .cms-picker-count {

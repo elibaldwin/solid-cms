@@ -257,7 +257,7 @@ test.describe("editing the sandbox page", () => {
     await picker.getByRole("searchbox", { name: "Search products" }).fill("mu");
     const results = picker.locator("tbody tr");
     await expect(results).toHaveCount(1);
-    await expect(results.locator(".cms-choice-detail")).toHaveText("mug");
+    await expect(results.locator(".cms-pick-detail")).toHaveText("mug");
     await results.getByRole("button", { name: "Mug", exact: true }).click();
     await expect(picker).toHaveCount(0);
     await expect(frame.locator("section article h3")).toHaveText("Mug");

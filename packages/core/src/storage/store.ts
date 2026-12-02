@@ -2,6 +2,7 @@ import type { Db, Queryable } from "../db/types";
 import { refSites, type CmsConfig, type CmsUser } from "../schema/config";
 import type { TypeDef } from "../schema/types";
 import { summaryOf } from "../schema/summary";
+import { likeWord, searchWords } from "../schema/words";
 import { ValidationError, isValidationError, validateEntry, type Issue } from "../content/validate";
 import { upgradeData } from "../migrate/versions";
 import type { Migration } from "../migrate/runner";
@@ -830,10 +831,10 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
       const model = modelOf(def);
       const texts = model.columns.filter((column) => def.fields[column.field]?.kind === "text");
       const searched = texts.filter((column) => column.field !== "url" && column.field !== "mime");
-      const needle = query.trim();
+      const words = searchWords(query).map(likeWord);
       // ACCESS-4: in one statement, with a limit, on each entry's draft if it has one: never the whole table in memory.
       // The pattern is always a parameter Postgres can type, whether a text field uses it or not.
-      const hit = needle === "" ? "$1::text = '%%'" : searched.length === 0 ? "$1::text is null" : `(${searched.map((column) => `t.${quote(column.name)} ilike $1::text`).join(" or ")})`;
+      const hit = searched.length === 0 ? "cardinality($1::text[]) = 0" : `not exists (select 1 from unnest($1::text[]) w where not coalesce(${searched.map((column) => `t.${quote(column.name)} ilike w`).join(" or ")}, false))`;
       const row = texts.length > 0 ? `jsonb_build_object(${texts.map((column) => `${literal(column.name)}, t.${quote(column.name)}`).join(", ")})` : "'{}'::jsonb";
       const { rows } = await db.query<{ id: string; stage: Stage; published: boolean; revision: string; row: Record<string, unknown> }>(
         `select id, stage, published, revision, row from (
@@ -841,7 +842,7 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
            from ${quote(tableName(type))} t join ${ENTRIES} e on e.id = t.entry_id
            order by t.entry_id, (t.stage = 'draft') desc
          ) r where r.hit order by r.id limit $2`,
-        [`%${needle.replace(/[\\%_]/g, (char) => `\\${char}`)}%`, Math.max(0, Math.min(limit, Number.MAX_SAFE_INTEGER))],
+        [words, Math.max(0, Math.min(limit, Number.MAX_SAFE_INTEGER))],
       );
       const textModel = { ...model, columns: texts };
       return rows.map((each) => summarize(def, { id: each.id, type, stage: each.stage, published: each.published, revision: each.revision, data: decodeRow(textModel, each.row) }));

@@ -225,3 +225,38 @@ test("INPUT-2: a choice is shown by its label where the schema gives one, and st
   await theme.selectOption({ label: "Green" });
   await expect.poll(async () => (await blockProps(page, id)).theme).toBe("green");
 });
+
+test("CHOOSE-1: the picker's names read as the lists' do, its types come in the navigation's order, and it starts on the type last chosen there", async ({ page }) => {
+  await page.goto("/admin/content/product?sort=name");
+  const nav = await page.getByRole("navigation").getByRole("link").allTextContents();
+  const open = async () => {
+    await page.getByRole("button", { name: "Add filter" }).click();
+    const row = page.getByRole("group", { name: "Filter" }).locator(".cms-filter-row").last();
+    await row.getByRole("combobox", { name: "Column" }).selectOption({ label: "References" });
+    await row.getByRole("button", { name: /choose…$/i }).click();
+    return page.getByRole("dialog", { name: /^Filter by / });
+  };
+  let picker = await open();
+  const type = picker.getByRole("combobox", { name: "Type" });
+  const offered = (await type.locator("option").allTextContents()).map((each) => each.trim());
+  expect(offered.at(-1)).toBe("All types");
+  const types = offered.slice(0, -1);
+  // In the navigation's order: the page types first, as the Pages section lists them.
+  expect(types).toEqual(nav.map((each) => each.trim()).filter((each) => types.includes(each)));
+  expect(types[0]).toBe(nav.map((each) => each.trim()).find((each) => types.includes(each)));
+  // A name is plain text in its cell, as in the lists: no box around it.
+  const name = picker.locator("tbody tr .cms-pick > button").first();
+  await expect(name).toBeVisible();
+  for (const side of ["top", "left"]) await expect(name).toHaveCSS(`border-${side}-width`, "0px");
+  await expect(picker.locator("tbody tr .cms-pick").first()).toHaveCSS("border-top-width", "0px");
+  // The type chosen is where it starts next time, after a reload too.
+  const saved = page.waitForResponse((response) => response.url().includes("/admin/api/savePreference"));
+  await type.selectOption({ label: "Products" });
+  await saved;
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  await page.reload();
+  picker = await open();
+  await expect(picker.getByRole("combobox", { name: "Type" })).toHaveValue("product");
+  await expect(picker.getByRole("table")).toContainText("Mug");
+});

@@ -5,6 +5,7 @@ export type { BlockMigration, ComponentDef, ComponentMode, IconData, SlotMap, St
 export { humanize, labelOf } from "./schema/labels";
 export { type, assetType, fragmentType, menuType, type MenuItem } from "./schema/types";
 export { labelField, summaryOf } from "./schema/summary";
+export { hasEveryWord, searchWords } from "./schema/words";
 export { defineConfig } from "./config/define";
 export {
   COMPARISONS,

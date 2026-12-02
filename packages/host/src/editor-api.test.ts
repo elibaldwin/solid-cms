@@ -256,6 +256,24 @@ describe("CHOOSE-2 and CHOOSE-4: the entry picker's search", () => {
     }
     await ada().deleteEntry(made.id);
   });
+
+  test("CHOOSE-5: a search of several words finds what has all of them, in any order, in the name or the address", async () => {
+    const made = await ada().createPage("landingPage", { title: "Public schools in Alabama", path: "/answers/schools/state/alabama" });
+    if (!made.ok) throw new Error("not created");
+    const other = await ada().createPage("landingPage", { title: "Public schools in Ohio", path: "/answers/schools/state/ohio" });
+    if (!other.ok) throw new Error("not created");
+    const picked = async (search: string) => (await ada().chooseEntries({ types: ["landingPage"], search, page: 1, pageSize: 25 })).rows.map((row) => row.label);
+    expect(await picked("public schools in Alabama")).toEqual(["Public schools in Alabama"]);
+    expect(await picked("alabama schools")).toEqual(["Public schools in Alabama"]);
+    // A word of the name and a word of the address.
+    expect(await picked("  ALABAMA   answers ")).toEqual(["Public schools in Alabama"]);
+    expect((await picked("schools public")).sort()).toEqual(["Public schools in Alabama", "Public schools in Ohio"]);
+    expect(await picked("alabama prisons")).toEqual([]);
+    // Every list searches the same way.
+    const listed = await ada().listView({ page: 1, pageSize: 25, search: "alabama schools" });
+    expect(listed.rows.map((row) => row.id)).toEqual([made.id]);
+    for (const id of [made.id, other.id]) await ada().deleteEntry(id);
+  });
 });
 
 describe("DIFF-1, DIFF-2, DIFF-5 and DIFF-7: what changed, from what is stored", () => {

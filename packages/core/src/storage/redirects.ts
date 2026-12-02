@@ -1,6 +1,7 @@
 import type { Db, Queryable } from "../db/types";
 import type { CmsConfig } from "../schema/config";
 import { REDIRECTS, quote, tableName } from "../schema/names";
+import { hasEveryWord, likeWord, searchWords } from "../schema/words";
 
 /** Who or what made a redirect: a person in the editor, a file of them (`cms redirects import`), or a page that moved. */
 export type RedirectMaker = "person" | "import" | "move";
@@ -298,15 +299,13 @@ export function createRedirects(config: Pick<CmsConfig, "pages">, db: Db, onChan
       return withQuery(text(end), search);
     },
     async list(options = {}) {
-      const search = options.search?.trim().toLowerCase() ?? "";
+      const words = searchWords(options.search);
       const { rows } = await db.query<Row>(`select ${columns} from ${REDIRECTS} r order by r.path`);
-      const all = rows.map(toRedirect);
-      return search === "" ? all : all.filter((row) => row.path.toLowerCase().includes(search) || (row.to ?? "").toLowerCase().includes(search));
+      return rows.map(toRedirect).filter((row) => hasEveryWord([row.path, row.to], words));
     },
     async page(options) {
-      const search = options.search?.trim() ?? "";
-      const where = search === "" ? "true" : `(x.path ilike $1 or coalesce(x."to", x.url, '') ilike $1)`;
-      const params = search === "" ? [] : [`%${search.replace(/[\\%_]/g, (char) => `\\${char}`)}%`];
+      const params = searchWords(options.search).map(likeWord);
+      const where = params.length === 0 ? "true" : params.map((_, index) => `(x.path ilike $${index + 1} or coalesce(x."to", x.url, '') ilike $${index + 1})`).join(" and ");
       const key = { path: "x.path", to: `coalesce(x."to", x.url)`, madeBy: "x.made_by", createdAt: "x.created_at" }[options.sort?.column ?? "path"];
       const direction = options.sort?.direction === "desc" ? "desc" : "asc";
       const from = `(select ${columns} from ${REDIRECTS} r) x`;

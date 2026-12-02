@@ -3,6 +3,7 @@ import { canSort, checkFilter, CREATED_COLUMN, HAS_ALT_COLUMN, IN_USE_COLUMN, is
 import { ASSET_TYPE } from "../schema/fields";
 import { ENTRIES, REFS, columnName, literal, quote, tableName } from "../schema/names";
 import type { Db } from "../db/types";
+import { likeWord, searchWords } from "../schema/words";
 
 /** What the editor's lists ask for (FILTER-3): one page of entries of one type, or of every page type, as the server filters, counts, sorts and pages them. */
 export interface BrowseOptions {
@@ -140,9 +141,13 @@ export function planBrowse(config: Config, options: BrowseOptions): { sql: strin
       if (given.items.length === 0) return "true";
       return `(${given.items.map((item) => (isFilterGroup(item) ? group(item) : test(item))).join(given.match === "any" ? " or " : " and ")})`;
     };
-    const words = options.search?.trim();
+    const words = searchWords(options.search);
     const searched = (options.searchFields ?? Object.entries(def.fields).filter(([, each]) => each.kind === "text").map(([name]) => name)).filter((name) => def.fields[name]?.kind === "text");
-    const search = words ? (searched.length === 0 ? "false" : `(${searched.map((name) => `${field(name)} ilike ${param(`%${likeText(words)}%`)}`).join(" or ")})`) : "true";
+    const anywhere = (word: string) => {
+      const pattern = param(likeWord(word));
+      return `(${searched.map((name) => `${field(name)} ilike ${pattern}`).join(" or ")})`;
+    };
+    const search = words.length === 0 ? "true" : searched.length === 0 ? "false" : `(${words.map(anywhere).join(" and ")})`;
     const exclude = [
       options.exclude?.length ? `not (t.entry_id = any(${param(options.exclude, "::text[]")}))` : "true",
       options.only ? `t.entry_id = any(${param(options.only, "::text[]")})` : "true",

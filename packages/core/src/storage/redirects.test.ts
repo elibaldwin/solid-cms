@@ -354,4 +354,12 @@ describe("TABLE-3: redirects are paged, searched and sorted by the server", () =
     // An underscore or a percent sign is looked for as written.
     expect((await ctx.cms.redirects.page({ search: "t3_", limit: 10, offset: 0 })).total).toBe(0);
   });
+
+  test("CHOOSE-5: a search of several words finds the redirects with all of them, in either address, in any order", async () => {
+    // A word of where it is from and a word of where it leads, given the other way round.
+    expect((await ctx.cms.redirects.page({ search: "example.com from-3", limit: 10, offset: 0 })).rows.map((row) => row.path)).toEqual(["/t3-from-3"]);
+    expect((await ctx.cms.redirects.page({ search: "t3-target from", limit: 10, offset: 0 })).rows.map((row) => row.path)).toEqual(["/t3-from-2", "/t3-from-4"]);
+    expect((await ctx.cms.redirects.page({ search: "t3-from nowhere", limit: 10, offset: 0 })).total).toBe(0);
+    expect((await ctx.cms.redirects.list({ search: "example.com from-3" })).map((row) => row.path)).toEqual(["/t3-from-3"]);
+  });
 });
