@@ -1,6 +1,6 @@
 # Code-First Visual CMS — v10 Requirements: The Editor After the Owner's Review
 
-Status: v10.2 (2026-12-01), in DOCS-1's list from v10.0. 10.2: SMALL-13, from the look at M55's end. 10.1: no browser check per requirement; the spec's owner does one quick look at each milestone's end (section 5). Written from the owner's review of the admin on 2026-11-27 (33 issues, `docs/EDITOR-ISSUES.md`), the causes found on 2026-12-01 (`docs/PLAN-v10.md`, sections 1 and 2), and the owner's answers the same day (section 4 here). M55 was started on the owner's word on 2026-12-01, and each later milestone follows once the one before is verified (section 5).
+Status: v10.3 (2026-12-01), in DOCS-1's list from v10.0. 10.3: CHANGED-6, from the look at M57's end. 10.2: SMALL-13, from the look at M55's end. 10.1: no browser check per requirement; the spec's owner does one quick look at each milestone's end (section 5). Written from the owner's review of the admin on 2026-11-27 (33 issues, `docs/EDITOR-ISSUES.md`), the causes found on 2026-12-01 (`docs/PLAN-v10.md`, sections 1 and 2), and the owner's answers the same day (section 4 here). M55 was started on the owner's word on 2026-12-01, and each later milestone follows once the one before is verified (section 5).
 
 ---
 
@@ -72,6 +72,7 @@ Today "unpublished changes" means a draft row exists, and a version is recorded 
 - **CHANGED-3 (MUST): publishing with nothing changed does nothing,** records no version, and is not offered. [13]
 - **CHANGED-4 (MUST): drafts that already equal their published version are cleared once,** by a migration, so the state is true on existing content from the first day.
 - **CHANGED-5 (MUST): "Review changes" is a control in plain sight beside Publish,** wherever there are changes to review. The badge may still open it. [12]
+- **CHANGED-6 (SHOULD): an edit undone leaves "Last changed" as it was.** Found at M57's end: typing two characters into a title and removing them leaves the entry unchanged, as CHANGED-1 says, but its last-changed time is now the time of the undoing. When a draft is removed because it equals what is published, the time goes back to what it was before that draft. [found at M57's end]
 - **HIST-1 (MUST): history always shows the current published version.** For an entry the import published, which has no stored version, it shows a row "Current version · imported" with its time. Versions are stored from the first publish made here. "Not published yet" is said only of an entry that never was. [8]
 - **HIST-2 (MUST): history is a table in the page, not a drawer:** when, what kind (published, discarded, replaced), and for each the steps to see its changes and to restore it. [8]
 
