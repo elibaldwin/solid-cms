@@ -158,3 +158,24 @@ test("PLAT-4: pasted markup can't bring script, unsafe links or foreign embeds w
   expect(doc.content).toEqual([{ type: "paragraph", content: [{ type: "text", text: "Hello there" }] }]);
   expect(JSON.stringify(doc)).not.toMatch(/javascript|onclick|Admin|iframe|script/);
 });
+
+test("NOTES-1: notes on words are drawn over the first place each appears while the text is edited, follow its edits, and stay out of the document", () => {
+  const element = document.createElement("div");
+  document.body.append(element);
+  const mark = () => Object.assign(document.createElement("span"), { className: "cms-annotation-open", textContent: "†" });
+  const doc: RichTextDoc = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "The tide rises, and the tide falls at the harbor." }] }] };
+  changes = [];
+  editor = createRichEditor({ element, doc, host, onChange: (next) => void changes.push(next), notes: [{ words: "tide", mark }, { words: "tide", mark }, { words: "moon", mark }] });
+  const noted = () => [...element.querySelectorAll(".cms-annotation-text")].map((each) => each.textContent);
+  // Two notes on the same words take its first two places; one whose words aren't there is drawn nowhere.
+  expect(noted()).toEqual(["tide", "tide"]);
+  expect(element.querySelectorAll(".cms-annotation-open")).toHaveLength(2);
+  expect(element.querySelector(".cms-annotation-text + .cms-annotation-open")).not.toBeNull();
+
+  const view = (element as HTMLElement & { editor?: { view: { state: { tr: { insertText(text: string, at: number): unknown } }; dispatch(tr: unknown): void } } }).editor!.view;
+  view.dispatch(view.state.tr.insertText("Here: ", 1));
+  expect(noted()).toEqual(["tide", "tide"]);
+  expect(element.textContent).toContain("Here: The tide");
+  expect(changes.at(-1)).toEqual({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Here: The tide rises, and the tide falls at the harbor." }] }] });
+  expect(JSON.stringify(editor.getDoc())).not.toContain("annotation");
+});

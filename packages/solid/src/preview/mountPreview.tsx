@@ -32,7 +32,7 @@ import {
   type RichTextStyleOptions,
   emptyQueryResult,
 } from "@cms/core";
-import type { RichEditor, RichHost } from "@cms/richtext";
+import type { RichEditor, RichHost, RichNote } from "@cms/richtext";
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
 import { Loading, Show, createEffect, createMemo, createSignal, createStore, deep, flush, snapshot, type Component } from "solid-js";
@@ -519,6 +519,23 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     emit({ type: "rich", block, prop, editor: null });
     if (changed) emit({ type: "inlineEnd" });
   };
+  /**
+   * NOTES-1: the notes on words the page drew in the text, read before the rich editor takes the element over, so it draws
+   * them too: each one's words, and a copy of the site's mark after them, a widget that can't be typed into.
+   */
+  const drawnNotes = (element: HTMLElement): RichNote[] =>
+    [...element.querySelectorAll<HTMLElement>("label.cms-annotation")].flatMap((label) => {
+      const words = label.querySelector(".cms-annotation-text")?.textContent ?? "";
+      const drawn = [...(label.querySelector(".cms-annotation-open")?.childNodes ?? [])].map((node) => node.cloneNode(true));
+      const mark = () => {
+        const copy = document.createElement("span");
+        copy.className = "cms-annotation-open";
+        copy.setAttribute("aria-hidden", "true");
+        copy.append(...drawn.map((node) => node.cloneNode(true)));
+        return copy;
+      };
+      return words ? [{ words, mark }] : [];
+    });
   type Target = NonNullable<ReturnType<typeof inlineTarget>>;
   const startRich = (element: HTMLElement, target: Target, x: number, y: number) => {
     endRich();
@@ -539,11 +556,13 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     const field = target.field as AnyField & { embeds?: readonly string[]; styles?: RichTextStyleOptions };
     const holder = block === null ? state.doc?.fields : findBlock(blocksNow(), block)?.props;
     const stored = holder ? getAt(holder as Record<string, unknown>, path) : undefined;
+    const notes = drawnNotes(element);
     const editor = createRichEditor({
       element,
       doc: stored ? own(snapshot(stored) as RichTextDoc) : undefined,
       host: richHost(block === null ? mark.replaceAll(".", "/") : `blocks/${block}/${mark.replaceAll(".", "/")}`, field),
       label: displayName(field, String(path.at(-1))),
+      notes,
       onChange(doc) {
         if (rich) rich.changed = true;
         emit({ type: "inline", block, path, value: doc });

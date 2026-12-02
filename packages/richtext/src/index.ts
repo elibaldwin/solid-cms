@@ -3,10 +3,62 @@ import { DEFAULT_HEADINGS, DESIGN_MARKS, MAX_INDENT, designMarkCss, safeHref, ty
 import { nearestColorToken } from "@cms/core/color";
 import { Editor, Extension, Mark, Node, type Extensions } from "@tiptap/core";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
+import type { Node as DocNode } from "@tiptap/pm/model";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import StarterKit from "@tiptap/starter-kit";
 import { cleanPastedHtml } from "./paste";
 
 export { cleanPastedHtml } from "./paste";
+
+/** A note on words, drawn over them while the text is edited (NOTES-1). Nothing of it enters the document. */
+export interface RichNote {
+  words: string;
+  /** The mark drawn after the words: a new element each time. */
+  mark: () => globalThis.Node;
+}
+
+/** Each note at the first place its words appear, in order, clear of the notes before it: the page view's rule. */
+export function placeNotes(doc: DocNode, notes: readonly RichNote[]): DecorationSet {
+  const taken: [number, number][] = [];
+  const decorations: Decoration[] = [];
+  for (const [index, note] of notes.entries()) {
+    if (!note.words) continue;
+    let found: [number, number] | undefined;
+    doc.descendants((node, position) => {
+      if (found) return false;
+      if (!node.isText || !node.text) return true;
+      for (let at = node.text.indexOf(note.words); at >= 0 && !found; at = node.text.indexOf(note.words, at + 1)) {
+        const from = position + at;
+        const to = from + note.words.length;
+        if (!taken.some(([start, end]) => from < end && to > start)) found = [from, to];
+      }
+      return !found;
+    });
+    if (!found) continue;
+    taken.push(found);
+    decorations.push(Decoration.inline(found[0], found[1], { class: "cms-annotation-text" }), Decoration.widget(found[1], note.mark, { side: -1, ignoreSelection: true, key: `note-${index}` }));
+  }
+  return DecorationSet.create(doc, decorations);
+}
+
+const notesExtension = (notes: readonly RichNote[]) =>
+  Extension.create({
+    name: "notes",
+    addProseMirrorPlugins() {
+      const key = new PluginKey<DecorationSet>("notes");
+      return [
+        new Plugin<DecorationSet>({
+          key,
+          state: {
+            init: (_config, state) => placeNotes(state.doc, notes),
+            apply: (transaction, placed, _before, state) => (transaction.docChanged ? placeNotes(state.doc, notes) : placed),
+          },
+          props: { decorations: (state) => key.getState(state) },
+        }),
+      ];
+    },
+  });
 
 /** What the place an editor lives in has to supply: how an image and an embedded block are drawn there. */
 export interface RichHost {
@@ -282,7 +334,7 @@ function tableExtensions(): Extensions {
   ];
 }
 
-function extensions(host: RichHost, drawn: Set<Drawn>, drawColors: boolean): Extensions {
+function extensions(host: RichHost, drawn: Set<Drawn>, drawColors: boolean, notes: readonly RichNote[]): Extensions {
   /** A node that is drawn by the host and edited as a whole. */
   const view = (className: string, draw: (node: { attrs: Record<string, unknown> }, dom: HTMLElement) => void) => (given: { node: { type: unknown; attrs: Record<string, unknown> } }) => {
     const dom = document.createElement("div");
@@ -357,7 +409,7 @@ function extensions(host: RichHost, drawn: Set<Drawn>, drawColors: boolean): Ext
   const themes = styles.highlights && Object.keys(host.highlightThemes ?? {}).length > 0 ? [highlightThemeMark(host, drawColors)] : [];
   const tables = styles.tables ? tableExtensions() : [];
   const indent = styles.indent ? [Indent] : [];
-  return [StarterKit.configure({ link: false, heading: { levels: [...(styles.headings ?? DEFAULT_HEADINGS)] }, trailingNode: false }), Link, Superscript, Subscript, ...designs, ...themes, ...tables, ...indent, Image, Embed];
+  return [StarterKit.configure({ link: false, heading: { levels: [...(styles.headings ?? DEFAULT_HEADINGS)] }, trailingNode: false }), Link, Superscript, Subscript, ...designs, ...themes, ...tables, ...indent, Image, Embed, ...(notes.length > 0 ? [notesExtension(notes)] : [])];
 }
 
 /** ProseMirror writes every attribute, set or not. The stored document has only the ones that say something. */
@@ -413,6 +465,8 @@ export function createRichEditor(options: {
   label?: string;
   /** False on the admin's own ground: colors and highlights stay in the text, and the surface draws them in its own colors. */
   drawColors?: boolean;
+  /** Notes on words, drawn as the page view draws them, and kept out of the document. */
+  notes?: readonly RichNote[];
 }): RichEditor {
   const drawn = new Set<Drawn>();
   const listeners = new Set<() => void>();
@@ -426,7 +480,7 @@ export function createRichEditor(options: {
   const editor = new Editor({
     injectCSS: false,
     element: { mount: options.element },
-    extensions: extensions(options.host, drawn, options.drawColors ?? true),
+    extensions: extensions(options.host, drawn, options.drawColors ?? true, options.notes ?? []),
     content: options.doc && !isBlank(options.doc) ? options.doc : blank(),
     editorProps: {
       attributes: { role: "textbox", "aria-multiline": "true", ...(options.label ? { "aria-label": options.label } : {}) },
