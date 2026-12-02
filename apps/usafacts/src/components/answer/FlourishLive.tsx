@@ -22,7 +22,7 @@ export default function FlourishLive(props: {
   remoteJsonUrl?: unknown;
   skeletonHeight?: SkeletonHeight;
   /** A chart that is part of a card: no download menu and no data table, and its picture shown until it has drawn. */
-  card?: { image?: string; alt?: string };
+  card?: { image?: string; alt?: string; simplified?: boolean };
 }) {
   const chart = useChart();
   // The key is read on the server only, and handed to the page with the chart that needs it.
@@ -85,7 +85,7 @@ export default function FlourishLive(props: {
         ...data,
         container,
         api_key: apiKey,
-        state: liveState(data.state),
+        state: liveState(data.state, { simplified: props.card?.simplified }),
         callback: () => {
           if (stopped) return;
           clearTimeout(failed);

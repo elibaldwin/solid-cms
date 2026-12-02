@@ -55,4 +55,16 @@ await put("answer-page", 3, {
   ],
 });
 await put("answer-page", 4, { title: "How deep is the harbor?", path: "/answers/harbor-tides/depth", question: id(2), category: id(1), blocks: [{ id: "n", type: "BigNumber", props: { value: "12", unit: "m", sentence: "deep at low tide" } }] });
+// ASIDE-1: one answer page's card drawn twice, in the rail as an aside and large.
+await put("answer-page", 5, { title: "When is high tide?", path: "/answers/harbor-tides/high-tide", question: id(2), category: id(1), answerCard: { title: "High tide comes twice a day.", chart: { template: "@flourish/line-bar-pie", version: "1", data: { data: rows } } } });
+await put("answer-page", 6, {
+  title: "Tides in cards",
+  path: "/answers/harbor-tides/cards",
+  question: id(2),
+  category: id(1),
+  blocks: [
+    { id: "aside", type: "Answer Card", props: { answerPage: id(5), size: "aside" } },
+    { id: "large", type: "Answer Card", props: { answerPage: id(5), size: "large" } },
+  ],
+});
 await db.close();

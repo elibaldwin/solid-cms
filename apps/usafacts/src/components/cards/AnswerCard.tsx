@@ -33,7 +33,7 @@ function Media(props: { card: CardData | undefined; title: string; size: "large"
   return (
     <span class="uf-answer-card-media">
       <Show when={props.card?.chart} fallback={<Show when={props.card?.image}>{(image) => <img src={image()} alt={props.title} width="298" height="239" loading="lazy" />}</Show>}>
-        <FlourishLive json={props.card!.chart} skeletonHeight={HEIGHTS[props.size]} card={{ image: props.card?.image, alt: props.title }} />
+        <FlourishLive json={props.card!.chart} skeletonHeight={HEIGHTS[props.size]} card={{ image: props.card?.image, alt: props.title, simplified: props.size === "aside" }} />
       </Show>
     </span>
   );

@@ -21,11 +21,15 @@ export function chartRows(json: FlourishJson | undefined): Rows | undefined {
   return undefined;
 }
 
-/** The chart's state with its backgrounds made transparent, so it sits on the wrapper's own, as on the live site. */
-export function liveState(state: unknown): Record<string, unknown> {
+/**
+ * The chart's state with its backgrounds made transparent, so it sits on the wrapper's own, as on the live site; and,
+ * for a chart drawn small (an aside's card), Flourish's simplified form, as live asks for it (ASIDE-1).
+ */
+export function liveState(state: unknown, options: { simplified?: boolean } = {}): Record<string, unknown> {
   const own = isObject(state) ? state : {};
   return {
     ...own,
+    ...(options.simplified ? { simplified: true } : {}),
     layout: { ...(isObject(own.layout) ? own.layout : {}), background_color_enabled: false },
     color_background: "rgba(255,255,255,0)",
     chart_bg: { background_color_enabled: false },
