@@ -502,45 +502,48 @@ export function AssetBrowser(props: {
             />
           </Show>
           <AddFilter editor={filters} />
-          {/* The list sorts from its headings (TABLE-7); the grid keeps its select. */}
-          <Show when={place().layout === "grid"}>
-            <Select size="sm" aria-label="Sort" value={sortValue(place())} options={SORTS.map((each) => ({ value: each.value, label: each.label }))} onChange={(event) => {
-                const picked = SORTS.find((each) => each.value === event.currentTarget.value);
-                go(picked?.sort ? { sort: { ...picked.sort } } : { sort: undefined });
-              }}
+          {/* The sort, the layout and Upload wrap together, so Upload is never alone on a row. */}
+          <span class="cms-asset-tools-rest">
+            {/* The list sorts from its headings (TABLE-7); the grid keeps its select. */}
+            <Show when={place().layout === "grid"}>
+              <Select size="sm" aria-label="Sort" value={sortValue(place())} options={SORTS.map((each) => ({ value: each.value, label: each.label }))} onChange={(event) => {
+                  const picked = SORTS.find((each) => each.value === event.currentTarget.value);
+                  go(picked?.sort ? { sort: { ...picked.sort } } : { sort: undefined });
+                }}
+              />
+            </Show>
+            <SegmentedControl
+              size="sm"
+              label="Show as"
+              value={place().layout}
+              options={[
+                { value: "grid", label: "Grid", icon: LayoutGrid },
+                { value: "list", label: "List", icon: List },
+              ]}
+              onChange={(layout) => go({ layout, page: place().page })}
             />
-          </Show>
-          <SegmentedControl
-            size="sm"
-            label="Show as"
-            value={place().layout}
-            options={[
-              { value: "grid", label: "Grid", icon: LayoutGrid },
-              { value: "list", label: "List", icon: List },
-            ]}
-            onChange={(layout) => go({ layout, page: place().page })}
-          />
-          <span class="cms-asset-tools-end">
-            <span role="status" class="cms-muted">
-              {upload.busy > 0 ? (upload.busy === 1 ? "Uploading…" : `Uploading ${upload.busy} files…`) : ""}
+            <span class="cms-asset-tools-end">
+              <span role="status" class="cms-muted">
+                {upload.busy > 0 ? (upload.busy === 1 ? "Uploading…" : `Uploading ${upload.busy} files…`) : ""}
+              </span>
+              <input
+                ref={(element) => {
+                  input = element;
+                }}
+                type="file"
+                hidden
+                multiple
+                accept={props.accept}
+                onChange={(event) => {
+                  const files = [...(event.currentTarget.files ?? [])];
+                  event.currentTarget.value = "";
+                  void send(files);
+                }}
+              />
+              <Button variant="primary" icon={Upload} disabled={upload.busy > 0} onClick={() => input?.click()}>
+                Upload
+              </Button>
             </span>
-            <input
-              ref={(element) => {
-                input = element;
-              }}
-              type="file"
-              hidden
-              multiple
-              accept={props.accept}
-              onChange={(event) => {
-                const files = [...(event.currentTarget.files ?? [])];
-                event.currentTarget.value = "";
-                void send(files);
-              }}
-            />
-            <Button variant="primary" icon={Upload} disabled={upload.busy > 0} onClick={() => input?.click()}>
-              Upload
-            </Button>
           </span>
             </>
           }

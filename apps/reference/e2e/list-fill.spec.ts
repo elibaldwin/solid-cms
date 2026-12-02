@@ -52,6 +52,10 @@ test("FILL-1: no list page scrolls as a whole; its heading, tools and pager stay
     for (const list of lists) {
       await show(page, list.url, list.gallery ? tag : undefined);
       const where = `${list.name} at ${width}`;
+      // Over tiles the pager counts what is shown, as the asset grid's (PER-1).
+      const label = (await page.locator(".cms-pager").last().textContent()) ?? "";
+      if (list.gallery && !label.includes("Per page")) found.push(`${where}: the pager doesn't read "Per page"`);
+      if (!list.gallery && list.url.includes("fragment") && !label.includes("Rows per page")) found.push(`${where}: the pager doesn't read "Rows per page"`);
       const main = await page.locator("main.cms-main").evaluate((element) => ({ scroll: element.scrollHeight, client: element.clientHeight }));
       if (main.scroll > main.client + 1) found.push(`${where}: the page scrolls (${main.scroll} in ${main.client})`);
       for (const [label, locator] of [
@@ -67,6 +71,39 @@ test("FILL-1: no list page scrolls as a whole; its heading, tools and pager stay
       if (inner.overflow !== "auto") found.push(`${where}: the rows don't scroll`);
       if (!list.few && inner.scroll <= inner.client) found.push(`${where}: too few rows to show it (${inner.scroll} in ${inner.client})`);
     }
+  }
+  expect(found).toEqual([]);
+});
+
+test("FILL-1: the assets grid with its folders open and its tools wrapped doesn't scroll the page, and Upload isn't alone on a row", async ({ page }) => {
+  const found: string[] = [];
+  for (const width of WIDTHS) {
+    // Short enough that the grid holds more than fits, so what it holds can't reach past it either.
+    await page.setViewportSize({ width, height: 420 });
+    await show(page, "/admin/assets");
+    const where = `Assets at ${width}`;
+    await expect(page.locator(".cms-asset-browser")).toHaveAttribute("data-folders", "");
+    const state = await page.evaluate(() => {
+      const main = document.querySelector("main.cms-main")!;
+      const scroller = document.querySelector(".cms-asset-scroll")!;
+      const tools = [...document.querySelectorAll(".cms-asset-main .cms-list-tools :is(button, input:not([type=file]), select)")].filter((element) => (element as HTMLElement).offsetParent);
+      const rows: { top: number; names: string[] }[] = [];
+      for (const element of tools) {
+        const top = element.getBoundingClientRect().top;
+        const name = element.getAttribute("aria-label") ?? element.textContent?.trim() ?? "";
+        const row = rows.find((each) => Math.abs(each.top - top) < 16);
+        if (row) row.names.push(name);
+        else rows.push({ top, names: [name] });
+      }
+      // Something positioned inside the grid but placed from outside it isn't clipped by it, and reaches past the page.
+      const escaping = [...scroller.querySelectorAll("*")].filter((element) => getComputedStyle(element).position === "absolute" && !scroller.contains((element as HTMLElement).offsetParent)).length;
+      return { page: main.scrollHeight - main.clientHeight, grid: scroller.scrollHeight > scroller.clientHeight, rows: rows.map((row) => row.names), escaping };
+    });
+    if (state.page > 0) found.push(`${where}: the page scrolls by ${state.page}`);
+    if (state.escaping > 0) found.push(`${where}: ${state.escaping} positioned in the grid are placed from outside it`);
+    if (!state.grid) found.push(`${where}: the grid holds too little to show it`);
+    if (width === 1024 && state.rows.length < 2) found.push(`${where}: the tools don't wrap, so the case isn't shown`);
+    if (state.rows.some((row) => row.length === 1 && row[0] === "Upload")) found.push(`${where}: Upload is alone on a row`);
   }
   expect(found).toEqual([]);
 });

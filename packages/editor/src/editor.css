@@ -1547,6 +1547,7 @@ button.cms-outline-region[aria-pressed="true"] {
   min-block-size: 0;
 }
 .cms-asset-folders-tree {
+  position: relative;
   display: grid;
   /* The tree is as wide as the column, never as its longest row: a name gives way, a count doesn't. */
   grid-template-columns: minmax(0, 1fr);
@@ -1599,7 +1600,9 @@ dialog.cms-drawer.cms-drawer-start {
   flex: 0 1 auto;
   min-block-size: calc(var(--cms-space-16) * 2);
 }
+/* It holds what is positioned inside it (a checkbox, a name for a screen reader), so nothing reaches past it. */
 .cms-asset-scroll {
+  position: relative;
   display: grid;
   align-content: start;
   gap: var(--cms-space-4);
@@ -1749,6 +1752,13 @@ dialog.cms-drawer.cms-drawer-start {
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
+}
+/* After the search and the filter: grows to the end of the row, and wraps whole. */
+.cms-asset-tools-rest {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  gap: var(--cms-space-2);
 }
 .cms-asset-tools-end {
   display: flex;
