@@ -36,7 +36,30 @@ const column = (alias: string, field: string) => (field === "id" ? `${alias}.ent
 /** Compiles a parsed where on a type's rows under `alias` (ONE-1): one compiler for `cms.find` and query props. */
 export function compileCond(cx: Compile, cond: Cond, alias: string, stage: Stage, values: ValueSql): string {
   if (cond.kind === "all") return cond.items.length === 0 ? "true" : cond.items.map((item) => compileCond(cx, item, alias, stage, values)).join(" and ");
-  if (cond.kind === "any") return `(${cond.items.map((item) => `(${compileCond(cx, item, alias, stage, values)})`).join(" or ")})`;
+  if (cond.kind === "any") {
+    // A branch none of whose values is given adds no matches, and the $or doesn't filter only when no branch has one.
+    const branches = cond.items.map((item) => {
+      const given: string[] = [];
+      const recording: ValueSql = {
+        ...values,
+        value: (value, type) => {
+          const out = values.value(value, type);
+          if (!out.fixed) given.push(`${out.sql} is not null`);
+          return out;
+        },
+        list: (value, type) => {
+          const out = values.list(value, type);
+          if (!out.fixed) given.push(`${out.sql} is not null`);
+          return out;
+        },
+      };
+      const sql = compileCond(cx, item, alias, stage, recording);
+      return { sql, given: given.length > 0 ? `(${given.join(" or ")})` : undefined };
+    });
+    const any = branches.map((branch) => (branch.given ? `(${branch.given} and (${branch.sql}))` : `(${branch.sql})`)).join(" or ");
+    const none = branches.every((branch) => branch.given) ? ` or (${branches.map((branch) => `not ${branch.given}`).join(" and ")})` : "";
+    return `(${any}${none})`;
+  }
   if (cond.kind === "references") {
     // Entries that reference an entry matching the conditions: a join on the reference index, not a scan.
     const link = cx.alias();

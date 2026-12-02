@@ -33,6 +33,13 @@ const components = [
   }),
   comp("Featured", { posts: f.query(post, { select: { title: true }, where: { featured: true, publishedOn: { gte: { url: "since" } } }, orderBy: { title: "asc" }, limit: 50 }) }),
   comp("Tagged", { tag: f.ref(topic, { select: { name: true } }), posts: f.query(post, { select: { title: true }, where: { tags: { has: { prop: "tag" } } }, orderBy: { title: "asc" }, limit: 50 }) }),
+  // An $or of a reference and a list of more of them, either of which may be left out.
+  comp("Either", {
+    topic: f.ref(topic, { select: { name: true } }),
+    more: f.array(f.object({ to: f.ref(topic, { select: { name: true } }) })),
+    // The first branch's title filter, from the URL, doesn't filter when it isn't given.
+    posts: f.query(post, { select: { title: true }, where: { $or: [{ topic: { prop: "topic" }, title: { contains: { url: "q" } } }, { topic: { in: { prop: "more", key: "to" } } }] }, orderBy: { title: "asc" }, limit: 50 }),
+  }),
   comp("AboutTopic", { posts: f.query(post, { select: { title: true }, where: { topic: { page: "topic" }, title: { contains: { url: "q" } } }, orderBy: { title: "asc" }, limit: 50 }) }),
 ];
 const listing = page("listing", { route: "/*path", fields: { title: f.text({ required: true }), topic: f.ref(topic, { select: { name: true } }) }, allow: components });
@@ -249,4 +256,20 @@ describe("CACHE-1: a query's results are dependencies", () => {
     expect(touches(news)).toBe(true);
     stop();
   });
+});
+
+test("ONE-1 (issue 56): in an $or, a branch whose value isn't given adds nothing; only with none given does it not filter", async () => {
+  const { cms } = ctx;
+  const listed = async (path: string, props: Record<string, unknown>) => {
+    const id = await cms.create("listing", { title: path, path, blocks: [block("Either", props)] });
+    await cms.publish(id);
+    return titles((await cms.fetchPage(path)).page!.blocks[0]!.props.posts);
+  };
+  const news = ["p2", "p4", "p6", "p8"];
+  expect(await listed("/either-one", { topic: ids.news })).toEqual(news);
+  expect(await listed("/either-more", { more: [{ to: ids.news }] })).toEqual(news);
+  expect(await listed("/either-both", { topic: ids.news, more: [{ to: ids.sport }] })).toHaveLength(8);
+  expect(await listed("/either-none", {})).toHaveLength(8);
+  const { page } = await cms.fetchPage("/either-one", { url: { q: "8" } });
+  expect(titles(page!.blocks[0]!.props.posts)).toEqual(["p8"]);
 });
