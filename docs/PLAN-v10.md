@@ -234,6 +234,16 @@ Moved into `REQUIREMENTS-v10.md` section 3.14 (v10.9) when M64 passed `verify`: 
 
 - **A copy review round, later.** On the five approved refusal sentences that still say "in use": "let's defer this for now. I might like to do another round of copy review once all of the currently queued editor changes are wrapped up." Nothing is reworded until then; the round is offered when M65 closes, on a tap-to-approve page as before.
 - **Accepted as built:** the preview's differences from the page that are on purpose (messages for editors, a table's rows past "See all", accordion panels open): "these all sound fine to me"; AUTHOR-2 at about 870 ms: "this is OK for now"; the gallery pager's "Per page"; M64's defaults ("all sounds reasonable! i might have more thoughts later"); Datawrapper's skeleton.
-- **With the owner, no date:** the M61 fragment prototypes ("I'll take a look at this later"); which of TOP-2's three larger gaps to build ("Keep exploring" on answers and explainers, structured data, page injection).
+- **With the owner, no date:** the M61 fragment prototypes ("I'll take a look at this later"); which of the preview's other messages for editors stay (issue 54).
 - **Housekeeping:** `cms_usafacts_m53copy` was dropped (2026-12-02). Pushes are the owner's: "i'll handle all pushes myself".
+
+### 8.5 M66, queued: Raw HTML in the preview, Keep exploring, structured data (draft)
+
+From issues 53 and 55. Not in the spec until M65 closes. Analysis first, as before.
+
+- **RAW-1 (MUST): a Raw HTML block is drawn in the page editor's preview as the page draws it,** not as its source. The owner: "i would expect \"raw html\" components to render in the editor as they would on the live site, not to show as source code". The analysis settles how its scripts are kept from the editor's session (the preview's document is on the admin's origin): the default is that the markup is drawn and what the page would run is run only where it cannot reach the admin, and the choice is written down with what it costs in likeness. The block is still selected, moved and edited as any block; its source is edited in the inspector.
+- **RAW-2 (MUST): SAME-3's comparison no longer lists a Raw HTML block as a difference** on the sample's 9 pages, and the 152 pages that hold one are gone through once for one that draws differently in the preview.
+- **MORE-1 (MUST): an answer or an explainer whose blocks hold no related list ends with "Keep exploring", as live's route adds it.** The owner: "yes, I'd like this behavior to match the live site". Where it is drawn, its heading, the cards and their number are live's. The pages chosen cannot be live's, which come from a semantic query to its search service; the analysis reads live's fallback rule (recent pages) and proposes the rule here, and the difference is put to the owner. The same in the preview. The fidelity row shell:keep-exploring rises from 0.
+- **LD-1 (MUST): the structured data live puts in a page's head is put there too:** FAQPage, QAPage, NewsArticle and VideoObject, each built from the same fields live builds it from. **LD-2 (MUST): it is compared with live's own,** read from the kept copies of the sample's pages, field by field, with every difference listed (addresses on this host aside).
+- Not in M66: page injection (nothing on live used it at the export; issue 55).
 

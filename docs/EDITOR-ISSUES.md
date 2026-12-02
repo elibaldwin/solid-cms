@@ -617,3 +617,31 @@ The cause, read from the styles: only the row of actions sticks (`.cms-form-acti
 
 This is the list page's rule again (FILL-1, issue 40) for a form: the page's head stays, and what is under it scrolls.
 
+## 53. A Raw HTML block shows as its source in the editor
+
+The owner (2026-12-02), told that the preview shows a Raw HTML block as its source where the page shows the result: "i would expect \"raw html\" components to render in the editor as they would on the live site, not to show as source code".
+
+What is there: `packages/blocks/src/components/RawHtml.tsx` draws the markup on the server only; in the browser, so in the preview, it draws "Raw HTML, shown as its source. It runs only on the published page, if the site allows it." and the source. 152 published usafacts pages hold one (9 of the fidelity sample's). The reason it was built so: the preview's document is on the admin's origin, so markup with a script would run with the editor's session. Queued for M66 (RAW), drafted in `docs/PLAN-v10.md` section 8.5.
+
+## 54. The other messages the preview shows editors
+
+From the comparison of the preview with the page (SAME-3, LOAD-7): 19 of the sampled pages differ only by a message for editors. The owner asked to see each, with the live page it is on. Screenshots in `apps/usafacts/.data/review/notes/` (outside git):
+
+- "The variant of … isn't shown: A/B tests are off in this demo." with the variant's blocks under it (ABTestWrapper; 3,487 published pages, the home page among them). `/`, `/answers/how-many-people-have-a-disability/county/houston-county-al`.
+- "Opens in a sheet from the right. Its blocks are here to edit." with the sheet's blocks under it (ContentModal; 3 pages). `/mcp`, `/claude-connector`, `/data-we-depend-on`.
+- "This wrapper's blocks were for the old design, so they don't show on the page." (BrandRefreshWrapper; 1 page). `/answers/what-is-the-unemployment-rate/territory/puerto-rico`.
+- "A symbol the import didn't have (…). Nothing shows here on the page." (1 sampled page). `/articles/how-much-does-the-government-spend-on-medicare`. To check: what live draws there.
+- "No pages in this category match yet." (RelatedPagesByCategory with nothing to list; 1 sampled page). `/the-viz-lab`. To check: whether live lists pages there.
+
+With the owner, to say which stay.
+
+## 55. "Keep exploring" and structured data, as live's; page injection looked into
+
+The owner (2026-12-02), on TOP-2's three larger gaps: "keep exploring: yes, I'd like this behavior to match the live site"; "structured data: yes, if this could match behavior of the live site as well that would be great"; "page injection: this sounds like it's worth a bit more investigation to determine what's actually going on for the live site."
+
+- Keep exploring: live's route adds it to an answer or explainer whose blocks hold no RelatedPages block (3,209 pages here). Live chooses the pages with a semantic query to Azure Search, and falls back to recent pages when that finds nothing or fails (the reference's related-pages service). That service is not called here, so the choice of pages cannot be the same; where it is drawn, its heading, its cards and their number can.
+- Structured data: FAQPage, QAPage, NewsArticle, VideoObject, built by live from dates and blocks. The kept copies of live pages hold live's own output to compare with.
+- Page injection, looked into the same day: the reference has had it since 2026-10-02 (last changed 2026-11-16), for articles only, on by default. The Builder export of 2026-11-19 has no `page-injection` model among its 34, and none of the 20 kept live article copies (2026-11-25) holds an injection, where the same search finds the related pages on all 20. So nothing on live used it then, and there is nothing to match. Looked at again if a later export holds the model.
+
+Queued for M66 (MORE, LD), drafted in `docs/PLAN-v10.md` section 8.5.
+
