@@ -352,3 +352,14 @@ Where: the page editor's canvas, an article's Rich text block. At rest a noted p
 
 The question is not answered yet. From the markup alone, not checked in the code: the notes are a field of their own beside the text ("Notes on words" in the inspector), matched to the words when the page is drawn, so the editor's document does not hold them. To find out when this is gone through: whether the editor can draw the same underline and mark over the matching words as a decoration, without putting anything into the stored text.
 
+## 36. A chosen reference's "Open" icon: off centre, and it suggests a new tab
+
+Where: the page editor's inspector, a chosen reference (here an article's Primary category, "Environment"): `li.cms-ref-item`, whose "Open Environment" link (`a.cms-icon-button`, the box-with-arrow icon) sits higher than the Remove × beside it. It leads to `/admin/content/category/<id>` in the same tab. This row is M59's (CHOOSE-1). Screenshot: `36-ref-item-open-icon.png`.
+
+> the link icon in this ref-item component is not centered. also imo uses of this link icon imply opening in a new tab to me, which this one does not
+
+The separate points in it:
+
+- 36a. The icon is not centred in its row.
+- 36b. A box-with-arrow icon reads as "opens in a new tab", and this opens in the same one. Either the icon changes or the behaviour does; the owner has not said which.
+
