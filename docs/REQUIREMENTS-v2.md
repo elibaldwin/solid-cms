@@ -1,6 +1,6 @@
 # Code-First Visual CMS — v2 Requirements: Make It Real
 
-Status: v2.1 (2026-11-19), with the owner's answers folded in. Builds on [REQUIREMENTS.md](REQUIREMENTS.md) (v1), [FINDINGS.md](FINDINGS.md) and [PROGRESS.md](PROGRESS.md).
+Status: v2.2 (2026-12-01): VIEW-5 reworded by v10's BP-1 and BP-2. v2.1 (2026-11-19), with the owner's answers folded in. Builds on [REQUIREMENTS.md](REQUIREMENTS.md) (v1), [FINDINGS.md](FINDINGS.md) and [PROGRESS.md](PROGRESS.md).
 
 ---
 
@@ -168,7 +168,7 @@ These make "polished" concrete enough to build and review against.
   - The host declares viewport presets in config, e.g. `editor: { viewports: [{ name: "Small phone", width: 360, height: 740 }, …] }`. These extend or replace the defaults.
   - Editors can save their own presets from the current size (SHOULD). They're stored per user.
 - **VIEW-4 (MUST)** Zoom (fit, 50%, 75%, 100%, 125%) independent of the viewport width. The preview always renders at its true CSS width, so media queries are correct, and is only scaled visually. A wide desktop viewport fits on a laptop screen.
-- **VIEW-5 (MUST)** Style editing follows the viewport. The breakpoint being edited in the style panel is the one active at the current preview width, and the panel says which one. Choosing a breakpoint in the style panel resizes the preview to that breakpoint's preset. There is one source of truth for both.
+- **VIEW-5 (MUST)** (Reworded 2026-12-01 by v10's BP-1 and BP-2, on the owner's word.) The breakpoint being edited in the style panel is chosen, starts at Base, and the panel says which one and where an edit applies. Choosing a breakpoint wider than the preview widens the preview to show it; narrowing the preview below the chosen one returns to Base. As first written, style editing followed the viewport: the breakpoint edited was the one active at the preview's width.
 - **VIEW-6 (MUST)** A preview color-scheme toggle in the top bar: System, Light or Dark.
   - It affects **only the rendered preview**, never the editor's own theme.
   - Inside the preview, `prefers-color-scheme` matches the choice (section 3).
@@ -215,7 +215,7 @@ The model is Builder's sectioned style panel, without the confusion visible in B
   - Values **inherited** from a wider breakpoint, or from the base state, show where they come from and can be overridden in place.
   - Each section header shows a dot when anything in it is set at the current breakpoint and state.
 - **STYLEUI-4 (MUST)** Breakpoints and states:
-  - The breakpoint being edited follows the viewport (VIEW-5).
+  - The breakpoint being edited is chosen and starts at Base (VIEW-5, as reworded by v10).
   - A state switcher covers base, `:hover`, `:focus-visible` and `:active`.
   - Edits apply to the current breakpoint and state only.
 - **STYLEUI-5 (MUST)** Components declare which style sections apply to them, with sensible defaults. For example, a text-only block hides Layout's flex controls unless it is `display: flex`. This continues v1's STYLE-5, restricting properties and raw values per page type or role.

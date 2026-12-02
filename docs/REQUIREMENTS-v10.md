@@ -1,6 +1,6 @@
 # Code-First Visual CMS — v10 Requirements: The Editor After the Owner's Review
 
-Status: v10.3 (2026-12-01), in DOCS-1's list from v10.0. 10.3: CHANGED-6, from the look at M57's end. 10.2: SMALL-13, from the look at M55's end. 10.1: no browser check per requirement; the spec's owner does one quick look at each milestone's end (section 5). Written from the owner's review of the admin on 2026-11-27 (33 issues, `docs/EDITOR-ISSUES.md`), the causes found on 2026-12-01 (`docs/PLAN-v10.md`, sections 1 and 2), and the owner's answers the same day (section 4 here). M55 was started on the owner's word on 2026-12-01, and each later milestone follows once the one before is verified (section 5).
+Status: v10.4 (2026-12-01), in DOCS-1's list from v10.0. 10.4: CHOOSE-5, from the look at M59's end. 10.3: CHANGED-6, from the look at M57's end. 10.2: SMALL-13, from the look at M55's end. 10.1: no browser check per requirement; the spec's owner does one quick look at each milestone's end (section 5). Written from the owner's review of the admin on 2026-11-27 (33 issues, `docs/EDITOR-ISSUES.md`), the causes found on 2026-12-01 (`docs/PLAN-v10.md`, sections 1 and 2), and the owner's answers the same day (section 4 here). M55 was started on the owner's word on 2026-12-01, and each later milestone follows once the one before is verified (section 5).
 
 ---
 
@@ -123,6 +123,8 @@ The owner: "the only button to start is 'add filter'. this adds a new filter ite
 - **CHOOSE-2 (MUST): its search is the server's, paged and narrowed by type.** Typing does not search every type at once unless the person chose all types. Quick on the answer pages; measured and recorded.
 - **CHOOSE-3 (MUST): no card view in this version.** The owner agreed a table is enough to start. v9's INPUT-5 cards are withdrawn until the preview work (3.9); a field that asks for them gets the table and no error. [23]
 - **CHOOSE-4 (MUST): a type says which field names its entries, and which gives the second line.** Every summary uses them: the picker, Referenced by, a reference column, the bulk dialogs. A field that holds markup is never shown as text. usafacts' answer pages are named by their title, with the address second. [23]
+
+- **CHOOSE-5 (MUST): a search of several words finds what has all of them, in any order.** Found at M59's end: in the picker on the answer pages, "public schools in Alabama" finds two and "alabama schools" finds none, because the words are matched as one run of text. Among 36,000 pages a person types the words they remember. The picker's search and every list's search match each word on its own, in the name or the address, and all must be there. As quick as CHOOSE-2 and FILTER-7 ask. [found at M59's end]
 
 ### 3.8 The style tab (BP, CSS)
 

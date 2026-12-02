@@ -196,6 +196,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
+- CHOOSE-5: (v10.4) found at M59's end by the spec's owner: "alabama schools" finds no answer page in the picker. Not started; with M60.
 - CHANGED-6: (v10.3) found at M57's end by the spec's owner: an edit undone moves "Last changed" to now. Done in 1c4fca9: the time an entry had before its draft is kept (system 14), and a draft taken back to what is published puts it back.
 v10 (docs/REQUIREMENTS-v10.md), written 2026-12-01 from the owner's review of the editor (docs/EDITOR-ISSUES.md, docs/PLAN-v10.md). M55 started 2026-12-01 on the owner's word; no later milestone starts before the owner says so:
 - M55 (v10), small faults and words. Before its first commit, from a7797a8: the quick full run (124 of 124, 341 s), and AUTHOR-2 at the median of five, 879 ms (639 to 900). The five ran one after another; a first try ran four at once by Playwright's default and read about 1,640 ms, and isn't counted.
