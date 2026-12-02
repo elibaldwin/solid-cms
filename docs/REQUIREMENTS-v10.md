@@ -1,6 +1,6 @@
 # Code-First Visual CMS — v10 Requirements: The Editor After the Owner's Review
 
-Status: v10.2 (2026-12-01), in DOCS-1's list from v10.0. 10.2: SMALL-13, from the look at M55's end. 10.1: no browser check per requirement; the spec's owner does one quick look at each milestone's end (section 5). Written from the owner's review of the admin on 2026-11-27 (33 issues, `docs/EDITOR-ISSUES.md`), the causes found on 2026-12-01 (`docs/PLAN-v10.md`, sections 1 and 2), and the owner's answers the same day (section 4 here). Nothing here is built yet, and no milestone starts before the owner says so.
+Status: v10.2 (2026-12-01), in DOCS-1's list from v10.0. 10.2: SMALL-13, from the look at M55's end. 10.1: no browser check per requirement; the spec's owner does one quick look at each milestone's end (section 5). Written from the owner's review of the admin on 2026-11-27 (33 issues, `docs/EDITOR-ISSUES.md`), the causes found on 2026-12-01 (`docs/PLAN-v10.md`, sections 1 and 2), and the owner's answers the same day (section 4 here). M55 was started on the owner's word on 2026-12-01, and each later milestone follows once the one before is verified (section 5).
 
 ---
 
@@ -179,6 +179,8 @@ The owner's own edits to pages in this project are transient ("totally fine if t
 ## 5. Milestones
 
 Smallest and most seen first; the owner may reorder.
+
+The owner (2026-12-01): "as the cli session finishes milestones, have it continue on to the next time after each is finished and verified by you". So each milestone ends with the build session stopped; the spec's owner runs `verify` and takes the quick look; what is not right goes back as one batch; and once it is right the spec's owner starts the next milestone without asking the owner again.
 
 - **M55: small faults and words.** SMALL-1 to SMALL-13, WORDS-1, WORDS-2.
 - **M56: the import, checked against Builder.** AUDIT-1 to AUDIT-5, LEGACY-1 to LEGACY-4, OFFER-1 to OFFER-3. Ends with a re-import and the audit's count at zero.
