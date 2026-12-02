@@ -1,7 +1,7 @@
 import { applyOp, createBlock, defineConfig, f, fragmentType, type, type Block, type EditableDoc, type ResolvedRefs } from "@cms/core";
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
-import { For, createStore, flush } from "solid-js";
+import { For, createContext, createStore, flush, useContext } from "solid-js";
 import { expect, test } from "vitest";
 import { component } from "../component";
 import { PreviewBlocks, type PreviewFragment } from "./PreviewBlocks";
@@ -236,5 +236,41 @@ test("FRAG-3 and FRAG-4: a fragment instance draws the fragment's blocks in its 
   });
   flush();
   expect(root.innerHTML).toBe(section("Renamed", "theirs, edited", "Saw") + section("Renamed", "theirs, edited", "Hammer") + missing);
+  dispose();
+});
+
+const Tone = createContext("plain");
+const Toned = (props: { children: JSX.Element }) => (
+  <aside>
+    <Tone value="loud">{props.children}</Tone>
+  </aside>
+);
+const ToneReader = (props: { label: string }) => <b>{`${props.label}:${useContext(Tone)}`}</b>;
+const toned = defineConfig({
+  types: [],
+  components: [
+    component(Toned, { name: "Toned", mode: "static", props: {}, slots: { children: {} } }),
+    component(ToneReader, { name: "ToneReader", mode: "static", props: { label: f.text({ required: true }) } }),
+  ],
+});
+
+test("SAME-3: a slot's blocks see the contexts the component around them gives, and keep their nodes as blocks are added", () => {
+  const root = document.createElement("div");
+  const [doc, setDoc] = createStore<EditableDoc>({
+    fields: {},
+    blocks: [
+      { id: "t", type: "Toned", props: {}, slots: { children: [{ id: "r1", type: "ToneReader", props: { label: "one" } }] } },
+      { id: "r0", type: "ToneReader", props: { label: "out" } },
+    ],
+  });
+  const dispose = render(() => <PreviewBlocks config={toned} blocks={doc.blocks} resolved={{}} registry={createBlockRegistry()} />, root);
+  expect([...root.querySelectorAll("b")].map((node) => node.textContent)).toEqual(["one:loud", "out:plain"]);
+  const first = root.querySelector("aside b");
+  setDoc((draft) => {
+    applyOp(draft, { type: "insert", parent: "t", slot: "children", index: 1, block: { id: "r2", type: "ToneReader", props: { label: "two" } } });
+  });
+  flush();
+  expect([...root.querySelectorAll("aside b")].map((node) => node.textContent)).toEqual(["one:loud", "two:loud"]);
+  expect(root.querySelector("aside b")).toBe(first);
   dispose();
 });

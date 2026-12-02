@@ -23,12 +23,42 @@ import {
   type RichTextDoc,
 } from "@cms/core";
 import type { JSX } from "@solidjs/web";
-import { For, Show, children, createComponent, createEffect, createMemo, mapArray, onCleanup, untrack } from "solid-js";
+import { For, Show, children, createComponent, createContext, createEffect, createMemo, createRoot, getOwner, mapArray, onCleanup, runWithOwner, untrack, useContext } from "solid-js";
 import { blockAttributes, missingRequired, missingText } from "../block";
 import type { AnyComponent } from "../component";
 import type { BlockRegistry } from "./registry";
 
 type Config = CmsConfig<AnyComponent>;
+
+type Owner = NonNullable<ReturnType<typeof getOwner>>;
+type Fields = Record<string, object | undefined>;
+
+// Solid keeps an owner's contexts in one object, under a name its builds don't share. It is found once, by reading a
+// context from a stand-in owner that notes where it is looked for.
+const Probe = createContext<object>({});
+let contextsField: string | null | undefined;
+function contextsOf(owner: Owner) {
+  if (contextsField === undefined) {
+    contextsField = null;
+    const id = (Probe as unknown as { id: symbol }).id;
+    // Each of its fields reads as 0 where Solid wants a number (its flags), and notes the context looked for in it.
+    const noting = new Proxy({}, {
+      get: (_, key) =>
+        typeof key === "string"
+          ? new Proxy({}, { get: (__, asked) => (asked === id ? void (contextsField = key) : asked === Symbol.toPrimitive ? () => 0 : undefined) })
+          : undefined,
+    });
+    runWithOwner(noting as Owner, () => useContext(Probe));
+  }
+  return contextsField ? { fields: owner as unknown as Fields, key: contextsField } : undefined;
+}
+
+/** Gives an owner the contexts another sees. */
+function takeContexts(to: Owner, from: Owner | null) {
+  const target = contextsOf(to);
+  const source = from && contextsOf(from);
+  if (target && source) target.fields[target.key] = { ...target.fields[target.key], ...source.fields[source.key] };
+}
 
 interface PreviewContext {
   config: Config;
@@ -211,11 +241,30 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
     } else Object.defineProperty(blockProps, name, { get: stored, enumerable: true });
   }
   for (const name of Object.keys(def.slots)) {
-    const content = mapArray(
-      () => block.slots?.[name] ?? [],
-      (child) => previewBlock(child, context),
-    );
-    Object.defineProperty(blockProps, name, { get: content, enumerable: true });
+    // A slot's blocks are made where the component first reads them, under an owner that lives as long as the block: they
+    // see the contexts the component gives them (a chart wrapper's, for its chart), as on the page (SAME-3).
+    let release = () => {};
+    const holder = createRoot((dispose) => {
+      release = dispose;
+      return getOwner()!;
+    });
+    onCleanup(() => release());
+    let content: (() => JSX.Element[]) | undefined;
+    Object.defineProperty(blockProps, name, {
+      get: () => {
+        if (!content) {
+          takeContexts(holder, getOwner());
+          content = runWithOwner(holder, () =>
+            mapArray(
+              () => block.slots?.[name] ?? [],
+              (child) => previewBlock(child, context),
+            ),
+          );
+        }
+        return content();
+      },
+      enumerable: true,
+    });
   }
 
   // The classes and anchor are derived from the block's id, variant and styles, exactly as production derives them.

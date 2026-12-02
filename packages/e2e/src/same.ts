@@ -68,11 +68,13 @@ export async function readDrawn(target: Page | Frame, marks?: string, root = "bo
 /** Where the preview differs from the page: the text around the first place they part, and each image and count. */
 export function compareDrawn(page: Drawn, preview: Drawn): DrawnDifference[] {
   const found: DrawnDifference[] = [];
-  if (page.text !== preview.text) {
+  // The server and the browser lay out the spaces between elements differently, which draws nothing different.
+  const [pageText, previewText] = [page.text.replace(/\s/g, ""), preview.text.replace(/\s/g, "")];
+  if (pageText !== previewText) {
     let at = 0;
-    while (at < page.text.length && page.text[at] === preview.text[at]) at++;
+    while (at < pageText.length && pageText[at] === previewText[at]) at++;
     const around = (text: string) => JSON.stringify(text.slice(Math.max(0, at - 40), at + 60));
-    found.push({ kind: "text", detail: `at ${at}: the page has ${around(page.text)}, the preview ${around(preview.text)}` });
+    found.push({ kind: "text", detail: `at ${at} (spaces aside): the page has ${around(pageText)}, the preview ${around(previewText)}` });
   }
   const left = [...preview.images];
   for (const image of page.images) {
