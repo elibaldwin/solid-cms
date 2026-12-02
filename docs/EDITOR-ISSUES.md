@@ -569,3 +569,11 @@ Where: any list's table when its rows scroll (here All pages): to the right of t
 
 The cause, read from the styles (`packages/ui/src/styles/table.css`): the header cells stick to the top inside the area that scrolls (`.cms-table-scroll`), so that area's scrollbar runs its whole height, the header's included; the header's grey stops where the scrollbar's lane begins, and the lane shows the table's white surface. Two ways: the scrollbar's track starts below the header, as the owner suggests; or the header's grey is carried across the lane. The first is the owner's.
 
+## 50. A gallery tile's preview loads again every time it scrolls back into view
+
+Where: Fragments, shown as a gallery (M61's prototype). Recording: `50-fragments-gallery-reload.mov`.
+
+> there's a fair bit of delay when loading images for the fragments gallery. it makes sense to me that they might take a bit to render for the first time but it's odd that it happens every time the scroll out and then back into view; i would think the image would be browser-cached after the first time it appears or something so that it shows up faster?
+
+The cause, read from the code (`FragmentGallery.tsx`): a tile's picture is not an image. It is the fragment drawn live in a small preview frame, as the page editor's canvas is. The prototype was built so that only tiles on screen hold a frame (PROTO-3: "never more frames than tiles on screen"): a tile that leaves the screen lets its frame go, and when it comes back it builds a new one, loading the fragment and drawing it from nothing. There is no picture for the browser to keep. Ways to answer it: keep a frame once drawn, while it is within a screen or two and for the most recent tiles up to a limit, so coming back is instant, at a cost in memory to be measured; keep what was loaded so a rebuilt frame skips the request (part of the wait only); or make real thumbnail images when a fragment is saved, which is the fastest to show and the largest to build.
+

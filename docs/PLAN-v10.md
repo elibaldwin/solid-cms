@@ -227,6 +227,8 @@ Drafted 2026-12-02. Kept here, and not yet in `REQUIREMENTS-v10.md`, because the
 
 - **BAR-3 (MUST): a table's scrollbar starts below its header row,** and nothing white shows beside the header. For every table the editor draws (the one `DataTable`), in each browser `verify` runs, and with an overlay scrollbar as well as one that takes room. The owner: "maybe the scrollbar should only extend to the bottom of the table tab/header?" [49]
 
+- **TILE-1 (MUST): a gallery tile that has drawn its preview shows it at once when it scrolls back into view.** Today a tile lets its frame go when it leaves the screen and builds it again from nothing on return. Drawn previews are kept while near the screen and for the most recently seen tiles up to a limit the analysis sets from a measurement (the memory held at 12, 24 and 48 kept frames on the real fragments, and the time for a tile to show again, before and after). The first draw may take as long as it does now. The owner: "it makes sense to me that they might take a bit to render for the first time but it's odd that it happens every time the scroll out and then back into view". [50]
+
 ### 8.2 M64: the site against live: charts and what a route draws (LOAD, TOP)
 
 From issue 47. The owner: "I think we should better match what the live site does, which i believe includes a skeleton element (possibly with a set aspect ratio) while the chart loads instead of this fallback image situation". Analysis first, written in PROGRESS before the build.
