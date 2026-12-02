@@ -225,7 +225,7 @@ Drafted 2026-12-02. Kept here, and not yet in `REQUIREMENTS-v10.md`, because the
 - **NOTES-2 (MUST): with the caret at the end of a noted phrase in a rich text edited in place, the caret is drawn between the phrase's last letter and the note's icon,** so Backspace is seen to take the letter the caret is next to. [44]
 - **FRAME-1 (MUST): on the page editor's canvas a frame a block draws doesn't take the pointer until its block is selected.** A click, a double click, a right click or a drag that starts over it acts on the block, and the first click selects it. Once the block is selected its frame answers as on the page (hover tooltips, clicks, its own controls) until the selection moves away. For every frame, from one place in the preview. The owner chose this over a frame that never answers: "let's go with interactive once selected and i'll see how that feels"; it is kept easy to switch. [45]
 
-### 8.2 M64: charts load as live's do (LOAD)
+### 8.2 M64: the site against live: charts and what a route draws (LOAD, TOP)
 
 From issue 47. The owner: "I think we should better match what the live site does, which i believe includes a skeleton element (possibly with a set aspect ratio) while the chart loads instead of this fallback image situation". Analysis first, written in PROGRESS before the build.
 
@@ -234,6 +234,13 @@ From issue 47. The owner: "I think we should better match what the live site doe
 - **LOAD-3 (MUST): a chart that cannot be drawn says so, once.** Agreed by the owner ("both defaults sound good", 2026-12-02): the box keeps its height and shows one plain line ("This chart couldn't be loaded.") with a way to try again; the download image is not shown, so no title is there twice. The analysis says what live leaves on screen in the same case.
 - **LOAD-4 (MUST): a reader without scripts still gets the chart's content.** Agreed by the owner with LOAD-3: the download image, and with no image the data table, inside `noscript`, so a reader with scripts never sees them. A search engine reads the same.
 - **LOAD-5 (MUST): it is the same in the editor's preview** (SAME): the skeleton, then the chart; and the fidelity quick run's chart rows do not fall.
+
+Also in M64, from issue 48 (the owner: "this page is completely missing a large banner that exists on the live site `/debate`"):
+
+- **TOP-1 (MUST): a basic page draws its video banner from its own fields, as live's route does.** When the page's content format is the video detail page or it has a video address (and for the nested `videoBanner` field, if the export uses it), the banner is drawn above the blocks from the page's title, description, video, thumbnail, byline, episode number, trail and jump link. 12 of the 100 basic pages are missing it today. It is the same `VideoBanner` a block draws, and the page's hidden heading is not drawn beside it.
+- **TOP-2 (MUST): every live route is gone through once for what it draws from a page's fields outside its blocks.** For each page type, the analysis lists what live's route puts above, around and below the blocks (a banner, a trail, a byline, a date, sources, a related list, structured data), and whether ours draws it; each one missing is built here where small, and otherwise listed for the owner with its count of pages. Read from the reference app only.
+- **TOP-3 (MUST): the fidelity sample covers what a route draws, not only components.** It gains a page for each content format and each part TOP-2 finds, so a missing one shows as a fallen score. `/debate` is one of them (asked of usafacts.org once and kept, as the rule is).
+- It holds in the editor's preview (SAME), where the banner's fields are edited in the Page tab.
 
 ### 8.3 M65: pages that are only code (ROUTE)
 

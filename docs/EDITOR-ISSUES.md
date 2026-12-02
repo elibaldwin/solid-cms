@@ -545,3 +545,17 @@ A decision this needs, since it undoes v7's CHART-3 ("a chart always shows somet
 
 Agreed by the owner (2026-12-02), to the two defaults put to them: "both defaults sound good". A chart that cannot be drawn keeps its box and shows one plain line with a way to try again, and no image; a reader without scripts, and a search engine, get the download image or the data table.
 
+## 48. `/debate` has no banner, where the live page has a large one
+
+Where: the basic page at `/debate` ("The American Dream at 250 years"). It starts with empty space and then its first grid. Screenshot: `48-debate-missing-banner.webp`.
+
+> another issue:  this page is completely missing a large banner that exists on the live site `/debate`
+
+Looked into on 2026-12-02 (the database, Builder's export and the reference app, read only). The import is not at fault: Builder's content for the page has the same seven blocks ours has, and no banner among them. The banner is not content. The live site's route for basic pages draws a video banner above the blocks from the page's own fields (title, description, video address and thumbnail, byline, episode number, the trail of pages, the jump link) whenever the page's content format is "video detail page" or it has a video address (`hasPageVideoBanner` in the reference's `src/app/[[...slug]]`). Our basic page shell (`BasicShell.tsx`) draws only the blocks, with the title as a hidden heading. The fields are all imported, and the banner component exists here already (`VideoBanner`, used as a block on other pages).
+
+How many: 12 of the 100 basic pages meet live's rule, all of them video detail pages with a video address, and none has a banner block of its own, so all 12 are missing it: `/debate`, nine under `/crash-course/`, and two under `/just-the-facts/`.
+
+Why it wasn't caught: the fidelity sample has no video detail page, and it compares by component, so a part the live route draws from the page's fields, with no block behind it, was never looked for. Not checked yet: whether live's other routes (articles, answers, explainers, guides, reports, notes, press) draw anything else from a page's fields that ours leaves out; and whether any page in the export uses the nested `videoBanner` field the live rule also reads.
+
+Queued with the charts as M64, drafted in `docs/PLAN-v10.md` section 8.2 (TOP-1 to TOP-3).
+
