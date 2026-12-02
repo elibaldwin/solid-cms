@@ -559,3 +559,5 @@ Why it wasn't caught: the fidelity sample has no video detail page, and it compa
 
 Queued with the charts as M64, drafted in `docs/PLAN-v10.md` section 8.2 (TOP-1 to TOP-3).
 
+Agreed by the owner (2026-12-02), on the sample gaining a page for each content format: "yep fine to ask the live site for a few more pages, sounds good".
+
