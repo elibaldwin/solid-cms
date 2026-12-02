@@ -67,3 +67,13 @@ Every string v10 adds to the editor or changes in it, by milestone. Where a stri
 - Changed, a reference field: its button is "Choose…" ("Change…" for one already chosen). "Add…" is gone. A chosen entry shows its name, then its type and second line ("Landing page · /about"), and "Open About" opens it.
 - New, for a developer (CHOOSE-4): "Type "thing" names its entries' label by field "title", which it doesn't have." and "… which isn't a text field."
 - New, in the gallery: "Dialog with room", "Open a dialog with room".
+
+## M60: the style tab and fragment basics
+
+- Changed, the style panel (BP-1, BP-4): editing starts at "Base · every width". The line under the state reads "Applies at every width." or "Applies from 768px up.", with the state after as before.
+- New (BP-2): "Back to Base: the preview is narrower than md." when the preview is narrowed under the breakpoint being edited.
+- New (BP-3): "Overridden at md" by a property hidden by a wider breakpoint, with the tooltip "Edit at md"; a spacing side's name ends ", overridden at md".
+- New (CSS-1): "View all styles" in Style actions. The dialog "All styles for Hero", "This block's styles at every breakpoint and in every state. To change them, use the Style tab." The code is named "CSS"; its comments "/* The “ghost” variant, under this block's own */", "/* This block */" and "/* Nothing set on this block. */". "Show": "As stored", "As the site writes it". "Copy CSS", then "Copied the CSS", or "Couldn't copy the CSS" with "Select the text and copy it instead." With nothing: "No styles on this block yet".
+- New (PARAM-1, PARAM-2): in the Fragment tab, "A parameter is a field that each page using this fragment can set for itself. Where a page leaves it empty, the fragment's own value shows." With none: "No parameters yet." "Add a parameter", with "Block", "Field" and "Add parameter".
+- New (PARAM-3): the mark "Parameter", named "Label is a parameter. Show it in the Fragment tab", its tooltip "A parameter: each page can set its own. Show it in the Fragment tab".
+- Gone: "Parameter, so each use can set its own value" and "No parameters yet. To add one, select a block and tick “Parameter” under a field. Each page that uses the fragment can then set its own value." (both from qa/copy round 1), with the checkbox they described.

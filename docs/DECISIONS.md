@@ -49,7 +49,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0041 — Host branding is config; plugins get the theme by using the tokens](#0041--host-branding-is-config-plugins-get-the-theme-by-using-the-tokens) | active |
 | [0042 — Visual regression and the review gallery](#0042--visual-regression-and-the-review-gallery) | active |
 | [0043 — The preview's color scheme is `color-scheme` on the frame, plus the host's attribute](#0043--the-previews-color-scheme-is-color-scheme-on-the-frame-plus-the-hosts-attribute) | active |
-| [0044 — One viewport, and the breakpoint being edited is derived from it](#0044--one-viewport-and-the-breakpoint-being-edited-is-derived-from-it) | active |
+| [0044 — One viewport, and the breakpoint being edited is derived from it](#0044--one-viewport-and-the-breakpoint-being-edited-is-derived-from-it) | superseded by 0187: the breakpoint edited is chosen and starts at Base (v10's BP-1, BP-2) |
 | [0045 — The style editor: one row per property, three visible states](#0045--the-style-editor-one-row-per-property-three-visible-states) | active |
 | [0046 — Hiding per breakpoint is a range, compiled apart from `display`](#0046--hiding-per-breakpoint-is-a-range-compiled-apart-from-display) | active |
 | [0047 — Who may style what](#0047--who-may-style-what) | active |
@@ -192,6 +192,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0184 — "Changed" settled when a draft is saved, and a page's second screen is About](#0184--changed-settled-when-a-draft-is-saved-and-a-pages-second-screen-is-about) | active. 2026-12-02 |
 | [0185 — One table for every list, choosing several, and page types in the navigation](#0185--one-table-for-every-list-choosing-several-and-page-types-in-the-navigation) | active. 2026-12-02 |
 | [0186 — Conditions set where they stand, and one entry picker](#0186--conditions-set-where-they-stand-and-one-entry-picker) | active. 2026-12-02 |
+| [0187 — The breakpoint edited is chosen, all of a block's styles as CSS, parameters in the Fragment tab, and one preview frame](#0187--the-breakpoint-edited-is-chosen-all-of-a-blocks-styles-as-css-parameters-in-the-fragment-tab-and-one-preview-frame) | active. 2026-12-02. Supersedes 0044 |
 
 <!-- /index -->
 
@@ -597,7 +598,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0044 — One viewport, and the breakpoint being edited is derived from it
 
-**Status:** active.
+**Status:** superseded by 0187: the breakpoint edited is chosen and starts at Base (v10's BP-1, BP-2).
 
 - **Decision:**
   - The session holds one viewport (width, optional height), a zoom and a scheme. The breakpoint being edited is never set directly: it is the widest breakpoint whose threshold the width has reached (VIEW-5). Choosing a breakpoint in the style panel sets the width to that breakpoint's threshold (or, for the base, to the Mobile width).
@@ -2524,3 +2525,18 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - A type can say `summary: { label, detail }`, two text fields, checked when the config is made (CHOOSE-4). `summaryOf` in core names an entry from it. Left out, a page is named by its title with its address second, and anything else by its title, name, label, headline or question, then its next text. A value with markup is shown as its words when declared, and passed over when not. Every summary uses it: the picker, a reference field, Referenced by, the reference columns, the bulk dialogs, Scheduled, Redirects and what changed. A data list's first column is the field that names its entries. usafacts declares it for the answer pages (title, then address) and seven data types.
   - The navigation's screens and types under no heading (Layout, Assets, Scheduled, Redirects, Fragments) sit under a rule, set apart from Pages.
 - **Consequences:** a condition is built and changed in one place, by keyboard or pointer, and nothing about stored filters changed. Picking an answer page asks for 25 rows of one type, not 50 of each allowed type. No card view until the preview work. A row without a value shows but doesn't filter, and is lost when a filter arrives from elsewhere.
+
+## 0187 — The breakpoint edited is chosen, all of a block's styles as CSS, parameters in the Fragment tab, and one preview frame
+
+**Status:** active. 2026-12-02. Supersedes 0044.
+
+- **Context:** v10's M60 (BP-1 to BP-4, CSS-1, PARAM-1 to PARAM-3, BARE-1, BARE-2), from the owner's review: the breakpoint edited followed the canvas, whose Desktop size (1560) is 2xl, so an edit there applied from 1560 up; nothing showed a block's styles whole; a parameter was a checkbox under every field; a fragment on its own came with the app's page heading and padding; the preview frame was written once for the canvas and again for the diff. With it, CHOOSE-5 from the look at M59.
+- **Decision:**
+  - The session keeps the breakpoint edited apart from the canvas (`breakpoint`, starting "" for Base, for as long as the editor is open). Choosing one wider than the canvas widens the canvas to its threshold; Base, or one the canvas already shows, resizes nothing. Narrowing the canvas under the chosen one returns to Base and keeps the breakpoint left (`breakpointLeft`), which the panel says once: "Back to Base: the preview is narrower than md." The canvas's readout and ruler show the breakpoint in force at its width; the ruler underlines the one edited.
+  - `overriddenAt` (style/model.ts) looks wider: the widest breakpoint wider than the one edited, in force at the canvas's width, that sets the property in the same state. A row says "Overridden at md", a button that edits md; a spacing side says it in its name and its editor. A rule in another state isn't counted, as a state's rule wins over the default state's whatever the width. The panel's line reads "Applies at every width." or "Applies from 768px up.", with the state after.
+  - "View all styles" in Style actions opens a dialog of the block's rules as `blocksCss` writes them, through `blockStylesCss` and `formatCss` in core: the variant's first, under a comment, then the block's own, for every breakpoint and state. "Copy CSS" copies what is shown. Where the site sets `styleOutput`, a switch shows "As stored" (first) or "As the site writes it". Nothing in it edits.
+  - A fragment's parameters are added in the Fragment tab: "Add a parameter" lists its blocks (named by component, numbered where several share one) and each one's fields that aren't parameters yet; "Add a style parameter" stays beside it. The tab says once what a parameter is. The checkbox under each field is gone; a field that is a parameter has a "Parameter" mark at the end of its label row, which opens the Fragment tab with that parameter's name focused.
+  - `mountPreview` draws a document of the fragment type without the app's `PageView`, the layout or its regions (BARE-1), so no app has to know about fragments. The diff of a fragment draws it the same way.
+  - `createPreviewFrame` (page-editor/preview.tsx) is the one preview frame: the preview page in an iframe at its true width and height, scaled, in the scheme previewed, connected through `connectPreview`; it returns the bridge, the element and a `Frame` component. The canvas and both sides of the diff draw with it. M61's boxes, scenes and gallery build on it.
+  - CHOOSE-5: `searchWords` and `hasEveryWord` (core schema/words.ts) split a search into words, each looked for on its own in any of the searched fields, all required, in `browse`, Redirects, the store's summary search and the region rows.
+- **Consequences:** an edit at the default canvas applies at every width unless a breakpoint is chosen; imported styles set at wider breakpoints now show as "Overridden at …" from Base. The approved strings "No parameters yet. To add one, select a block and tick “Parameter” under a field. …" and "Parameter, so each use can set its own value" went with the checkbox. The picker's card frame went in M59, so one frame is left to write.

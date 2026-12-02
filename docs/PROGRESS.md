@@ -33,6 +33,8 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Next step
 
+**v10's M60 (2026-12-02): the style tab and fragment basics, done** (BP-1 to BP-4, CSS-1, PARAM-1 to PARAM-3, BARE-1, BARE-2; under Open), with CHOOSE-5 and the two picker fixes from the look at M59. No migration. Waiting on the spec's owner: `verify`, then the look at M60. M61 follows.
+
 **v10's M59 (2026-12-02): filters and the entry picker, done** (COND-1 to COND-5, CHOOSE-1 to CHOOSE-4; under Open). No migration. Waiting on the spec's owner: `verify`, then the look at M59. M60 starts when the owner says.
 
 **v10's M58 (2026-12-02): one list page, done** (TABLE-1 to TABLE-9, SEL-1 to SEL-4, TYPES-1 to TYPES-3; under Open), with migration 0027 applied to cms_usafacts; :4600 needs a restart on it. CHANGED-6 is done too. Waiting on the spec's owner: `verify`, then the look at M58. M59 starts when the owner says.
@@ -325,7 +327,22 @@ v10 (docs/REQUIREMENTS-v10.md), written 2026-12-01 from the owner's review of th
   - RefCards is removed entirely, with no card view (CHOOSE-3), so M60's BARE-2 has two frames to unify, not three.
   - The picker's page size is its own preference (`list.size.$picker`), 25 at first, with the same four sizes as the lists.
   - Layout, Assets, Scheduled, Redirects and Fragments sit under a hairline rule, apart from the Pages section above them.
-- BP-1, BP-2, BP-3, BP-4, CSS-1, PARAM-1, PARAM-2, PARAM-3, BARE-1, BARE-2: M60 (v10), the style tab and fragment basics. Not started.
+- BP-1 to BP-4, CSS-1, PARAM-1 to PARAM-3, BARE-1, BARE-2 (v10), done (DECISIONS 0187, which supersedes 0044). Built in e747baa (CHOOSE-5 and the picker), bbc94b0 (BP, CSS) and 67f73da (PARAM, BARE):
+  - BP-1, BP-2: the breakpoint edited is chosen and starts at Base, for as long as the editor is open. A wider one widens the canvas; Base and narrower ones resize nothing; narrowing under the chosen one returns to Base and says so. The canvas's readout and ruler show the breakpoint in force, the ruler underlining the one edited. v2's VIEW-5 test is rewritten (viewport.spec.ts).
+  - BP-3: "Overridden at md" on a row, and in a spacing side's name, where a wider breakpoint in force at the canvas sets the property in the same state; the button edits md. BP-4: "Applies at every width." / "Applies from 768px up.".
+  - CSS-1: "View all styles" in Style actions: the variant's rules, then the block's own, formatted, with "Copy CSS"; on usafacts a switch between "As stored" and "As the site writes it" (`styleOutput`).
+  - PARAM-1 to PARAM-3: "Add a parameter" in the Fragment tab (a block, then a field), a sentence saying what a parameter is, no checkbox under the fields, and a "Parameter" mark on a parameter's label row that opens its entry in the Fragment tab.
+  - BARE-1: a fragment on its own is drawn without the app's page view, layout or regions (`mountPreview`); usafacts' fallback heading and page padding don't come with it.
+  - BARE-2: `createPreviewFrame` (page-editor/preview.tsx) loads, greets, sizes and scales the preview frame; the canvas and the diff draw with it. RefCards went in M59, so it is the one frame left.
+  - Tests: viewport.spec.ts (VIEW-5, BP-1, BP-2, BP-4), style.spec.ts (BP-3, CSS-1), fragments.spec.ts (PARAM-1 to PARAM-3, BARE-1), ui.spec.ts; editor's model.test.ts (BP-3) and preview.test.ts (BARE-2); core's styles.test.ts (CSS-1); solid's mountPreview.test.tsx (BARE-1); usafacts' wrapper.test.ts (CSS-1's emitted styles).
+  - Readings. Before: M59's after-readings stand (only the spec's docs came between). After, from 67f73da: the quick full run (123 of 123, 345 s) has All as before at both widths (1280: 99.9 / 97 / 99.2 / 95.2 / 99.3; 390: 99.9 / 97.2 / 99.3 / 95). AUTHOR-2, each five one after another on a fresh pg_dump copy, with 39 outline rows: 692 ms at the median (590 to 890), then 687 (597 to 877), then 873 (579 to 885). Measured beside M59's build (74c3596) in turn, one round each: M59 630 (557 to 1224), now 661 (621 to 904). The spread on this machine is wider than any difference; noted, not pursued (the owner: tackle performance when it is needed).
+- **For the owner (M60).** Each is a default that can be undone:
+  - A chosen breakpoint lasts while the editor is open; opening the editor again (or another page) starts at Base. *Undo:* keep it in the address or a preference.
+  - "View all styles" shows the variant's rules too, first, under a comment, as the page's CSS has them; Copy CSS copies both.
+  - Its switch between stored and emitted shows only where the site rewrites styles (usafacts), and starts on "As stored".
+  - "Overridden at …" counts the same state only: a hover rule at a wider breakpoint doesn't hide a default one, nor the other way round.
+  - The parameter mark sits at the end of the field's label row, and opens the Fragment tab with that parameter's name focused. "Add a style parameter" stays its own form beside "Add a parameter".
+  - The picker remembers the type chosen per set of types offered: every References filter shares one memory.
 - PROTO-1, PROTO-2, PROTO-3: M61 (v10), fragment prototypes for the owner's look. Not started.
 
 v9 (docs/REQUIREMENTS-v9.md), started 2026-11-27 on the owner's word, once v8's verify passed. Nothing is built yet:
