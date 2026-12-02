@@ -412,3 +412,21 @@ Three established ways, smallest first:
 Decided by the owner (2026-12-02): "ok, let's try out B". The last page editor is kept alive when leaving it, and shown again as it was on Back.
 
 All of the second round, 34 to 39, is queued as v10's M62: "can you queue all of these issues up to be analyzed more and implemented as new requirements after the current work finishes?". The drafted requirements are in `docs/PLAN-v10.md` section 7, to move into the spec once M61 is verified.
+
+# Third round (from 2026-12-02, after v10's end)
+
+Noted by the owner while looking around after M62. Recorded, not yet specified or built.
+
+## 40. The Fragments gallery scrolls its heading and tools away, and its pager isn't kept in view
+
+Where: Fragments, shown as a gallery (M61's prototype, issue 32): `main.cms-main > div.cms-page[data-list]`. Screenshot: `40-fragments-gallery-scroll.png`.
+
+> the fragments gallery scrolls the heading/search/filters controls out of view when scrolling down. also seems like the paging bar at the bottom should stay visible while scrolling the gallery similar to how it works on list pages
+
+The two points in it:
+
+- 40a. The heading, search, filters and the table/gallery switch scroll out of view with the tiles.
+- 40b. The pager should stay at the bottom while the tiles scroll, as it does on a list.
+
+The cause, read from the styles and not yet tried: a list page is a column as tall as the window in which only the table (`.cms-table-wrap`) and the asset browser are allowed to shrink and scroll inside themselves (`editor.css`, TABLE-2). The gallery (`.cms-gallery-wrap`) has no such rule, so it takes its whole height and the page scrolls instead, taking the heading, the tools and the pager with it. The same rule the asset browser has, with the pager kept outside the scrolling tiles, would give both points. The pager is drawn inside the gallery's wrapper today (`FragmentGallery.tsx`, its `footer`), after the tiles. Each tile's preview loads only while on screen; that watch is against the window, which still holds when the tiles scroll in an area of their own.
+
