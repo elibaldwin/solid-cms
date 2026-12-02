@@ -949,6 +949,7 @@ Visual polish, judged in the gallery's before and after and in the owner's QA ro
 - FID-21: the answer and explainer grid's padding is read by the fidelity run's shell read (no entry left on an explainer, and on answer pages only where their endings differ); the read is tested in scripts/fidelity/offsets.test.ts.
 - SHARE-2: the quick full runs before and after each SHARE change, no score falling and FID-18's list no longer (7172ad1, the SHARE-3 commit), as the commits record; nothing to pin in a test (DECISIONS 0127).
 - PROTO-1, PROTO-2, PROTO-3: prototypes for the owner's look (v10's section 3.9: "checked by that look, not by a test"). They pass `check` and `verify` with the rest; the gallery's reading is `measure-lists.ts`'s "the Fragments gallery", recorded under M61's end in Open.
+- ASIDE-2: a sweep done once, at M63: each place live hands a chart to Flourish was gone through and compared with ours; what was brought over and what is listed for the owner is under M63's build in Open. Nothing to pin in a test.
 - MODEL-1: every type, page type, component and token is declared in `cms.config.ts`; `migrations:check` in `verify` fails when stored structure drifts from it.
 - MODEL-2, RENDER-2, FETCH-1: the types, checked by `bun run typecheck` (`component.types.tsx`, `projection.types.ts`).
 - PG-2, PG-3: `compose.yaml` and `scripts/db.ts`, which `verify` itself runs (`db up --clean-tests`, then every suite on Postgres and on PGlite).

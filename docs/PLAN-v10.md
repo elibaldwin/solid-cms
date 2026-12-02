@@ -218,18 +218,9 @@ Moved into `docs/REQUIREMENTS-v10.md` section 3.11 on 2026-12-02 (v10.5), when M
 
 Drafted 2026-12-02. Kept here, and not yet in `REQUIREMENTS-v10.md`, because the build session is mid-milestone and the requirements check would fail under it. To move into the spec when M63 is built and the session has stopped.
 
-### 8.1 Added to M63 as it runs (sent to the build session with the owner's words)
+### 8.1 Added to M63 as it ran
 
-- **ASIDE-1 (MUST): an answer page drawn as an aside asks Flourish for the chart's small form,** as live does (`state.simplified`), so the picture is the whole small chart and not a corner of the large one. In the editor's preview too. [43]
-- **ASIDE-2 (SHOULD): every place live hands a chart to Flourish is gone through once** for a setting live adds or changes that ours leaves out, and each one found is brought over or listed for the owner. [43]
-- **NOTES-2 (MUST): with the caret at the end of a noted phrase in a rich text edited in place, the caret is drawn between the phrase's last letter and the note's icon,** so Backspace is seen to take the letter the caret is next to. [44]
-- **FRAME-1 (MUST): on the page editor's canvas a frame a block draws doesn't take the pointer until its block is selected.** A click, a double click, a right click or a drag that starts over it acts on the block, and the first click selects it. Once the block is selected its frame answers as on the page (hover tooltips, clicks, its own controls) until the selection moves away. For every frame, from one place in the preview. The owner chose this over a frame that never answers: "let's go with interactive once selected and i'll see how that feels"; it is kept easy to switch. [45]
-
-- **BAR-3 (MUST): a table's scrollbar starts below its header row,** and nothing white shows beside the header. For every table the editor draws (the one `DataTable`), in each browser `verify` runs, and with an overlay scrollbar as well as one that takes room. The owner: "maybe the scrollbar should only extend to the bottom of the table tab/header?" [49]
-
-- **TILE-1 (MUST): a gallery tile that has drawn its preview shows it at once when it scrolls back into view.** Today a tile lets its frame go when it leaves the screen and builds it again from nothing on return. Drawn previews are kept while near the screen and for the most recently seen tiles up to a limit the analysis sets from a measurement (the memory held at 12, 24 and 48 kept frames on the real fragments, and the time for a tile to show again, before and after). The first draw may take as long as it does now. The owner: "it makes sense to me that they might take a bit to render for the first time but it's odd that it happens every time the scroll out and then back into view". [50]
-
-- **FILL-2 (MUST): on every form and details page the whole head stays and the fields scroll under it.** The back link, the heading, the status and the actions are one head that does not scroll, on an entry's form, a new entry, an asset's details and About this page, from the same place a list page gets FILL-1. The owner: "the heading \"edit question\" and the back button scroll up and out of view while the buttons/controls stay visible. i think the whole thing should be sticky". When the actions do not fit one row they wrap as BAR-1 has the page editor's do, and the main action is never left alone on a second row. Checked at 1024, 1280 and 1440. [52]
+Moved into `REQUIREMENTS-v10.md` section 3.12 (v10.7) when M63 was built: ASIDE-1, ASIDE-2, NOTES-2, FRAME-1, BAR-3, TILE-1, FILL-2.
 
 ### 8.2 M64: the site against live: charts and what a route draws (LOAD, TOP)
 

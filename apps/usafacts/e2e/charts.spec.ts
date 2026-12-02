@@ -147,36 +147,38 @@ test.describe("CHART-2: with the key, a chart is drawn by Flourish's Live API", 
   });
 });
 
-withFlourish("ASIDE-1: an answer page drawn as an aside asks Flourish for the chart's small form, and a large card doesn't", async ({ page }) => {
-  await page.addInitScript(() => {
-    new MutationObserver(() => {
-      for (const fallback of document.querySelectorAll(".uf-flourish-fallback:not([data-flourish-key])")) fallback.setAttribute("data-flourish-key", "invented-key");
-    }).observe(document, { childList: true, subtree: true });
+test.describe("ASIDE-1: an aside's chart", () => {
+  withFlourish("an answer page drawn as an aside asks Flourish for the chart's small form, and a large card doesn't", async ({ page }) => {
+    await page.addInitScript(() => {
+      new MutationObserver(() => {
+        for (const fallback of document.querySelectorAll(".uf-flourish-fallback:not([data-flourish-key])")) fallback.setAttribute("data-flourish-key", "invented-key");
+      }).observe(document, { childList: true, subtree: true });
+    });
+    const origin = new URL(test.info().project.use.baseURL!).host;
+    await page.route("**/*", async (route: Route) => {
+      const url = new URL(route.request().url());
+      if (url.host === origin) return route.continue();
+      if (url.pathname.endsWith("/metadata")) {
+        const columns = ["Month", "Height"].map((key) => ({ dataset: "data", key, type: "column", optional: true }));
+        return route.fulfill({ contentType: "application/json", body: JSON.stringify({ data_bindings: columns, settings: {}, hide_credit: true }) });
+      }
+      // The template keeps what the API hands it.
+      if (url.pathname.endsWith("/template"))
+        return route.fulfill({ contentType: "text/html", body: '<!doctype html><script>window.handed = []; addEventListener("message", function (e) { window.handed.push(JSON.stringify(e.data)); if (e.ports[0]) e.ports[0].postMessage({}); });</script>' });
+      return route.fulfill({ contentType: "image/png", body: PIXEL });
+    });
+    await page.goto("/answers/harbor-tides/cards");
+    const drawn = page.locator(".uf-flourish[data-state=drawn]");
+    await expect(drawn).toHaveCount(2);
+    const handed = async (card: string) => {
+      const frame = await page.locator(`${card} iframe`).elementHandle();
+      return ((await (await frame!.contentFrame())!.evaluate(() => (window as unknown as { handed: string[] }).handed)) as string[]).join("\n");
+    };
+    const [aside, large] = [await handed(".uf-answer-aside"), await handed(".uf-answer-card")];
+    expect(aside).toContain('"simplified":true');
+    expect(large).toContain('"color_background"');
+    expect(large).not.toContain('"simplified"');
   });
-  const origin = new URL(test.info().project.use.baseURL!).host;
-  await page.route("**/*", async (route: Route) => {
-    const url = new URL(route.request().url());
-    if (url.host === origin) return route.continue();
-    if (url.pathname.endsWith("/metadata")) {
-      const columns = ["Month", "Height"].map((key) => ({ dataset: "data", key, type: "column", optional: true }));
-      return route.fulfill({ contentType: "application/json", body: JSON.stringify({ data_bindings: columns, settings: {}, hide_credit: true }) });
-    }
-    // The template keeps what the API hands it.
-    if (url.pathname.endsWith("/template"))
-      return route.fulfill({ contentType: "text/html", body: '<!doctype html><script>window.handed = []; addEventListener("message", function (e) { window.handed.push(JSON.stringify(e.data)); if (e.ports[0]) e.ports[0].postMessage({}); });</script>' });
-    return route.fulfill({ contentType: "image/png", body: PIXEL });
-  });
-  await page.goto("/answers/harbor-tides/cards");
-  const drawn = page.locator(".uf-flourish[data-state=drawn]");
-  await expect(drawn).toHaveCount(2);
-  const handed = async (card: string) => {
-    const frame = await page.locator(`${card} iframe`).elementHandle();
-    return ((await (await frame!.contentFrame())!.evaluate(() => (window as unknown as { handed: string[] }).handed)) as string[]).join("\n");
-  };
-  const [aside, large] = [await handed(".uf-answer-aside"), await handed(".uf-answer-card")];
-  expect(aside).toContain('"simplified":true');
-  expect(large).toContain('"color_background"');
-  expect(large).not.toContain('"simplified"');
 });
 
 test("COMP-2: a page with no chart loads no script", async ({ page }) => {
