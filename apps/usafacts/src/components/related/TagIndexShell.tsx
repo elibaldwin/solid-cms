@@ -42,9 +42,9 @@ export default function TagIndexShell(props: { fields: Record<string, unknown>; 
   const page = () => list().page ?? 1;
   const more = () => page() < (list().pages ?? 1);
   return (
-    <article class="uf-tag-index">
+    <article class="uf-tag-index" {...part("banner")}>
       <LayoutGrid gridClass="uf-tag-index-grid">
-        <header class="uf-tag-index-header" {...part("banner")}>
+        <header class="uf-tag-index-header">
           <Show when={category()}>
             {(value) => (
               <nav class="uf-trail" aria-label="Breadcrumb">

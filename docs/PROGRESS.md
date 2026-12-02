@@ -252,7 +252,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
-- LOAD-1, LOAD-2, LOAD-3, LOAD-4, LOAD-5, LOAD-6, LOAD-7, TOP-1, TOP-2, TOP-3, TOP-4: M64 (v10.8), the site against live, from issues 47 and 48 and the look at M63's end. Analysis first, then the build, LOAD-6 and LOAD-7 first. The analysis is below; the build is under way.
+- LOAD-1, LOAD-2, LOAD-3, LOAD-4, LOAD-5, LOAD-6, LOAD-7, TOP-1, TOP-2, TOP-3, TOP-4: M64 (v10.8), the site against live, from issues 47 and 48 and the look at M63's end. Built the way the analysis below chose, but for what the build found (under M64's build): LOAD-6 and LOAD-2's fix in 71e8634, LOAD-7 in dd425c0, LOAD-1, LOAD-3, LOAD-4 and LOAD-5 in 1a10fc4, TOP-1 to TOP-4 in 98530d0. ASIDE-1's preview part is closed by LOAD-6: the aside's chart in the preview is the small form. One thing is put to the spec's owner: LOAD-5's "the chart rows do not fall" isn't met beside LOAD-1 as the fidelity tool measures (under M64's build). No migration, no re-import.
 - SAME-1, SAME-2, SAME-3, THUMB-2, THUMB-3, FILL-1, PER-1, PER-2: M63 (v10.6), the third round's first part, from issues 40 to 42. Done, each the way the analysis below chose: SAME-1 to SAME-3 in e8b9b0a, with the preview's two faults SAME-3 found on the real content in 11cc307 and d7cfb72; THUMB-2 in 12047c2; FILL-1 in c2f63a8; PER-1 and PER-2 in 4264111. THUMB-3 is accounted for under M63's build, with no re-import. No migration. The tests, the readings and SAME-3's table are under M63's build, and the defaults under For the owner (M63).
 - ASIDE-1 (issue 43): an answer page drawn as an aside asks Flourish for its chart's small form (`state.simplified: true`). Done in 078daba on the site. The preview part waits on M64: the preview draws no live chart at all (the key stays on the server), so its aside shows the large chart's picture; M64 draws a live chart in the preview as the page does.
 - ASIDE-2 (issue 43): each place live hands a chart to Flourish was gone through; what was brought over and what is listed for the owner is under M63's build.
@@ -262,6 +262,68 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 - TILE-1 (issue 50): the gallery keeps drawn previews near the screen and the most recently seen, up to 24, chosen from a measurement at 12, 24 and 48. Done in 64c91d3; PROTO-3's frame count is 24 now.
 - FILL-2 (issue 52): on every form and details page the back link, heading, status and actions are one head that stays, and the fields scroll under it. Done in 284a153 (its test kept out of other specs' lists in a377722).
 - ASIDE-1, ASIDE-2, NOTES-2, FRAME-1, BAR-3, TILE-1 and FILL-2 were added to M63 by the spec's owner while it was being built, ahead of the spec; their tests carry their ids.
+- **M64's build (2026-12-02):**
+  - *Commits:* 71e8634 (LOAD-6, and LOAD-2's fix: a chart's wait counts from its start), dd425c0 (LOAD-7), 1a10fc4 (LOAD-1, LOAD-3, LOAD-4, LOAD-5), 98530d0 (TOP-1 to TOP-4).
+  - *Tests, by requirement:*
+    - LOAD-1: usafacts charts.spec.ts, CHART-2: until a live chart draws, its box is 1200 px at lg (the content's height), shows the skeleton ("Chart loading") and no image, and the skeleton goes once it draws. article.spec.ts, CHART-9: a Datawrapper chart that hasn't said its height shows the skeleton and no image.
+    - LOAD-2: charts.spec.ts: a chart reached after its wait would have run out (the clock 30 s on, then scrolled to) still draws. It fails without the fix.
+    - LOAD-3: charts.spec.ts: without the key each chart says "This chart couldn't be loaded." once, with no "Try again" (trying again can't help), no picture, its box 1200 px, and its title on the page once; and a chart whose template never answers says so after 16 s, keeps its height, and "Try again" draws it.
+    - LOAD-4: charts.spec.ts: without script, the chart's picture, else its data table, else nothing, and no skeleton or failed line; article.spec.ts: Datawrapper's still in the noscript, and a Flourish chart with no picture shows nothing.
+    - LOAD-5, LOAD-7: the preview draws the same component, without the noscript; charts.spec.ts' LOAD-7 test counts the charts drawn, on a skeleton and failed on the page and in the preview, the same.
+    - LOAD-6: charts.spec.ts: with the key the server hands the preview (an invented key, the stand-in template), the preview's chart is drawn by the Live API; ASIDE-1's aside chart in the preview is asked for in the small form, the large card's not.
+    - TOP-1: interactive.spec.ts, a made-up video page with its banner in its own fields and no banner block: the banner is the page's only `h1`, has its trail and description, is above the blocks, and play swaps in the player (its script ran).
+    - TOP-2: seo.spec.ts: a report takes its own description; a topic listing its category's, else live's words.
+    - TOP-3: lists.spec.ts, SHELL-7: a tag's index loads twenty more with "Load More" and no script. The fidelity parts are the measurement itself.
+    - TOP-4: interactive.spec.ts: in the preview, the banner follows the description typed in the Page tab.
+  - *Found while building:*
+    - Live's report trail is an empty `nav`: live's breadcrumb leaves out the current page, and "Reports" is the current page, so no trail shows. Only its wrapper's base-L margin above the title is left. The analysis was wrong to list the trail as missing; the title now keeps that place (56 px from the panel's top, as live's, where it was 48).
+    - The tag index wasn't ✓, as the analysis said: TOP-3's page found that its rows said "Explainer" where live's give the cadence, it paged where live loads more, and it marked no parts, so only its header and footer were measured. Built as the topic listing draws it. The descriptions live's search service gives explainers are stored nowhere; they're left out, as on the topic listing.
+    - "Keep exploring": 3,209 answers and explainers would get it once fragments are followed (the analysis's 3,514 counted the pages' own blocks).
+    - The banner as an island: the server has to draw the same lazy component the client hydrates (the islands map's), or hydration stops ("not preloaded before hydration").
+    - The impeachment card (LOAD-2's sixth cause) fails because Flourish's `visualisation.js` isn't in the recording. The counter missed the refusal because a card starts as soon as it is mounted, before the counter watched. Not a fault here.
+    - `scripts/measure-copy.ts` (run by playwright.measure.config.ts) drops cms_usafacts_measure, then can't copy cms_usafacts while :4600 is connected to it. It dropped the measure copy at M64's end; it was made again by pg_dump, and AUTHOR-2 was read with a scratch config that skips the copy.
+  - *LOAD-2 and LOAD-7 on the real content,* on the measure copy at 1280, the quick run's pages (119 of 120: the inflation drivers answer page timed out in the counter, before and after). Other hosts were answered from the fidelity tool's recording of this site's requests. A chart in a closed panel isn't started until it is shown (live's way), so these count the charts on screen:
+
+    | Charts on screen | Before (c2b7fc0) | After |
+    | --- | --: | --: |
+    | Site: Flourish Live, drawn | 150 of 159 | 159 of 159 |
+    | Site: Flourish Live in a card, drawn | 52 of 54 | 52 of 54 |
+    | Site: Flourish frames, drawn | 32 of 32 | 32 of 32 |
+    | Site: Datawrapper frames, drawn | 54 (38 of them counted hidden, behind their still, while loading) | 54 of 54 |
+    | Preview: Flourish Live, cards included, drawn | 0 of 233, every box (no key) | 211 of 221 |
+    | Preview: Flourish frames, drawn | 46 of 46 | 46 of 46 |
+    | Preview: Datawrapper frames, drawn | 54 of 66, every box | 54 of 60 |
+
+    The two cards the site doesn't draw asked for a file the recording doesn't hold (`public.flourish.studio`). The preview leaves sixteen undrawn: the same two cards, and fourteen in accordion panels the editor shows open, which the recording, made on the published page, never opened. Those looked at asked for files it doesn't hold (`public.flourish.studio`, `datawrapper.dwcdn.net`); two Datawrapper boxes on the poverty page failed within 4 s with nothing refused, not looked into further.
+    LOAD-7's comparison (SAME-3 with the counts), on the same pages:
+
+    | | Pages |
+    | --- | --: |
+    | Compared | 119 (the population answer for Bedford County timed out loading) |
+    | The same | 83 |
+    | An editor's note drawn in the preview only, on purpose (as at M63) | 19 |
+    | A table's rows past its first ones, drawn in the editor once See all is opened, on purpose | 11 (10 at M63; a live chart's data in words is one more such table now) |
+    | Chart counts differ: charts in accordion panels the editor shows open, which start there and stay on their skeleton on the page | 6 (the do-you-qualify pages and oil prices) |
+    | A live chart's data in words missing from the preview | 0 (2 at M63) |
+
+  - *The quick full run, after (124 pages, the tag listing added):* 98 of 132 rows meet FID-10 at 1280 (99 of 130 before) and 102 at 390 (103). Nine scores fell:
+    - Datawrapper's color, 100 to 85.2 at 1280 and to 91.4 at 390: the tool reads a page at load, before a chart below the fold starts, and the skeleton's grey and 12 px corners (LOAD-1) stand where live's frame is still transparent: live draws no skeleton for Datawrapper.
+    - state:collapsible's presence, 97.3 to 94.7 at 1280 and 96.4 to 92.7 at 390, and its layout by 0.1: on /just-the-facts/do-you-qualify/cash a Datawrapper chart in a panel can't draw in the measurement (its host isn't recorded), and it now keeps its box and says so (LOAD-3) where its still stood before.
+    - state:chart-described's layout at 390, 94.3 to 91.7, and the Chart wrapper's at 390 by 0.1: the gaps below charts that keep the content's height while they load.
+    - shell:banner's layout by 0.3 at 1280 and 0.2 at 390: the report's banner and the tag index are measured now (presence rose, 98.9 to 99.6 and 97.7 to 98.3), and the report's title sits 48 px further in than live's. Not looked into further.
+    - Two rows added: shell:video-banner (100 / 100 / 96.6 / 84 / 100 at 1280) and shell:keep-exploring (0 on presence, not drawn here, on 3,209 pages). Twelve rose (Datawrapper's layout, 68.5 to 72.2; state:chart-described's at 1280 to 100; shell:listing's presence; VideoSeries).
+  - *Readings:* AUTHOR-2 870 ms (867 to 883), M63's after the before.
+  - *Not built, or still open:*
+    - LOAD-5's "the fidelity quick run's chart rows do not fall": Datawrapper's color and the collapsible state fell, both from LOAD-1 and LOAD-3 as the tool reads them. Put to the spec's owner.
+    - Listed for the owner, from TOP-2: "Keep exploring" on 3,209 answers and explainers (live's comes from its related-pages service); the structured data (FAQPage, QAPage, NewsArticle, VideoObject); live's page injection.
+    - A chart in a sideways carousel starts when it is slid into view (/just-the-facts/oil-prices), as the frame waits until it is near the screen, and the carousel clips it until then.
+- **For the owner (M64).** Each is a default that can be undone:
+  - LOAD-1: the skeleton's colors are the nearest tokens to live's (grey 20, with grey 50 passing across); a chart in a card shows the skeleton too, where live's card shows its picture until the chart draws; every kind of chart in a frame gets it, Datawrapper too, where live shows nothing while it loads. In apps/usafacts/src/components/charts/load.css.
+  - LOAD-2: a chart starts when it comes within 600 px of the screen, and its 15 s wait counts from then (`NEAR` and `DRAW_MS` in charts/frame.ts and FlourishLive.tsx).
+  - LOAD-3: "Try again" isn't offered without the key or with no data, where trying again can't help.
+  - TOP-1: the banner is drawn for the video detail page format or any page with a video address, as live's route decides.
+  - TOP-3: the tag index draws a topic listing's rows and "Load More"; the descriptions live's search service gives explainers are left out.
+  - Needs: :4600 restarted (solid, host and usafacts changed). No migration, no re-import.
 - **M64's analysis (2026-12-02), each requirement's cause and the way chosen, before it is built.** Live's behaviour was read from the read-only reference, and no code was taken from it. The counts come from the measure copy at c2b7fc0, at 1280. Other hosts were answered from the fidelity tool's recording of this site's own requests (`.data/fidelity/here-hosts`), so nothing left the machine.
   - **What live does with a chart in a frame** (the reference's `flourish-live`, `datawrapper-embed`, `chart-wrapper` and `page-card`):
     - *While it loads:* a Flourish Live chart shows a pale shimmering block with `role="progressbar"` and the label "Chart loading". The block has the content's `skeletonHeight` as a minimum height, else 400, 400 and 575 px. It has no aspect ratio. Before its script arrives, a flat block of the same heights stands in. When the template has loaded, the block is hidden and the chart's frame takes its own height.

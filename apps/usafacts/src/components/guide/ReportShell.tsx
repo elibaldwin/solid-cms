@@ -1,6 +1,7 @@
 import { editable } from "@cms/solid/edit";
 import { Image } from "@cms/solid/image";
 import { imageOf } from "./anchor";
+import { part } from "../../fidelity";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { GridItem } from "../layout/GridItem";
@@ -16,7 +17,7 @@ export default function ReportShell(props: { fields: Record<string, unknown>; ch
   const phone = () => imageOf(props.fields.mobileImage);
   return (
     <article class="uf-report">
-      <header class="uf-report-banner">
+      <header class="uf-report-banner" {...part("banner")}>
         <Image class={phone() ? "uf-report-image uf-report-image-wide" : "uf-report-image"} asset={image()} alt="" loading="eager" />
         <Image class="uf-report-image uf-report-image-phone" asset={phone()} alt="" loading="eager" />
         <LayoutGrid class="uf-report-grid">
