@@ -62,10 +62,10 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - A list's search box could lose a letter typed while the address caught up (M62, af7cfde).
 - **Not built, or still open:**
   - The three prototypes are for the owner's look: nothing is specified from them yet, and each comes out by the files DECISIONS 0188 lists. A fragment edited inside a page gets neither control, and the gallery has no selection.
-  - AUTHOR-2's 500 ms is not met: the editor is ready on the largest answer page in 580 to 873 ms at the median of five, its single runs falling near 600 or near 880 (below). Noted, not pursued, on the owner's word. Back to a kept editor takes 20 ms (KEEP).
+  - AUTHOR-2's 500 ms is not met: the editor is ready on the largest answer page in 580 to 873 ms at the median of five, its single runs falling near 600 or near 880 (below). Noted, not pursued, on the owner's word; at about 870 ms, "this is OK for now". Back to a kept editor takes 20 ms (KEEP).
   - NOTES-1: a note whose words weren't in the text when editing started shows only once editing ends.
   - PERF-2 (compression, the inlined CSS) is still open from v7.
-  - The five approved refusal sentences that say "in use" wait on the owner's word (M55's first default).
+  - The five approved refusal sentences that say "in use" stay as approved: the owner deferred them to a later round of copy review, once the queued editor changes are done.
 - **The readings, M55's start to M63's end.** The quick run is the fidelity quick full run; AUTHOR-2 is the largest answer page's editor ready time, the median and range of five runs one after another. Where a milestone's before reading is the one before's after, it says so.
 
   | Milestone | Quick run, after | AUTHOR-2 before | AUTHOR-2 after |
@@ -83,7 +83,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
   All at the end, at 1280: 99.9 / 97 / 99.2 / 95.3 / 99.3; at 390: 99.9 / 97.2 / 99.3 / 95, as at M55's start but for presence at 1280 (M62). Lists (TABLE-9, the measure copy): All pages at 200 rows 30 ms in tree order, every sort within it; the picker on the answer pages 8 to 51 ms (CHOOSE-2); the gallery's first screen 1,052 ms, never more frames than tiles on screen (M61). A kept editor (M62): 31.2 MB and 7,649 DOM nodes held, Back to it 20 ms against 482 ms to build it again.
 - **Housekeeping:**
-  - Migrations 0024 to 0027 are applied to cms_usafacts and to cms_usafacts_measure (made again by pg_dump at M62's end). cms_usafacts_m53copy still exists and can be dropped.
+  - Migrations 0024 to 0027 are applied to cms_usafacts and to cms_usafacts_measure (made again by pg_dump at M62's end).
   - Nothing is pushed: main is 128 commits ahead of origin/main, this one included.
   - Every string v10 added or changed is in `docs/STRINGS-v10.md`, by milestone.
 
@@ -146,7 +146,6 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - On top of that it runs the changed workspaces' dependents' unit tests and the browser tests on the dev build. An editor change runs 16 of verify's 17 unit jobs and the reference app's browser tests, in about 100 s.
   - `verify` alone has core's unit tests and PGlite pass when core is untouched, the production builds, the page sweep, and the other apps' browser tests.
 - **Housekeeping:**
-  - The database cms_usafacts_m53copy (M53's migration check) still exists and can be dropped.
   - Migrations 0021 to 0023 are applied to cms_usafacts (and to cms_usafacts_measure).
   - Nothing is pushed: main is 77 commits ahead of origin/main, this one included.
 - **The editor's new copy:** every string v9 added or changed, before and after where one changed, is in `docs/STRINGS-v9.md`.
@@ -253,7 +252,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 ## Open
 
 - ROUTE-1, ROUTE-2, ROUTE-3, ROUTE-4, ROUTE-5, ROUTE-6, LOCK-1, LOCK-2, LOCK-3: M65 (v10.9), pages that are only code and fields set once, from issues 46 and 51. Analysis first, then the build. Not started.
-- LOAD-1, LOAD-2, LOAD-3, LOAD-4, LOAD-5, LOAD-6, LOAD-7, TOP-1, TOP-2, TOP-3, TOP-4: M64 (v10.8), the site against live, from issues 47 and 48 and the look at M63's end. Done, each with its test (under M64's build), the way the analysis below chose but for what the build found: LOAD-6 and LOAD-2's fix in 71e8634, LOAD-7 in dd425c0, LOAD-1, LOAD-3, LOAD-4 and LOAD-5 in 1a10fc4, TOP-1 to TOP-4 in 98530d0, and the batch after the look at M64's end (the video banner's trail, the report's panel) under M64's build. `verify` passed at cb3c6c5 (24 of 24). ASIDE-1's preview part is closed by LOAD-6: the aside's chart in the preview is the small form. LOAD-5's clause that the fidelity quick run's chart rows don't fall is with the owner: Datawrapper's color and the collapsible state fell as the tool reads LOAD-1 and LOAD-3, and the owner chooses between recording them as decisions and Datawrapper without a skeleton; what is built stays, and the tool's scoring is unchanged. No migration, no re-import.
+- LOAD-1, LOAD-2, LOAD-3, LOAD-4, LOAD-5, LOAD-6, LOAD-7, TOP-1, TOP-2, TOP-3, TOP-4: M64 (v10.8), the site against live, from issues 47 and 48 and the look at M63's end. Done, each with its test (under M64's build), the way the analysis below chose but for what the build found: LOAD-6 and LOAD-2's fix in 71e8634, LOAD-7 in dd425c0, LOAD-1, LOAD-3, LOAD-4 and LOAD-5 in 1a10fc4, TOP-1 to TOP-4 in 98530d0, and the batch after the look at M64's end (the video banner's trail, the report's panel) under M64's build. `verify` passed at cb3c6c5 (24 of 24). ASIDE-1's preview part is closed by LOAD-6: the aside's chart in the preview is the small form. LOAD-5's clause that the fidelity quick run's chart rows don't fall is settled by the owner, who kept Datawrapper's skeleton ("keep the datawrapper skeleton for consistency"): both falls are kept in the tool as the owner's decision (e545475), scored and shown adjusted as OWN-4's grey is, and nothing the site does changed. THUMB-3's six articles take their Builder image as their share image on the next re-import (c197cb9), which the spec's owner runs. No migration.
 - SAME-1, SAME-2, SAME-3, THUMB-2, THUMB-3, FILL-1, PER-1, PER-2: M63 (v10.6), the third round's first part, from issues 40 to 42. Done, each the way the analysis below chose: SAME-1 to SAME-3 in e8b9b0a, with the preview's two faults SAME-3 found on the real content in 11cc307 and d7cfb72; THUMB-2 in 12047c2; FILL-1 in c2f63a8; PER-1 and PER-2 in 4264111. THUMB-3 is accounted for under M63's build, with no re-import. No migration. The tests, the readings and SAME-3's table are under M63's build, and the defaults under For the owner (M63).
 - ASIDE-1 (issue 43): an answer page drawn as an aside asks Flourish for its chart's small form (`state.simplified: true`). Done in 078daba on the site. The preview part waits on M64: the preview draws no live chart at all (the key stays on the server), so its aside shows the large chart's picture; M64 draws a live chart in the preview as the page does.
 - ASIDE-2 (issue 43): each place live hands a chart to Flourish was gone through; what was brought over and what is listed for the owner is under M63's build.
@@ -319,8 +318,9 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
     - shell:video-banner's presence stays at 84: live shows the video's length on its still, which it reads from YouTube's player once the player is ready (`getDuration()`), so YouTube is asked before play. Nothing in the export stores a page's video length, and QUIET-1 asks nothing of YouTube before play but the still, so the length isn't drawn on a page-drawn banner. A VideoBanner block with its stored length draws it.
     - The report's title sat 48 px further in than live's: from lg, live's banner reaches its panel past its columns (68 px out less XS on the left, 64 less XXS on the right). The panel does the same now; at 1280 the title is at 271 px and 737 wide, and the panel at 223 and 833 wide, as live's.
     - The two Datawrapper boxes on the poverty page that failed in the preview with nothing refused do the same on the site once its panels are opened: all three of its frames ask for their Datawrapper pages, which the recording doesn't hold, and each fails 15 s after it started. They start 600 px before they reach the screen, so the counter, timing from its own scroll and listing refusals from then, read 4 ms and 3.3 s with nothing refused. Not a preview fault.
+    - LOAD-5's clause, settled by the owner (option a, keep the skeleton): the fidelity tool keeps both falls as the owner's decision (e545475), listed under "Kept by the owner's decision" and shown with the score without them in brackets, as OWN-4's grey. Datawrapper's skeleton: live's transparent ground and square corners against the skeleton's ground and 12 px corners, on Datawrapper only. A chart's held box: this site's chart box that hasn't drawn is collected as held, which a frame never pairs with, and a live frame missing where one is held is kept apart from presence. The quick run after it (124 of 124, 410 s): Datawrapper's color 85.2 (100) at 1280 and 91.4 (100) at 390; state:collapsible's presence 94.7 (98.2) and 92.7 (97.6); state:chart-described's 93.3 (100) at both; Answer Card keeps 2 frames at each width. All is unchanged at both widths. Datawrapper's layout at 1280 fell 72.2 to 68.5, two carousel slides caught at another step (left offsets of a slide's width), by timing.
+    - THUMB-3's six articles: the import reads an article's share image from its SEO metadata, else from its Builder `image` (c197cb9), which the article keeps as its own field too. On the next re-import every article's share image is filled (none had one: 683), and the six cards with no card image show that picture. The head is unchanged, since an article's share image already fell back to its image. The re-import is the spec's owner's, with :4600 stopped.
   - *Not built, or still open:*
-    - LOAD-5's "the fidelity quick run's chart rows do not fall": Datawrapper's color and the collapsible state fell, both from LOAD-1 and LOAD-3 as the tool reads them. With the owner, who chooses between recording them as decisions in the tool and Datawrapper without a skeleton; the scoring is left as it is.
     - Listed for the owner, from TOP-2: "Keep exploring" on 3,209 answers and explainers (live's comes from its related-pages service); the structured data (FAQPage, QAPage, NewsArticle, VideoObject); live's page injection.
     - A chart in a sideways carousel starts when it is slid into view (/just-the-facts/oil-prices), as the frame waits until it is near the screen, and the carousel clips it until then.
 - **For the owner (M64).** Each is a default that can be undone:
@@ -490,7 +490,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
     - Agency and subagency explainers, 58 (37 and 21): Builder holds no card image, banner or share image for them, so there is nothing to bring. Ours stays on the mark.
     - Visa explainers, 56 (52 under "Other Scale", 4 under "No data"): the same.
     - Basic pages, 30: the same.
-    - Articles, 6: each has a Builder `image`, which the import doesn't bring, since `seoFold()` (import.config.ts, line 92) reads only `seoMetadata.image`. Bringing it as the share image would put a picture on these six cards. It needs a re-import, so it is listed for the owner and not done.
+    - Articles, 6: each has a Builder `image`, which the import didn't bring as the share image, since `seoFold()` read only `seoMetadata.image`. The owner asked for it after M64: the import reads it now (c197cb9), and the six cards take it on the next re-import.
     - So 150 stay on the mark; no re-import was run.
   - *ASIDE-2, each place live hands a chart to Flourish,* 15 in all, compared with ours from the reference's behaviour:
     - The transparent background: ours matches.
@@ -522,6 +522,8 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
       | A table's rows past its first ones, drawn in the editor once See all is opened (13a7486, for AUTHOR-2), on purpose | 10 |
       | A live chart's data in words, drawn by the server only where the Flourish key is set (the preview is drawn in the browser, which doesn't have the key) | 2 |
 
+      The owner on the differences that are on purpose (messages for editors, rows past See all, open panels): "these all sound fine to me".
+
       The notes: a Raw HTML block shown as its source (8), "A/B tests are off in this demo" (5), a wrapper's "Its blocks are here to edit" (3), a wrapper whose blocks were for the old design (1), a symbol the import didn't have (1), and an empty category list's "No pages in this category match yet." (1). Every difference is in the text; no page differs in the images loaded or the fallback marks once the faults were fixed. Whitespace between words is left out of the comparison, as the server and the browser lay it out differently.
   - *Not built, or still open:*
     - SAME-3's last kind: a live chart's data table isn't in the preview, as the key is read on the server only. Listed for the owner.
@@ -529,12 +531,12 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
     - AUTHOR-2's 500 ms is still not met.
 - **For the owner (M63).** Each is a default that can be undone:
   - NOTES-2: the icon is drawn with `side: 1`. A click past it, Backspace and the arrow keys leave the caret between the last letter and the icon; with `side: -1` they left it after the icon. Arrowing to the phrase's end draws it before the icon with either. Undone in packages/richtext/src/index.ts.
-  - FRAME-1: a frame on the canvas answers once its own block is selected; a block it is inside being selected isn't enough. The one switch is `FRAMES_ANSWER_WHEN_SELECTED` in packages/solid/src/preview/mountPreview.tsx: false keeps every frame inert on the canvas.
+  - FRAME-1: a frame on the canvas answers once its own block is selected; a block it is inside being selected isn't enough. The one switch is `FRAMES_ANSWER_WHEN_SELECTED` in packages/solid/src/preview/mountPreview.tsx: false keeps every frame inert on the canvas. The owner looked: "it looked pretty good to me!", kept as built.
   - BAR-3: Chrome, Edge and Safari start the scrollbar under the header. Firefox can't, so it gets the grey lane beside the header.
   - TILE-1: 24 kept previews (`KEPT_TILES` in packages/editor/src/content/FragmentGallery.tsx), with the readings above.
   - FILL-2: the head sticks in the page's one scroller, not an inner scroller around the fields (DECISIONS 0191). Actions that don't fit wrap at the head's end, and the main action keeps the ones before it on its row: Schedule…, Review changes and Publish on an entry's form; Delete and Save on an asset's details.
   - PER-1: the grid's sizes are the whole-row counts nearest 25, 50, 100 and 200, the same count offered once.
-  - THUMB-3: the six articles could take Builder's `image` as their share image on a re-import (`seoFold()` in import.config.ts); not done.
+  - THUMB-3: the six articles take Builder's `image` as their share image on the next re-import, on the owner's word (c197cb9).
   - ASIDE-2: a chart drawn by its Flourish id, and the measured pixel size live passes, as listed above.
   - SAME-3: the preview draws a live chart's image and downloads, not its data in words, as the key stays on the server.
   - Needs: :4600 restarted (core, editor, solid, richtext and usafacts changed). No migration, no re-import.
