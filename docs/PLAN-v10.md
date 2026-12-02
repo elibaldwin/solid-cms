@@ -213,3 +213,28 @@ Drafted 2026-12-02 from issues 34 to 39 in `docs/EDITOR-ISSUES.md`, which the ow
 M62 starts with the analysis the owner asks for: for each requirement, the cause and the way chosen, written in PROGRESS before it is built. Where the analysis shows a requirement cannot be met as written, the work on it stops there and it is put to the owner.
 
 Moved into `docs/REQUIREMENTS-v10.md` section 3.11 on 2026-12-02 (v10.5), when M61 was built and the build session stopped.
+
+## 8. Queued while M63 is being built
+
+Drafted 2026-12-02. Kept here, and not yet in `REQUIREMENTS-v10.md`, because the build session is mid-milestone and the requirements check would fail under it. To move into the spec when M63 is built and the session has stopped.
+
+### 8.1 Added to M63 as it runs (sent to the build session with the owner's words)
+
+- **ASIDE-1 (MUST): an answer page drawn as an aside asks Flourish for the chart's small form,** as live does (`state.simplified`), so the picture is the whole small chart and not a corner of the large one. In the editor's preview too. [43]
+- **ASIDE-2 (SHOULD): every place live hands a chart to Flourish is gone through once** for a setting live adds or changes that ours leaves out, and each one found is brought over or listed for the owner. [43]
+- **NOTES-2 (MUST): with the caret at the end of a noted phrase in a rich text edited in place, the caret is drawn between the phrase's last letter and the note's icon,** so Backspace is seen to take the letter the caret is next to. [44]
+- **FRAME-1 (MUST): on the page editor's canvas a frame a block draws doesn't take the pointer until its block is selected.** A click, a double click, a right click or a drag that starts over it acts on the block, and the first click selects it. Once the block is selected its frame answers as on the page (hover tooltips, clicks, its own controls) until the selection moves away. For every frame, from one place in the preview. The owner chose this over a frame that never answers: "let's go with interactive once selected and i'll see how that feels"; it is kept easy to switch. [45]
+
+### 8.2 M64: pages that are only code (ROUTE)
+
+From issue 46. The owner: "they should just be in code and not show up as page types in t editor, since there's nothing for a non-engineer user to edit", and, of the two ways put to them, "yeah let's do B". Analysis first, written in PROGRESS before the build: what assumes a page is an entry today, and the answer chosen for each. A requirement that cannot be met as written is put to the owner.
+
+- **ROUTE-1 (MUST): a site can declare a page in code.** An address or address pattern, the queries it reads (with the address's parameters, as a page type's queries read them), its title and SEO values, and the component that draws it. It has no entry and no page type. It is drawn inside the site's layout regions like any page, cached like any page, and drawn again when what its queries read changes.
+- **ROUTE-2 (MUST): everything that assumes a page is an entry has an answer, written down.** At least: which wins when a code page's address and an entry's address meet, and where that is refused (when the site starts, and when a person saves a page or a redirect onto a code page's address, with a message that says why); the sitemap; a redirect whose target or source is a code page; a link field's "a page on this site"; the "not found" page; the draft link and View draft, which a code page doesn't have.
+- **ROUTE-3 (MUST): in usafacts the search page and the topic listings are code pages.** The two page types (`search-page`, `category-index-page`), their ten entries and the `site-pages` script's part in them are gone. A topic listing exists for each category with an address without anything being made per category. Their titles and SEO values are as they were. They draw as before: the fidelity quick run's rows for `/search` and the listings do not fall, and its sample names them without a type.
+- **ROUTE-4 (MUST): a code page is nowhere in the editor.** Not in the navigation, All pages or its type filter, "New page", a picker, the command palette or a list's counts. The regions around it are still edited from Layout. Tag index pages stay a page type: they are a Builder model with content.
+- **ROUTE-5 (MUST): the reference app has a code page,** so the feature is tested in `verify` and shown in the gallery's notes, not only used by one site.
+- **ROUTE-6 (MUST): taking the two types out loses nothing and leaves nothing.** Nothing refers to their ten entries today (checked 2026-12-02). Their rows and tables go by the same path a removed type's do; a re-import of cms_usafacts, if that is the path, is run by the spec's owner as before.
+
+To settle in the analysis, with the default: a link field offers code pages by their declared label (default: yes, as "a page on this site" would otherwise lose `/search`); whether the page editor's preview of another page can lead to a code page (default: links to it work as any link does in the preview).
+

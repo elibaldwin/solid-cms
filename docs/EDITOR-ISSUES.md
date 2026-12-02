@@ -526,5 +526,4 @@ Two ways to do what the owner asks:
 - **a. Keep them as entries, and keep the two types out of the editor.** A page type can be marked as the site's own: no entry in the navigation, not in All pages, its filter or "New page", not offered in a picker. Small. The ten entries stay in the database and the script still makes them.
 - **b. Pages that are only code.** The site declares an address, its queries and the component that draws it, with no entry and no page type; the two types and the script go. This is what the owner's words describe, and what a developer on a code-first CMS would expect to have. Larger: the address lookup, the cache's dependencies, the sitemap and a link field's "a page on this site" all assume an entry today, and each needs an answer.
 
-Not decided.
-
+Decided by the owner (2026-12-02): "yeah let's do B". Pages that are only code, as their own milestone after M63, analysis first. Drafted in `docs/PLAN-v10.md` section 8 as ROUTE-1 to ROUTE-6 (M64), to move into the spec when M63 is verified.
