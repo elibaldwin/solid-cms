@@ -4,7 +4,7 @@ import { nearestColorToken } from "@cms/core/color";
 import { Editor, Extension, Mark, Node, type Extensions } from "@tiptap/core";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import type { Node as DocNode } from "@tiptap/pm/model";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import StarterKit from "@tiptap/starter-kit";
 import { cleanPastedHtml } from "./paste";
@@ -37,7 +37,12 @@ export function placeNotes(doc: DocNode, notes: readonly RichNote[]): Decoration
     });
     if (!found) continue;
     taken.push(found);
-    decorations.push(Decoration.inline(found[0], found[1], { class: "cms-annotation-text" }), Decoration.widget(found[1], note.mark, { side: 1, ignoreSelection: true, key: `note-${index}` }));
+    const mark = () => {
+      const node = note.mark();
+      if (node.nodeType === 1) (node as Element).setAttribute("data-cms-note-mark", "");
+      return node;
+    };
+    decorations.push(Decoration.inline(found[0], found[1], { class: "cms-annotation-text" }), Decoration.widget(found[1], mark, { side: 1, ignoreSelection: true, key: `note-${index}` }));
   }
   return DecorationSet.create(doc, decorations);
 }
@@ -54,7 +59,37 @@ const notesExtension = (notes: readonly RichNote[]) =>
             init: (_config, state) => placeNotes(state.doc, notes),
             apply: (transaction, placed, _before, state) => (transaction.docChanged ? placeNotes(state.doc, notes) : placed),
           },
-          props: { decorations: (state) => key.getState(state) },
+          props: {
+            decorations: (state) => key.getState(state),
+            // ArrowLeft onto a phrase's end is placed here, so the caret is drawn before the mark at once (NOTES-2).
+            handleKeyDown(view, event) {
+              if (event.key !== "ArrowLeft" || event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return false;
+              const { selection } = view.state;
+              const at = selection.from - 1;
+              if (!selection.empty || at < selection.$from.start()) return false;
+              if (!key.getState(view.state)?.find(at, at, (spec) => String(spec.key).startsWith("note-")).length) return false;
+              view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, at)).scrollIntoView());
+              return true;
+            },
+          },
+          // The caret at a phrase's end is drawn before its mark however it got there (NOTES-2). The browser leaves it
+          // after the mark when it arrives from the right; a move that keeps its place (across the mark) is left alone.
+          view: () => ({
+            update(view, previous) {
+              const { selection } = view.state;
+              if (!selection.empty || previous.selection.eq(selection) || !view.hasFocus()) return;
+              const at = selection.from;
+              const document = view.dom.ownerDocument;
+              const caret = document.getSelection();
+              if (!caret?.rangeCount) return;
+              for (const mark of view.dom.querySelectorAll("[data-cms-note-mark]")) {
+                if (view.posAtDOM(mark, 0) !== at) continue;
+                const before = document.createRange();
+                before.setStartBefore(mark);
+                if (caret.getRangeAt(0).compareBoundaryPoints(before.START_TO_START, before) > 0) caret.collapse(mark.parentNode!, [...mark.parentNode!.childNodes].indexOf(mark));
+              }
+            },
+          }),
         }),
       ];
     },

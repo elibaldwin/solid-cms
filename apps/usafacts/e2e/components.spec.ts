@@ -95,7 +95,7 @@ test.describe("in the editor", () => {
     await expect(most.getByRole("row", { name: /Shell Isle/ })).toBeVisible();
   });
 
-  test("NOTES-2: with the caret at the end of a noted phrase, it is drawn between the last letter and the note's icon", async ({ page }, testInfo) => {
+  test("NOTES-2: with the caret at the end of a noted phrase, it is drawn between the last letter and the note's icon, from either side", async ({ page }, testInfo) => {
     execFileSync("bun", ["e2e/components-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
     const frame = await openEditor(page, `c${"7".padStart(31, "0")}`, { fresh: true });
     await frame.getByText("The fish rest on the").click();
@@ -113,6 +113,16 @@ test.describe("in the editor", () => {
     await page.mouse.click(icon.x + icon.width + 1, icon.y + icon.height / 2);
     await expect.poll(caret).toBe(0);
     await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(caret).toBe(0);
+    // Arriving from the right: past the icon and the space after it, and back. Read at once, as a person sees it.
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(caret).toBeGreaterThan(0);
+    await page.keyboard.press("ArrowLeft");
+    expect(await caret()).toBe(0);
+    // And on from there, in both directions.
+    await page.keyboard.press("ArrowLeft");
+    await expect.poll(caret).toBeGreaterThan(0);
     await page.keyboard.press("ArrowRight");
     await expect.poll(caret).toBe(0);
     await page.keyboard.type("s");
