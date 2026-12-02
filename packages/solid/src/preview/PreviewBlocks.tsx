@@ -53,6 +53,10 @@ function contextsOf(owner: Owner) {
   return contextsField ? { fields: owner as unknown as Fields, key: contextsField } : undefined;
 }
 
+const UNLISTED: BlockRegistry = { set() {}, delete() {}, setGroup() {}, nodesOf: () => [], blockAt: () => undefined, rectOf: () => undefined };
+/** What a second drawing of a block's slot is drawn with: it is the page's copy, not the block, so it isn't listed. */
+const copyOf = (context: PreviewContext): PreviewContext => Object.create(context, { registry: { value: UNLISTED } }) as PreviewContext;
+
 /** Gives an owner the contexts another sees. */
 function takeContexts(to: Owner, from: Owner | null) {
   const target = contextsOf(to);
@@ -215,6 +219,9 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
 
   // Each prop is a getter over the store, so an edit reaches only the DOM that reads that prop.
   const blockProps: Record<string, unknown> = {};
+  const releases: (() => void)[] = [];
+  const blockOwner = getOwner();
+  onCleanup(() => releases.forEach((release) => release()));
   for (const [name, field] of Object.entries(def.props)) {
     // Inside a fragment instance, a parameter the instance sets stands in for the fragment's own value.
     const given = () => context.override?.(block, name);
@@ -241,27 +248,41 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
     } else Object.defineProperty(blockProps, name, { get: stored, enumerable: true });
   }
   for (const name of Object.keys(def.slots)) {
-    // A slot's blocks are made where the component first reads them, under an owner that lives as long as the block: they
-    // see the contexts the component gives them (a chart wrapper's, for its chart), as on the page (SAME-3).
-    let release = () => {};
-    const holder = createRoot((dispose) => {
-      release = dispose;
-      return getOwner()!;
-    });
-    onCleanup(() => release());
-    let content: (() => JSX.Element[]) | undefined;
+    // A slot's blocks are made where the component reads them, under an owner that lives as long as the block: they see
+    // the contexts the component gives them (a chart wrapper's, for its chart), as on the page (SAME-3), and keep their
+    // nodes as the place reads them again. A component that draws a slot in two places (a chart and its description)
+    // gets a copy in the second, as on the page. The first drawing is the block's, and a place that is drawn again
+    // (its reader cleaned up and read anew) takes a drawing back before a copy is made.
+    type Drawing = { content: () => JSX.Element[]; reader?: Owner };
+    const drawings: Drawing[] = [];
+    const draw = (from: Owner | null, inner: PreviewContext) => {
+      const holder = runWithOwner(blockOwner, () =>
+        createRoot((dispose) => {
+          releases.push(dispose);
+          return getOwner()!;
+        }),
+      );
+      takeContexts(holder, from);
+      const content = runWithOwner(holder, () =>
+        mapArray(
+          () => block.slots?.[name] ?? [],
+          (child) => previewBlock(child, inner),
+        ),
+      );
+      const drawing: Drawing = { content };
+      drawings.push(drawing);
+      return drawing;
+    };
     Object.defineProperty(blockProps, name, {
       get: () => {
-        if (!content) {
-          takeContexts(holder, getOwner());
-          content = runWithOwner(holder, () =>
-            mapArray(
-              () => block.slots?.[name] ?? [],
-              (child) => previewBlock(child, context),
-            ),
-          );
-        }
-        return content();
+        const reader = getOwner() ?? undefined;
+        const drawing =
+          drawings.find((each) => each.reader === reader) ??
+          drawings.find((each) => !each.reader) ??
+          draw(reader ?? null, drawings.length === 0 ? context : copyOf(context));
+        drawing.reader = reader;
+        if (reader) onCleanup(() => drawing.reader === reader && (drawing.reader = undefined));
+        return drawing.content();
       },
       enumerable: true,
     });

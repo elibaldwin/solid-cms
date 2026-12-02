@@ -1,7 +1,7 @@
 import { applyOp, createBlock, defineConfig, f, fragmentType, type, type Block, type EditableDoc, type ResolvedRefs } from "@cms/core";
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
-import { For, createContext, createStore, flush, useContext } from "solid-js";
+import { For, Show, createContext, createStore, flush, useContext } from "solid-js";
 import { expect, test } from "vitest";
 import { component } from "../component";
 import { PreviewBlocks, type PreviewFragment } from "./PreviewBlocks";
@@ -246,9 +246,18 @@ const Toned = (props: { children: JSX.Element }) => (
   </aside>
 );
 const ToneReader = (props: { label: string }) => <b>{`${props.label}:${useContext(Tone)}`}</b>;
+const Twice = (props: { children: JSX.Element }) => (
+  <>
+    <main>{props.children}</main>
+    <dialog>{props.children}</dialog>
+  </>
+);
+const Shown = (props: { shown?: boolean; children: JSX.Element }) => <Show when={props.shown}>{<div>{props.children}</div>}</Show>;
 const toned = defineConfig({
   types: [],
   components: [
+    component(Twice, { name: "Twice", mode: "static", props: {}, slots: { children: {} } }),
+    component(Shown, { name: "Shown", mode: "static", props: { shown: f.boolean() }, slots: { children: {} } }),
     component(Toned, { name: "Toned", mode: "static", props: {}, slots: { children: {} } }),
     component(ToneReader, { name: "ToneReader", mode: "static", props: { label: f.text({ required: true }) } }),
   ],
@@ -272,5 +281,40 @@ test("SAME-3: a slot's blocks see the contexts the component around them gives, 
   flush();
   expect([...root.querySelectorAll("aside b")].map((node) => node.textContent)).toEqual(["one:loud", "two:loud"]);
   expect(root.querySelector("aside b")).toBe(first);
+  dispose();
+});
+
+test("SAME-3: a slot drawn in two places is drawn in both, as on the page, and the first is the block's", () => {
+  const root = document.createElement("div");
+  const registry = createBlockRegistry();
+  const [doc, setDoc] = createStore<EditableDoc>({
+    fields: {},
+    blocks: [
+      { id: "t", type: "Toned", props: {}, slots: { children: [{ id: "w", type: "Twice", props: {}, slots: { children: [{ id: "r", type: "ToneReader", props: { label: "chart" } }] } }] } },
+      { id: "s", type: "Shown", props: { shown: true }, slots: { children: [{ id: "q", type: "ToneReader", props: { label: "kept" } }] } },
+    ],
+  });
+  const dispose = render(() => <PreviewBlocks config={toned} blocks={doc.blocks} resolved={{}} registry={registry} />, root);
+  flush();
+  expect(root.querySelector("main")?.textContent).toBe("chart:loud");
+  expect(root.querySelector("dialog")?.textContent).toBe("chart:loud");
+  expect(registry.nodesOf("r")).toEqual([root.querySelector("main b")]);
+  const edit = (op: Parameters<typeof applyOp>[1]) => {
+    setDoc((draft) => {
+      applyOp(draft, op);
+    });
+    flush();
+  };
+  edit({ type: "setProp", block: "r", path: ["label"], value: "bars" });
+  expect([...root.querySelectorAll("main b, dialog b")].map((node) => node.textContent)).toEqual(["bars:loud", "bars:loud"]);
+  expect(registry.nodesOf("r")).toEqual([root.querySelector("main b")]);
+
+  // A place taken away and drawn again gets the block's nodes back.
+  const kept = root.querySelector(":scope > div b");
+  edit({ type: "setProp", block: "s", path: ["shown"], value: false });
+  expect(root.querySelector(":scope > div b")).toBeNull();
+  edit({ type: "setProp", block: "s", path: ["shown"], value: true });
+  expect(root.querySelector(":scope > div b")).toBe(kept);
+  expect(registry.nodesOf("q")).toEqual([kept]);
   dispose();
 });
