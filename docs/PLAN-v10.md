@@ -229,3 +229,11 @@ Moved into `REQUIREMENTS-v10.md` section 3.13 (v10.8) when M63 closed: LOAD-1 to
 ### 8.3 M65: pages that are only code (ROUTE), and fields set once (LOCK)
 
 Moved into `REQUIREMENTS-v10.md` section 3.14 (v10.9) when M64 passed `verify`: ROUTE-1 to ROUTE-6, LOCK-1 to LOCK-3.
+
+### 8.4 After M65: the owner's answers of 2026-12-02, and what waits
+
+- **A copy review round, later.** On the five approved refusal sentences that still say "in use": "let's defer this for now. I might like to do another round of copy review once all of the currently queued editor changes are wrapped up." Nothing is reworded until then; the round is offered when M65 closes, on a tap-to-approve page as before.
+- **Accepted as built:** the preview's differences from the page that are on purpose (messages for editors, a table's rows past "See all", accordion panels open): "these all sound fine to me"; AUTHOR-2 at about 870 ms: "this is OK for now"; the gallery pager's "Per page"; M64's defaults ("all sounds reasonable! i might have more thoughts later"); Datawrapper's skeleton.
+- **With the owner, no date:** the M61 fragment prototypes ("I'll take a look at this later"); which of TOP-2's three larger gaps to build ("Keep exploring" on answers and explainers, structured data, page injection).
+- **Housekeeping:** `cms_usafacts_m53copy` was dropped (2026-12-02). Pushes are the owner's: "i'll handle all pushes myself".
+

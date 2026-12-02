@@ -481,6 +481,8 @@ Issues 40 to 42 are v10's M63 (`docs/REQUIREMENTS-v10.md` section 3.12, v10.6): 
 
 Seen again by the owner (2026-12-02, after the fix was committed): "maybe this is already going to be covered with current work but here's another example of cards failing to load thumbnails when in the editor", on the California page's Education FAQ cards (`/ca`). It is 42a, not a new cause. The server on `:4600` had been running since before the fix (`e8b9b0a`) and a change in `packages/core` doesn't reach a running dev server. Measured in the editor's preview: 12 of 12 marks before a restart, 12 of 12 pictures after it; the amendments tag index, 20 marks before and 20 pictures after. The page on its own drew 12 of 12 both times.
 
+The owner (2026-12-02), on the six articles whose Builder `image` the import doesn't bring: "go ahead and re-import. in general i'm totally fine with you re-importing without confirming with me, unless it would cause some really dramatic change". The importer's change is with the build session; the re-import follows it.
+
 ## 43. An article's answer card in the side rail shows a cut-off chart
 
 Where: an article with an answer page as an aside (`aside.uf-callout-aside.uf-answer-aside`, here the one that links to `/answers/what-is-the-value-of-us-trade/country/united-states`). The small picture above the title shows the top-left corner of a chart: "Imports (2025)" and the start of a second label, cut off, with empty space over it. Screenshot: `43-callout-aside-answer-card.png`.
@@ -512,6 +514,8 @@ Decided by the owner (2026-12-02), after asking whether the simpler way would al
 > let's go with interactive once selected and i'll see how that feels
 
 So a frame on the canvas doesn't take the pointer until its block is selected; a click on it selects the block. Once selected, the frame answers as on the page (hover, click, its own controls). The cost the owner was told: while it is selected, a right click or a drag that starts inside the frame goes to the frame, so those act on the block only from its outline, its label or its toolbar.
+
+The owner (2026-12-02), after trying it: "i tried this out a bit earlier and it looked pretty good to me!" FRAME-1 stays as built.
 
 ## 46. The search page and the topic listings shouldn't be page types in the editor
 
