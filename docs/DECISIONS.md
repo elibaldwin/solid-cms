@@ -195,6 +195,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0187 — The breakpoint edited is chosen, all of a block's styles as CSS, parameters in the Fragment tab, and one preview frame](#0187--the-breakpoint-edited-is-chosen-all-of-a-blocks-styles-as-css-parameters-in-the-fragment-tab-and-one-preview-frame) | active. 2026-12-02. Supersedes 0044 |
 | [0188 — Fragment prototypes: a parent's width in the preview, scenes as config data, a gallery of live tiles](#0188--fragment-prototypes-a-parents-width-in-the-preview-scenes-as-config-data-a-gallery-of-live-tiles) | active. 2026-12-02. Prototypes for the owner's look (PROTO-1 to PROTO-3); nothing is specified from them until the owner has seen them |
 | [0189 — A page's editor is kept out of sight while the person looks elsewhere, and checked when it comes back](#0189--a-pages-editor-is-kept-out-of-sight-while-the-person-looks-elsewhere-and-checked-when-it-comes-back) | active. 2026-12-02. KEEP-1 to KEEP-3 (v10's M62) |
+| [0190 — The preview draws a slot where the component reads it, once per place](#0190--the-preview-draws-a-slot-where-the-component-reads-it-once-per-place) | active. 2026-12-02. SAME-3 (v10's M63) |
+| [0191 — A form's head sticks in the page's scroller](#0191--a-forms-head-sticks-in-the-pages-scroller) | active. 2026-12-02. FILL-2 (v10's M63) |
 
 <!-- /index -->
 
@@ -2567,3 +2569,22 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - One editor is kept: opening another replaces it. `editor.keepEditorMinutes` (30 unless set) away lets it go; signing out reloads the document.
 - **Alternatives:** keeping every screen (lists hold little and are quick to draw, and many hidden previews would hold many frames); caching the loaded page and building the editor again from it (the build itself, not the request, is most of the time); a hidden editor that keeps its guard (Back from a list would ask the editor's guard).
 - **Consequences:** a kept editor holds about 31 MB of heap and 7,600 DOM nodes on the largest answer page; Back to it takes 20 ms against 482 to build it. Global selectors in tests see the kept editor's DOM after the screen in front. A change made elsewhere while the editor is in front is still found on save, as before.
+
+## 0190 — The preview draws a slot where the component reads it, once per place
+
+**Status:** active. 2026-12-02. SAME-3 (v10's M63).
+
+- **Context:** SAME-3 compared the preview with the page on 120 real pages. A slot's blocks were made with the block, before its component ran, so a context the component gives its children (a chart wrapper's title, image and data, for the chart inside) never reached them: the chart drew "This chart isn't available here." in the preview. And a component that draws its children twice (the chart wrapper, in its card and in "This chart described") got the same nodes for both places, so the chart moved into the closed description and the card was empty.
+- **Decision:**
+  - A slot's blocks are drawn under an owner that lives as long as the block, and that owner takes the contexts of the place the component first reads the slot. Solid 2.0 keeps an owner's contexts in one object whose name differs between its dev and production builds, so the name is found once, by reading a context from a stand-in owner (a Proxy) and noting where it looked.
+  - Each place that reads the slot has its own drawing. The first is the block's, in the registry; a later one is a copy kept out of it, as the page's second copy is. A place is freed when its reader is cleaned up and taken back when it reads again, so a place drawn anew (a `Show` turned off and on) gets the block's nodes back, and nothing is drawn again as blocks are added.
+- **Alternatives:** making the slot's blocks inside the reader (they were thrown away whenever the reader ran again, and roots made there stopped updating); copying contexts by Solid's dev field name (the production build names it otherwise); a fresh drawing for every read (an edit would draw every block in the slot again).
+- **Consequences:** 89 of the 120 pages draw the same in the preview as on the page, against 49 before. The bridge depends on Solid reading contexts from one field on the owner; if a release changes that, the probe finds nothing and the preview goes back to the old drawing, which the unit test catches.
+
+## 0191 — A form's head sticks in the page's scroller
+
+**Status:** active. 2026-12-02. FILL-2 (v10's M63).
+
+- **Context:** on an entry's form the actions stayed while the back link and heading scrolled away (issue 52).
+- **Decision:** the back link, heading, status and actions are one `PageHead`, `position: sticky` at the top of `main`, which stays the page's one scroller; `main` keeps the head's height as its scroll padding, so a field reached by Tab or a link is not hidden under it. The actions wrap among themselves, and the main action keeps the one or two before it on its row.
+- **Alternatives:** an inner scroller around the fields, as a list's rows (FILL-1). It would stop the wheel over the page's margins and put a second scrollbar inside the window.

@@ -66,7 +66,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - NOTES-1: a note whose words weren't in the text when editing started shows only once editing ends.
   - PERF-2 (compression, the inlined CSS) is still open from v7.
   - The five approved refusal sentences that say "in use" wait on the owner's word (M55's first default).
-- **The readings, M55's start to M62's end.** The quick run is the fidelity quick full run; AUTHOR-2 is the largest answer page's editor ready time, the median and range of five runs one after another. Where a milestone's before reading is the one before's after, it says so.
+- **The readings, M55's start to M63's end.** The quick run is the fidelity quick full run; AUTHOR-2 is the largest answer page's editor ready time, the median and range of five runs one after another. Where a milestone's before reading is the one before's after, it says so.
 
   | Milestone | Quick run, after | AUTHOR-2 before | AUTHOR-2 after |
   | --- | --- | --- | --- |
@@ -77,6 +77,8 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   | M59 | All unchanged | M58's after | 580 ms (566–874) |
   | M60 | All unchanged | M59's after | 692 (590–890), then 687 (597–877), then 873 (579–885) |
   | M61 | All unchanged | M60's after | 608 ms (562–891) |
+  | M62 | All unchanged; four rows moved, two by THUMB-1 | M61's after | 617 ms (553–877) |
+  | M63 | All unchanged; one row rose, by THUMB-2 | M62's after | 868 ms (643–1,047) |
   | M62 | All's presence 95.2 to 95.3 at 1280; RelatedPages and shell:related to 100 on presence, by THUMB-1 | M61's after | 617 ms (553–877) |
 
   All at the end, at 1280: 99.9 / 97 / 99.2 / 95.3 / 99.3; at 390: 99.9 / 97.2 / 99.3 / 95, as at M55's start but for presence at 1280 (M62). Lists (TABLE-9, the measure copy): All pages at 200 rows 30 ms in tree order, every sort within it; the picker on the answer pages 8 to 51 ms (CHOOSE-2); the gallery's first screen 1,052 ms, never more frames than tiles on screen (M61). A kept editor (M62): 31.2 MB and 7,649 DOM nodes held, Back to it 20 ms against 482 ms to build it again.
@@ -250,8 +252,15 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
-- SAME-1, SAME-2, SAME-3, THUMB-2, THUMB-3, FILL-1, PER-1, PER-2: M63 (v10.6), the third round's first part, from issues 40 to 42. Analysis first, then the build, SAME first. Analysed below; being built.
-- ASIDE-1, ASIDE-2 (issue 43), NOTES-2 (issue 44) and FRAME-1 (issue 45): added to M63 by the spec's owner while it was being built, ahead of the spec. Analysed below; being built.
+- SAME-1, SAME-2, SAME-3, THUMB-2, THUMB-3, FILL-1, PER-1, PER-2: M63 (v10.6), the third round's first part, from issues 40 to 42. Done, each the way the analysis below chose: SAME-1 to SAME-3 in e8b9b0a, with the preview's two faults SAME-3 found on the real content in 11cc307 and d7cfb72; THUMB-2 in 12047c2; FILL-1 in c2f63a8; PER-1 and PER-2 in 4264111. THUMB-3 is accounted for under M63's build, with no re-import. No migration. The tests, the readings and SAME-3's table are under M63's build, and the defaults under For the owner (M63).
+- ASIDE-1 (issue 43): an answer page drawn as an aside asks Flourish for its chart's small form (`state.simplified: true`), in the preview too. Done in 078daba.
+- ASIDE-2 (issue 43): each place live hands a chart to Flourish was gone through; what was brought over and what is listed for the owner is under M63's build.
+- NOTES-2 (issue 44): with the caret at the end of a noted phrase, it is drawn between the last letter and the note's icon. Done in 40e776e; the side chosen is under For the owner (M63).
+- FRAME-1 (issue 45, revised by the owner: "let's go with interactive once selected and i'll see how that feels"): on the canvas a frame takes no pointer until its own block is selected; then it answers as on the page, and the editor's keys come back when the pointer leaves it. Done in 060acd9; the one switch is under For the owner (M63).
+- BAR-3 (issue 49): a table's scrollbar starts below its header. Done in c2f63a8, with FILL-1; the browsers that get the grey lane instead are under For the owner (M63).
+- TILE-1 (issue 50): the gallery keeps drawn previews near the screen and the most recently seen, up to 24, chosen from a measurement at 12, 24 and 48. Done in 64c91d3; PROTO-3's frame count is 24 now.
+- FILL-2 (issue 52): on every form and details page the back link, heading, status and actions are one head that stays, and the fields scroll under it. Done in 284a153 (its test kept out of other specs' lists in a377722).
+- ASIDE-1, ASIDE-2, NOTES-2, FRAME-1, BAR-3, TILE-1 and FILL-2 were added to M63 by the spec's owner while it was being built, ahead of the spec; their tests carry their ids.
 - **M63's analysis (2026-12-02), each requirement's cause and the way chosen, before it is built:**
   - **SAME-1 (issue 42a).**
     - *Cause, confirmed in the code:* a projected field that holds references (rich text, a link, a list of links, an image, which is an object with an asset in it, and any list or object holding a reference) comes from the database as `{ $rich, type, field, refs }` (`richColumn` in `fetch/plan.ts`). The published reading (`fetchPage`) puts the query rows in place (`applyQueryRows`) and then opens every wrapper in the page's data, its standalone fragments and its own queries (`unwrapRich`). The editor's reading (`resolveContent`) opens the wrappers of the grouped references first and then adds the query rows as they came (`resolved["blocks/<block>/<prop>"] = [toQueryResult(row)]`), so they stay wrapped. The block queries, the page type's own queries (`blocks/$page/<name>`), and the queries of blocks inside fragments and regions all come through that one loop (the planner gives a block inside a fragment the id it has in the expanded tree, and a region is an instance among the blocks), so all four are wrong in the preview, and one change fixes all four. A region with an unpublished draft is read by a second `resolveContent` of the fragment, which the same change covers. A plain reference (`f.asset`, `f.ref`) is projected in place and was never wrapped, which is why some cards looked right.
@@ -288,6 +297,77 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - **FRAME-1 (issue 45, added to M63 by the spec's owner).**
     - *Cause:* the preview listens for the pointer on its own document (`pointerdown`, `pointerup`, `click`, `contextmenu` in `mountPreview.tsx`). An event inside another site's frame stays in that frame's document, so it never reaches the preview.
     - *Way:* one rule in the stylesheet the preview puts in the page: on the canvas, no frame takes the pointer (`iframe, embed, object { pointer-events: none }`). A press over a frame then lands on the block that draws it, as it would anywhere else on the block, for every frame and for components added later. The frame loads and draws as on the page. Only the pointer is kept from it, so a chart's own tooltips answer in View draft and on the page. That is the spec owner's default, listed under For the owner (M63).
+    - *Revised by the owner, then built:* frames take no pointer until their block is selected, then answer as on the page. "Selected" is the block itself, not one it is inside: a Section holding an Embed keeps the Embed's frame inert until the Embed is selected. The frames of the selected block get `pointer-events: auto` set on them (and on frames it draws later, by a MutationObserver), and lose it when the selection moves. A frame keeps the keyboard focus once clicked, so the preview takes it back (blurs the frame) when the pointer moves over the canvas outside it, and Escape and the editor's shortcuts answer again.
+- **M63's build (2026-12-02):**
+  - *Commits:* e8b9b0a (SAME-1 to SAME-3, with a fix to KEEP-3), 12047c2 (THUMB-2), c2f63a8 (FILL-1, BAR-3), 4264111 (PER-1, PER-2), 078daba (ASIDE-1), 40e776e (NOTES-2), 284a153 (FILL-2), 060acd9 (FRAME-1), 64c91d3 (TILE-1), 11cc307 and d7cfb72 (the two faults SAME-3 found in the preview), a377722 (FILL-2's test kept out of other specs' lists).
+  - *Tests, by requirement:*
+    - SAME-1, SAME-2: core's fetch/same-reading.test.ts, against Postgres: a page type with a page query, a block with a query and a fragment holding one, over a type with an image, an image in an object, a link, a list of links, rich text with a link and an image, and a reference; both readings compared value for value, the four differences on purpose named in the file.
+    - SAME-3: reference same.spec.ts (every seeded page, and a query's rich text reaching the preview opened, through LatestPosts' excerpts); solid's PreviewBlocks.test.tsx (a slot's blocks see the context the component around them gives, keeping their nodes as blocks are added; a slot drawn in two places is drawn in both, the first the block's, and a place drawn again gets the block's nodes back). Each fails without its change.
+    - THUMB-2: usafacts' scripts/thumb.test.ts walks every query in the config: one that reads a card image reads the share image and the banner too.
+    - FILL-1: reference list-fill.spec.ts: Pages, an entry list, Fragments as a table and a gallery, Assets as a grid and a list, at 1024, 1280 and 1440, with more rows than fit; `main` doesn't scroll, the heading, tools and pager stay in view, the rows scroll.
+    - BAR-3: list-fill.spec.ts, on the Pages list, in a browser that draws its scrollbars, once with a scrollbar that takes room and once with an overlay one: the table has a lane, and beside the header row it is the header's color, pixel for pixel.
+    - TILE-1: list-fill.spec.ts, 30 of the test's fragments: at most 24 previews at any time and 24 at the end; the first tile lets go; a screen back, every tile there is drawn with no loadPage request. It replaces PROTO-3's "loads only while in view" test; it fails without the change (4 frames against 24).
+    - PER-1, PER-2: reference asset-sizes.spec.ts; tables.spec.ts' TABLE-8 chooses from "Per page".
+    - ASIDE-1: usafacts charts.spec.ts, with a stand-in template that records what it is sent: the aside's chart is asked for with `"simplified":true`, the large card's without. It fails without the flag.
+    - NOTES-2: usafacts components.spec.ts, on a page of the fixture with a note on "reef shelf": after a click past the icon, after ArrowLeft and ArrowRight, and after typing a letter and Backspace, the caret's x is the icon's left edge. With `side: -1` it fails (620 px off).
+    - FRAME-1: reference frames.spec.ts, the test's own landing page with an Embed and a Section holding one, and a stand-in frame that counts clicks and right clicks: the first click selects, the second reaches the frame; Escape answers once the pointer is back on the canvas; a right click opens the editor's menu until the block is selected; with the Section selected, its Embed's frame stays inert. It fails without the rule.
+    - FILL-2: reference form-head.spec.ts: an entry's form, a published one with changes (every action showing), a new entry, an asset's details and About this page, at 1024, 1280 and 1440, 420 px high, scrolled to the end: the head hasn't moved, the back link, heading, status and every action are inside it, what is below has gone under it, and the main action isn't alone on a second row.
+  - *Found while building:*
+    - SAME-3 on the real content found two faults in the preview, both fixed (DECISIONS 0190): a context a component gives its children (the chart wrapper's, for its chart) didn't reach a slot's blocks, so charts drew "This chart isn't available here." in the preview (37 more pages drew the same once it was fixed); and a component that draws its children twice (the chart wrapper, in its card and in "This chart described") got the same nodes for both places, so the chart moved into the closed description and left the card empty.
+    - The assets list scrolled the page under FILL-1's rule: a list row's checkbox, positioned, escaped the table's scroller. The scroller holds its positioned children now.
+    - FILL-2's test priced its product inside the filter test's range, and that test found it when the two ran together. It is priced outside it now, and what the test made is deleted when it ends.
+  - *THUMB-3, the 150 pages with nothing to show,* from the Builder export and the kept copies of live pages:
+    - Agency and subagency explainers, 58 (37 and 21): Builder holds no card image, banner or share image for them, so there is nothing to bring. Ours stays on the mark.
+    - Visa explainers, 56 (52 under "Other Scale", 4 under "No data"): the same.
+    - Basic pages, 30: the same.
+    - Articles, 6: each has a Builder `image`, which the import doesn't bring, since `seoFold()` (import.config.ts, line 92) reads only `seoMetadata.image`. Bringing it as the share image would put a picture on these six cards. It needs a re-import, so it is listed for the owner and not done.
+    - So 150 stay on the mark; no re-import was run.
+  - *ASIDE-2, each place live hands a chart to Flourish,* 15 in all, compared with ours from the reference's behaviour:
+    - The transparent background: ours matches.
+    - The aside's small form: brought over (ASIDE-1).
+    - A chart drawn by its Flourish id: live uses the Live API with background overrides; ours draws Flourish's public embed. Listed for the owner.
+    - Live passes the measured pixel size of the box; ours lets Flourish size itself in the box the content declares. Listed for the owner.
+    - A remote chart's data address (`remoteJsonUrl`) is read a little more strictly on live. Minor; left.
+    - The spotlight, the location picker, the quiz and the inflation calculator each hand Flourish their charts with steps ours doesn't take. Listed.
+  - *Readings (2026-12-02):*
+    - The quick full run, before the first commit (16:42, 123 of 123, 344 s) and after the last site change (18:41, 341 s): All at 1280 99.9 / 97 / 99.2 / 95.3 / 99.3 and at 390 99.9 / 97.2 / 99.3 / 95, unchanged. No score fell. One row moved: RelatedPagesByCategory's layout rose, 88.4 to 88.8 at 1280 and 90.5 to 90.9 at 390. Cause: THUMB-2, as its cards now draw a page's banner icon or share image where they drew the mark. Two rows were added to the blocks placed differently (188 on 48 pages to 190 on 49): the Datawrapper gaps on the energy sources and farmer demographics articles, set on live by Datawrapper's own script, as their rows say; not M63. The two commits after the run change only the editor's preview.
+    - AUTHOR-2, at 11cc307: 868 ms at the median of five (643 to 1,047), against M62's 617 (553 to 877). Noted as taken.
+    - TILE-1, on the measure copy, Fragments as a gallery (66 tiles, 1600 × 1000), after scrolling the whole gallery (apps/usafacts/scripts/measure-tiles.ts):
+
+      | Kept | Frames | JS heap | Documents | Renderers | Back a screen (median) | Back to the top (median) |
+      | --- | --: | --: | --: | --: | --: | --: |
+      | before (only on screen) | 10 | 30 MB | 22 | 633 MB | 313 ms | 396 ms |
+      | 12 | 14 | 36.3 MB | 30 | 692 MB | 449 ms | 530 ms |
+      | 24 | 24 | 67.9 MB | 50 | 795 MB | 9 ms | 547 ms |
+      | 48 | 48 | 101 MB | 98 | 835 MB | 9 ms | 561 ms |
+
+      24 is chosen: a screen back is shown with no wait, at about half 48's added memory. Back to the top waits at any limit under the gallery's 66 tiles, a little longer than before, as the near margin draws more tiles. An earlier run of "before" read 592 MB and 418 ms.
+    - SAME-3 on the real content, once, headless, on the measure copy, over the fidelity quick run's pages (120 of its 123: the two searches with words are the search page's entry again, and one category index wasn't mapped):
+
+      | | Pages |
+      | --- | --: |
+      | Compared | 120 |
+      | The same | 89 (49 before the two faults were fixed) |
+      | An editor's note drawn in the preview only, on purpose | 19 |
+      | A table's rows past its first ones, drawn in the editor once See all is opened (13a7486, for AUTHOR-2), on purpose | 10 |
+      | A live chart's data in words, drawn by the server only where the Flourish key is set (the preview is drawn in the browser, which doesn't have the key) | 2 |
+
+      The notes: a Raw HTML block shown as its source (8), "A/B tests are off in this demo" (5), a wrapper's "Its blocks are here to edit" (3), a wrapper whose blocks were for the old design (1), a symbol the import didn't have (1), and an empty category list's "No pages in this category match yet." (1). Every difference is in the text; no page differs in the images loaded or the fallback marks once the faults were fixed. Whitespace between words is left out of the comparison, as the server and the browser lay it out differently.
+  - *Not built, or still open:*
+    - SAME-3's last kind: a live chart's data table isn't in the preview, as the key is read on the server only. Listed for the owner.
+    - NOTES-2: a letter typed at the end of a noted phrase lands after the icon, with either side, as the note stays on its words.
+    - AUTHOR-2's 500 ms is still not met.
+- **For the owner (M63).** Each is a default that can be undone:
+  - NOTES-2: the icon is drawn with `side: 1`. A click past it, Backspace and the arrow keys leave the caret between the last letter and the icon; with `side: -1` they left it after the icon. Arrowing to the phrase's end draws it before the icon with either. Undone in packages/richtext/src/index.ts.
+  - FRAME-1: a frame on the canvas answers once its own block is selected; a block it is inside being selected isn't enough. The one switch is `FRAMES_ANSWER_WHEN_SELECTED` in packages/solid/src/preview/mountPreview.tsx: false keeps every frame inert on the canvas.
+  - BAR-3: Chrome, Edge and Safari start the scrollbar under the header. Firefox can't, so it gets the grey lane beside the header.
+  - TILE-1: 24 kept previews (`KEPT_TILES` in packages/editor/src/content/FragmentGallery.tsx), with the readings above.
+  - FILL-2: the head sticks in the page's one scroller, not an inner scroller around the fields (DECISIONS 0191). Actions that don't fit wrap at the head's end, and the main action keeps the ones before it on its row: Schedule…, Review changes and Publish on an entry's form; Delete and Save on an asset's details.
+  - PER-1: the grid's sizes are the whole-row counts nearest 25, 50, 100 and 200, the same count offered once.
+  - THUMB-3: the six articles could take Builder's `image` as their share image on a re-import (`seoFold()` in import.config.ts); not done.
+  - ASIDE-2: a chart drawn by its Flourish id, and the measured pixel size live passes, as listed above.
+  - SAME-3: the preview draws a live chart's image and downloads, not its data in words, as the key stays on the server.
+  - Needs: :4600 restarted (core, editor, solid, richtext and usafacts changed). No migration, no re-import.
 - BAR-1, BAR-2, NOTES-1, OPEN-1, OPEN-2, OPEN-3, ROW-1, THUMB-1, KEEP-1, KEEP-2, KEEP-3: M62 (v10.5), the second round, from issues 34 to 39. Done, each the way the analysis below chose: OPEN-1, OPEN-2 and ROW-1 in 84acb97, THUMB-1 in be403ec, BAR-1, BAR-2 and OPEN-3 in a860d66, NOTES-1 in 8dcb69b, KEEP-1 to KEEP-3 in 1fbed0b. None needed the owner. No migration. What the build found, the tests and the readings are under M62's build, and the defaults under For the owner (M62).
 - **M62's analysis (2026-12-02), each requirement's cause and the way chosen, before it is built:**
   - **BAR-1, BAR-2 (issue 34).**

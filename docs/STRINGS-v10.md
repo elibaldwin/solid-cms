@@ -93,3 +93,8 @@ Every string v10 adds to the editor or changes in it, by milestone. Where a stri
 - New (KEEP-2), when an editor kept out of sight comes back and its entry was saved, published or unpublished elsewhere meanwhile: "This page changed while you were away, so it was loaded again." For a fragment: "This fragment changed while you were away, so it was loaded again."
 - New (KEEP-2), when its entry was deleted meanwhile, on the list it leads to: "“Pricing” was deleted." ("“Untitled” was deleted." for one with no title).
 - BAR-1, BAR-2, ROW-1, NOTES-1 and THUMB-1 add no words. The note mark drawn while text is edited is hidden from a screen reader: the words it marks are read as they are.
+
+## M63: the third round, first part
+
+- New (PER-1), over the asset grid: "Per page", with the whole-row counts nearest 25, 50, 100 and 200 at the columns shown (28, 49, 98 and 196 at seven across). The list layout keeps "Rows per page".
+- SAME-1 to SAME-3, THUMB-2, FILL-1, FILL-2, BAR-3, TILE-1, FRAME-1, NOTES-2 and ASIDE-1 add no words.
