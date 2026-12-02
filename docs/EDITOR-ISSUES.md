@@ -489,6 +489,8 @@ Where: an article with an answer page as an aside (`aside.uf-callout-aside.uf-an
 
 Looked into on 2026-12-02 (the code and the live site's component, read only). The card's picture is a box 74 by 59, as live's is (`cards.css`, `.uf-answer-aside-media`), and the page's Flourish chart is drawn in it. Live asks Flourish for the chart's small form there: its aside card passes the chart with `state.simplified: true` added (`aside-page-card.tsx` in the reference). Ours passes the chart as stored (`AnswerCard.tsx`, the `aside` size), so the full chart is drawn at its normal size and the box shows a corner of it. That is the only place live adds `simplified`. Not checked: whether live's other uses of a Flourish chart add or change any other setting that ours leaves out.
 
+At the look at M63's end (2026-12-02): on the site the aside's chart is the small form. In the page editor's preview it isn't, because no live chart is drawn in the preview at all (the key the server puts in the page's markup never reaches the preview, so each chart box keeps its download image). Measured on this article: 4 of 4 live charts drawn on the site, 0 of 4 in the preview. Queued in M64 as LOAD-6 and LOAD-7 (`docs/PLAN-v10.md` section 8.2).
+
 ## 44. While editing, the caret at the end of a noted phrase sits after the note's icon
 
 Where: a Rich text edited in place on the canvas, with a note on some of its words (M62's NOTES-1). Screenshot: `44-note-icon-caret.png`.
