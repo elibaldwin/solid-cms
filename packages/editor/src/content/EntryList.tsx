@@ -1,6 +1,6 @@
 import { ASSET_TYPE, FRAGMENT_TYPE, PAGE_TYPE_COLUMN, PUBLISHED_COLUMN, STATUS_COLUMN, UPDATED_COLUMN, canSort, hasEveryWord, isFilterGroup, isRef, labelField, searchWords, listColumns, type AnyField, type Filter, type FilterCondition } from "@cms/core";
-import { Button, Callout, DataTable, EmptyState, Icon, IconButton, Input, Menu, MultiSelect, Pager, Select, SelectionBar, Skeleton, fullText, tooltip, useToast, type TableColumn } from "@cms/ui";
-import { Columns3, Copy, Ellipsis, FileText, Inbox, Plus, Search, Trash2, X } from "@cms/ui/icons";
+import { Button, Callout, DataTable, EmptyState, Icon, IconButton, Input, Menu, MultiSelect, Pager, SegmentedControl, Select, SelectionBar, Skeleton, fullText, tooltip, useToast, type TableColumn } from "@cms/ui";
+import { Columns3, Copy, Ellipsis, FileText, Inbox, LayoutGrid, List, Plus, Search, Trash2, X } from "@cms/ui/icons";
 import { For, Loading, Show, createEffect, createMemo, createSignal } from "solid-js";
 import type { ListRow } from "../api";
 import { PageHeader } from "../shell/AppShell";
@@ -9,6 +9,7 @@ import { fieldLabel, typeLabel, typeListLabel } from "../shell/labels";
 import { BulkDeleteDialog } from "./BulkDelete";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { AddFilter, FilterRows, createFilterEditor, describe, lastCondition, withoutLast, type FilterContext } from "./FilterBar";
+import { FragmentGallery } from "./FragmentGallery";
 import { DeletePageDialog, NewPageDialog } from "./PageDialogs";
 import { PublicationBadge, shortTime } from "./Status";
 import { PAGE_SIZES, readView, rememberView, writeView, type ListView } from "./view";
@@ -20,6 +21,9 @@ const isCell = (field: AnyField) => CELL_KINDS.includes(field.kind) && !(isRef(f
 export const PAGE_LIST_SIZE = 100;
 /** And of a structured type's list (TABLE-3). */
 export const ENTRY_LIST_SIZE = 50;
+
+/** Where a person's choice of table or gallery for the Fragments list is kept. */
+const SHOW_KEY = "list.show.fragment";
 
 const cell = (value: unknown) => (value === true ? "Yes" : value === false ? "No" : String(value ?? ""));
 /** The times every entry has, offered as columns after its fields (SMALL-7). */
@@ -341,6 +345,7 @@ export function EntryList(props: { type?: string }) {
     ...result().rows,
   ];
   const labels = () => result().labels ?? {};
+  const galleryName = (row: Row) => (row.region ? `${row.region.label} · every page` : rowName(row));
 
   // The name column takes the width the others leave; the shown fields after it fit what they hold, each up to a share
   // (ED-1); the times, the type and the status fit theirs whole.
@@ -421,6 +426,20 @@ export function EntryList(props: { type?: string }) {
       )}
     </Show>
   );
+  // The Fragments list can be a gallery of the fragments drawn small (PROTO-3). The table stays the first layout.
+  const [gallery, setGallery] = createSignal(() => env.preference(SHOW_KEY) === "gallery");
+  const pager = () => (
+    <Pager
+      page={view().page}
+      size={pageSize()}
+      total={result().total}
+      onPage={(page) => show({ ...latest(), page })}
+      onSize={(size) => {
+        env.setPreference(sizeKey(), size);
+        show({ ...latest(), page: 1, size });
+      }}
+    />
+  );
   const notShown = () => (hidden() > 0 ? ` ${hidden()} of them ${hidden() === 1 ? "isn't" : "aren't"} shown in the list now.` : "");
 
   return (
@@ -460,6 +479,21 @@ export function EntryList(props: { type?: string }) {
               <Select aria-label="Page type" value={quickType()} options={[{ value: "", label: "All types" }, ...types().map((type) => ({ value: type, label: typeLabel(env.config, type) }))]} onChange={(event) => chooseType(event.currentTarget.value)} />
             </Show>
             <AddFilter editor={filters} />
+            <Show when={props.type === FRAGMENT_TYPE}>
+              <SegmentedControl
+                size="sm"
+                label="Show as"
+                value={gallery() ? "gallery" : "table"}
+                options={[
+                  { value: "table", label: "Table", icon: List },
+                  { value: "gallery", label: "Gallery", icon: LayoutGrid },
+                ]}
+                onChange={(layout) => {
+                  setGallery(layout === "gallery");
+                  env.setPreference(SHOW_KEY, layout);
+                }}
+              />
+            </Show>
             <Button variant="ghost" disabled={!canSave()} onClick={saveSearch}>
               Save search
             </Button>
@@ -515,42 +549,38 @@ export function EntryList(props: { type?: string }) {
           </div>
         }
       >
-        <DataTable
-          label={listName()}
-          layoutKey={key()}
-          columns={tableColumns()}
-          rows={rows()}
-          rowKey={(row) => row.id}
-          rowAttrs={(row) => ({ "data-depth": row.depth, "data-region": row.region?.name })}
-          sort={view().sort ? { column: view().sort!.field, direction: view().sort!.direction } : undefined}
-          onSort={sortBy}
-          widths={widths()}
-          onResize={resize}
-          selection={{
-            has: (id) => selected().includes(id),
-            selectable: (row) => !row.region,
-            toggle: (row) => toggleRow(row.id),
-            page: (on) => {
-              const ids = result().rows.map((row) => row.id);
-              setSelected(on ? [...new Set([...selected(), ...ids])] : selected().filter((id) => !ids.includes(id)));
-            },
-            rowLabel: rowName,
-            pageLabel: pages() ? "Select every page shown" : "Select every entry shown",
-          }}
-          empty={empty()}
-          footer={
-            <Pager
-              page={view().page}
-              size={pageSize()}
-              total={result().total}
-              onPage={(page) => show({ ...latest(), page })}
-              onSize={(size) => {
-                env.setPreference(sizeKey(), size);
-                show({ ...latest(), page: 1, size });
+        <Show
+          when={gallery() && props.type === FRAGMENT_TYPE}
+          fallback={
+            <DataTable
+              label={listName()}
+              layoutKey={key()}
+              columns={tableColumns()}
+              rows={rows()}
+              rowKey={(row) => row.id}
+              rowAttrs={(row) => ({ "data-depth": row.depth, "data-region": row.region?.name })}
+              sort={view().sort ? { column: view().sort!.field, direction: view().sort!.direction } : undefined}
+              onSort={sortBy}
+              widths={widths()}
+              onResize={resize}
+              selection={{
+                has: (id) => selected().includes(id),
+                selectable: (row) => !row.region,
+                toggle: (row) => toggleRow(row.id),
+                page: (on) => {
+                  const ids = result().rows.map((row) => row.id);
+                  setSelected(on ? [...new Set([...selected(), ...ids])] : selected().filter((id) => !ids.includes(id)));
+                },
+                rowLabel: rowName,
+                pageLabel: pages() ? "Select every page shown" : "Select every entry shown",
               }}
+              empty={empty()}
+              footer={pager()}
             />
           }
-        />
+        >
+          <FragmentGallery label={listName()} rows={rows()} name={(row) => galleryName(row as Row)} href={rowUrl} empty={empty()} footer={pager()} />
+        </Show>
       </Loading>
       <BulkDeleteDialog
         ids={bulkDeleting()}

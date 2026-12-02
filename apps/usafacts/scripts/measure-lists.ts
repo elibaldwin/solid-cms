@@ -68,3 +68,42 @@ test("the entry picker on the answer pages", async ({ page }) => {
   };
   console.log(JSON.stringify(result, null, 2));
 });
+
+// PROTO-3: the Fragments list as a gallery, at 100 to a page so every fragment is on it. The time from opening the list
+// until each tile of the first screen has its fragment drawn, the median of three; then a scroll down the whole list,
+// counting at each step the frames loaded and the tiles at least partly on screen.
+test("the Fragments gallery", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.request.post("/admin/login", { form: { username: "admin", password: "admin" } });
+  await page.goto("/admin/content/fragment");
+  await page.getByRole("radio", { name: "Gallery" }).click();
+  await page.locator(".cms-pager-size select").selectOption("100");
+  const tiles = page.locator(".cms-gallery-tile");
+  const onScreen = () => tiles.evaluateAll((all) => all.filter((tile) => tile.getBoundingClientRect().bottom > 0 && tile.getBoundingClientRect().top < innerHeight).length);
+  const times: number[] = [];
+  let first = 0;
+  for (let run = 0; run < 3; run++) {
+    const at = performance.now();
+    await page.reload();
+    await tiles.first().waitFor({ timeout: 60_000 });
+    first = await onScreen();
+    await page.locator(".cms-gallery-thumb[data-drawn]").nth(first - 1).waitFor({ timeout: 60_000 });
+    times.push(Math.round(performance.now() - at));
+  }
+  const steps: { frames: number; onScreen: number }[] = [];
+  for (let step = 0; step < 60; step++) {
+    await page.waitForTimeout(250);
+    steps.push({ frames: await page.locator(".cms-gallery-frame").count(), onScreen: await onScreen() });
+    const before = await page.evaluate(() => document.querySelector(".cms-main, main")?.scrollTop ?? scrollY);
+    await page.mouse.move(800, 600);
+    await page.mouse.wheel(0, 500);
+    await page.waitForTimeout(50);
+    if ((await page.evaluate(() => document.querySelector(".cms-main, main")?.scrollTop ?? scrollY)) === before) break;
+  }
+  const result = {
+    tiles: await tiles.count(),
+    firstScreen: { tiles: first, ms: median(times) },
+    scrolled: { steps: steps.length, mostFrames: Math.max(...steps.map((each) => each.frames)), mostOnScreen: Math.max(...steps.map((each) => each.onScreen)), framesOffScreen: steps.filter((each) => each.frames > each.onScreen).length },
+  };
+  console.log(JSON.stringify(result, null, 2));
+});

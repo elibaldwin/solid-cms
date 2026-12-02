@@ -89,7 +89,9 @@ export type PreviewEvent =
   /** A layout region was clicked, or its Edit button pressed: the editor selects it, to edit it from the page (REGION-3). */
   | { type: "region"; name: string; action: "edit" }
   /** With a region in scope, the page around it was clicked: the editor goes back to the page, at the block clicked, if any. */
-  | { type: "page"; block: string | null };
+  | { type: "page"; block: string | null }
+  /** The box a fragment on its own is drawn in was resized by its handle (PROTO-1). */
+  | { type: "parent"; width: number };
 
 /** What the editor calls on the preview. Both sides are same-origin, so this is a plain object on the iframe's window. */
 export interface PreviewBridge {
@@ -127,6 +129,11 @@ export interface PreviewBridge {
   computedStyle(block: string, properties: readonly string[]): Record<string, string>;
   /** Ends rich text editing on the canvas, if there is any: the editor's attention has gone elsewhere. */
   endRich(): void;
+  /**
+   * Draws a fragment on its own in a box this wide, standing for the block it is placed in (PROTO-1): the page's width
+   * still decides the breakpoint, and the box decides the room. Its corner resizes it. Null draws it at the page's width.
+   */
+  setParent(width: number | null): void;
   on(listener: (event: PreviewEvent) => void): () => void;
 }
 
@@ -215,6 +222,21 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   // Read by the document's listeners, which are not reactive scopes.
   let comparing = false;
   const [hovered, setHovered] = createSignal<string | null>(null);
+  const [parent, setParentSignal] = createSignal<number | null>(null);
+  // The same width for the observer, which is not a reactive scope: only a width the handle made is sent back.
+  let parentWidth: number | null = null;
+  let parentWatch: ResizeObserver | undefined;
+  const watchParent = (box: HTMLElement) => {
+    parentWatch ??= new ResizeObserver(([entry]) => {
+      const width = Math.round((entry?.target as HTMLElement | undefined)?.offsetWidth ?? 0);
+      if (parentWidth !== null && width > 0 && width !== parentWidth) {
+        parentWidth = width;
+        emit({ type: "parent", width });
+      }
+    });
+    parentWatch.disconnect();
+    parentWatch.observe(box);
+  };
   const [drop, setDrop] = createSignal<DropTarget | null>(null);
   const listeners = new Set<(event: PreviewEvent) => void>();
   const emit = (event: PreviewEvent) => {
@@ -281,7 +303,19 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
                 {(_drawn) => (
                   <Show
                     when={!alone()}
-                    fallback={<PreviewBlocks config={config} blocks={doc().blocks} resolved={state.resolved} registry={registry} remount={state.remount} fragments={state.fragments} />}
+                    fallback={
+                      <Show when={parent()} fallback={<PreviewBlocks config={config} blocks={doc().blocks} resolved={state.resolved} registry={registry} remount={state.remount} fragments={state.fragments} />}>
+                        {(width) => (
+                          <div
+                            ref={watchParent}
+                            data-cms-parent=""
+                            style={{ width: `${width()}px`, "max-width": "100%", resize: "horizontal", overflow: "auto", outline: "1px dashed color-mix(in srgb, currentColor 40%, transparent)" }}
+                          >
+                            <PreviewBlocks config={config} blocks={doc().blocks} resolved={state.resolved} registry={registry} remount={state.remount} fragments={state.fragments} />
+                          </div>
+                        )}
+                      </Show>
+                    }
                   >
                     <options.PageView type={doc().type} fields={fields()} queries={pageQueries()} blocks={doc().blocks}>
                       <PreviewBlocks config={config} blocks={doc().blocks} resolved={state.resolved} registry={registry} remount={state.remount} fragments={state.fragments} />
@@ -343,8 +377,25 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   const overlayHost = document.createElement("div");
   overlayHost.setAttribute("data-cms-overlay", "");
   document.body.append(overlayHost);
-  render(
-    () => (
+  render(() => {
+    // Each read once: a mark built from a value that has since gone would read it as null.
+    const fieldMark = createMemo(() => {
+      const field = hoveredField();
+      return field ? { rect: () => hoveredField()?.element.getBoundingClientRect(), label: field.label } : null;
+    });
+    const boundaryMark = createMemo(() => {
+      const now = scope();
+      if (!now) return null;
+      const { instance, fragment } = now;
+      return { rect: () => registry.rectOf(scope()?.instance ?? instance), label: boundaryLabel(fragment) };
+    });
+    const regionMark = createMemo(() => {
+      const region = hoveredRegion();
+      if (!region) return null;
+      const { fragment, label, name } = region;
+      return { rect: () => registry.rectOf(hoveredRegion()?.fragment ?? fragment), label: noted(region, `${label} · used on every page`), name: label, edit: () => editRegion(hoveredRegion()?.name ?? name) };
+    });
+    return (
       <Overlay
         registry={view}
         selected={selected()}
@@ -353,17 +404,12 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
         drop={drop()}
         label={(id) => fragmentName(id) ?? displayName(config.components.get(labelOf(id)), labelOf(id))}
         fragment={(id) => fragmentName(id) !== undefined}
-        field={hoveredField() ? { rect: () => hoveredField()?.element.getBoundingClientRect(), label: hoveredField()!.label } : null}
-        boundary={scope() ? { rect: () => registry.rectOf(scope()!.instance), label: boundaryLabel(scope()!.fragment) } : null}
-        region={
-          hoveredRegion()
-            ? { rect: () => registry.rectOf(hoveredRegion()!.fragment), label: noted(hoveredRegion()!, `${hoveredRegion()!.label} · used on every page`), name: hoveredRegion()!.label, edit: () => editRegion(hoveredRegion()!.name) }
-            : null
-        }
+        field={fieldMark()}
+        boundary={boundaryMark()}
+        region={regionMark()}
       />
-    ),
-    overlayHost,
-  );
+    );
+  }, overlayHost);
 
   const targetAt = (x: number, y: number, dragged: Dragged): DropTarget | null => {
     if (regionAt(document.elementFromPoint(x, y))) {
@@ -781,6 +827,10 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     },
     setRegionNotes(notes) {
       setRegionNotesSignal({ ...notes });
+    },
+    setParent(width) {
+      parentWidth = width;
+      setParentSignal(width);
     },
     setTheme(properties) {
       for (const [name, value] of Object.entries(properties)) overlayHost.style.setProperty(name, value);

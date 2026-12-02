@@ -1,4 +1,4 @@
-import { FRAGMENT, FRAGMENT_TYPE } from "../schema/blocks";
+import { FRAGMENT, FRAGMENT_TYPE, walkBlocks } from "../schema/blocks";
 import { ELEMENT_CHOICES, type ComponentDef, type SlotMap } from "../schema/component";
 import { f, isQuery, type FieldMap } from "../schema/fields";
 import { checkQueries } from "../schema/queries";
@@ -210,6 +210,13 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
 
   const declaredGroups = new Set([...types.values()].map((def) => def.group).filter((group) => group !== undefined));
   for (const group of input.editor?.typeGroups ?? []) if (!declaredGroups.has(group)) throw new ConfigError(`Type group "${group}" is listed in editor.typeGroups, but no type declares it.`);
+  for (const scene of input.editor?.scenes ?? []) {
+    const where = `Scene "${scene.name}"`;
+    if (!pages.has(scene.type)) throw new ConfigError(`${where} is a page of "${scene.type}", which is not a page type.`);
+    const blocks = [...walkBlocks(scene.blocks)];
+    for (const block of blocks) if (!components.has(block.type)) throw new ConfigError(`${where} uses unknown component "${block.type}".`);
+    if (blocks.filter((block) => block.type === FRAGMENT && !block.props.fragment).length !== 1) throw new ConfigError(`${where} needs one Fragment block with no fragment chosen: where the fragment goes.`);
+  }
 
   const { tokens, darkTokens, tokensAt } = resolveTokens(input.tokens ?? {});
   for (const [from, to] of Object.entries(input.tokenAliases ?? {})) {

@@ -276,8 +276,23 @@ export interface ViewportPreset {
   height?: number;
 }
 
+/**
+ * A made-up page a fragment can be previewed in (PROTO-2). Its page type draws its view around the blocks and, where it
+ * has them, the layout's regions. The one Fragment block among the blocks with no fragment chosen is where the fragment
+ * being edited goes; the rest stands for a page around it, so it should hold nothing taken from real content.
+ */
+export interface PreviewScene {
+  name: string;
+  label: string;
+  type: string;
+  fields?: Readonly<Record<string, unknown>>;
+  blocks: readonly Block[];
+}
+
 export interface EditorSettings {
   theme?: EditorThemeSettings;
+  /** The made-up pages the fragment editor offers to show a fragment in, after "On its own" (PROTO-2). */
+  scenes?: readonly PreviewScene[];
   /** Preview sizes of the host's own, listed after Desktop, Tablet and Mobile. */
   viewports?: readonly ViewportPreset[];
   /** Set to false to offer only the host's own preview sizes. */

@@ -22,6 +22,7 @@ import { BlockToolbar } from "./BlockToolbar";
 import { Canvas } from "./Canvas";
 import { aboutUrl, blockMenu, pageCommands, pageMenu, type PageActions } from "./commands";
 import { CreateFragmentDialog, FragmentBanner } from "./FragmentPanel";
+import { FragmentPreview } from "./FragmentPreview";
 import { InsertPanel } from "./InsertPanel";
 import { loneSlot } from "./slots";
 import { Inspector, type InspectorTab } from "./Inspector";
@@ -712,7 +713,15 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
                 </Callout>
               </Show>
             </div>
-            <Canvas session={session} Frame={preview.Frame} breakpoints={breakpoints()} scheme={scheme()} onStage={(element) => (stage = element)} onScale={setCanvasScale}>
+            <Canvas
+              session={session}
+              Frame={preview.Frame}
+              breakpoints={breakpoints()}
+              scheme={scheme()}
+              tools={isFragment() && !within && !region ? <FragmentPreview session={session} fragment={props.id} bridge={bridge} /> : undefined}
+              onStage={(element) => (stage = element)}
+              onScale={setCanvasScale}
+            >
               <BlockToolbar session={session} bridge={bridge} frame={preview.element} stage={() => stage} menu={() => blockMenu(actions)} />
             </Canvas>
             <nav class="cms-selection-path" aria-label="Selection">

@@ -16,6 +16,8 @@ export function Canvas(props: {
   session: Session;
   /** The preview frame, drawn at the canvas's size and scale. */
   Frame: (props: FrameProps) => JSX.Element;
+  /** More controls for the preview, after its size. */
+  tools?: JSX.Element;
   breakpoints: readonly Breakpoint[];
   /** The preview's color scheme, resolved to light or dark. */
   scheme: "light" | "dark";
@@ -111,6 +113,7 @@ export function Canvas(props: {
           />
           <span class="cms-size-breakpoint cms-muted">{inForce() ? `${inForce()} · ${active().from}px and up` : "Base · every width"}</span>
         </div>
+        {props.tools}
         <Select size="sm" aria-label="Zoom" class="cms-zoom" value={String(state().zoom)} onChange={(event) => props.session.setZoom(event.currentTarget.value === "fit" ? "fit" : Number(event.currentTarget.value))}>
           <For each={ZOOMS}>{(zoom) => <option value={String(zoom)}>{zoomLabel(zoom)}</option>}</For>
         </Select>
