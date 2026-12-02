@@ -121,16 +121,18 @@ test("the editor on the full import", async ({ page, context }) => {
     await call("saveDraft", [id, { ...entry.data, title: `${String(entry.data.title)} (edited)` }, entry.revision]);
   }
   const draftsMs = since(started);
-  await page.goto("/admin/content/answer-page");
+  // A hundred to a page (TABLE-3), so ten pages hold the thousand.
+  await page.goto("/admin/content/answer-page?size=100");
   await page.getByRole("searchbox", { name: /^Search / }).fill("(edited)");
   const pager = page.locator(".cms-pager");
   await expect(pager).toContainText(/of 1,?000/, { timeout: 120_000 });
-  const bar = page.getByRole("toolbar", { name: "Selected entries" });
+  // A page type's list is a page list (TYPES-2): its selection is of pages.
+  const bar = page.getByRole("toolbar", { name: /^Selected (entries|pages)$/ });
   const range = pager.getByRole("status");
-  for (let turn = 0; turn < 100; turn++) {
+  for (let turn = 0; turn < 10; turn++) {
     await page.locator("thead").getByRole("checkbox").check();
-    await expect(bar).toContainText(`${(turn + 1) * 10} selected`);
-    if (turn === 99) break;
+    await expect(bar).toContainText(`${(turn + 1) * 100} selected`);
+    if (turn === 9) break;
     const shown = await range.textContent();
     await page.getByRole("button", { name: /Next/ }).click();
     await expect(range).not.toHaveText(shown ?? "");
@@ -139,8 +141,8 @@ test("the editor on the full import", async ({ page, context }) => {
   // A change to several entries is asked about first (UNDO-4); the publish is timed from the dialog's answer.
   await bar.getByRole("button", { name: "Publish…", exact: true }).click();
   started = performance.now();
-  await page.getByRole("dialog", { name: /^Publish 1,?000 entries\?$/ }).getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(page.getByText(/Published 1,?000 entries/)).toBeVisible({ timeout: 600_000 });
+  await page.getByRole("dialog", { name: /^Publish 1,?000 (entries|pages)\?$/ }).getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.getByText(/Published 1,?000 (entries|pages)/)).toBeVisible({ timeout: 600_000 });
   result.bulkPublish = { entries: ids.length, draftsMs, publishMs: since(started), perEntryMs: Number((since(started) / ids.length).toFixed(1)) };
 
   // The largest page in the editor: from opening it to its outline and preview, then the palette.
