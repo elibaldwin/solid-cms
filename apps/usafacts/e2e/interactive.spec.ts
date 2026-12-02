@@ -94,6 +94,9 @@ test("QUIET-1, QUIET-3: a video banner draws its trail, episode, title and bylin
   const trail = banner.getByRole("navigation", { name: "Breadcrumb" });
   await expect(trail.getByRole("link")).toHaveText(["Rivers", "All videos"]);
   await expect(trail.getByRole("link", { name: "All videos" })).toHaveAttribute("href", "/river-videos");
+  // The items are parted by live's dot.
+  await expect(trail.locator(".uf-crumb-mark")).toHaveCount(1);
+  await expect(trail.locator(".uf-crumb-mark")).toBeVisible();
   await expect(banner.getByText("Episode 2")).toBeVisible();
   // DUR-1: as live, the video's length on its still.
   await expect(banner.locator(".uf-video-start .uf-video-duration")).toHaveText("9:33");
@@ -125,6 +128,7 @@ test("TOP-1: a video page draws its banner from its own fields, as its heading, 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rivers in debate");
   await expect(banner.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(banner.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(/Rivers\s*Debate/);
+  await expect(banner.getByRole("navigation", { name: "Breadcrumb" }).locator(".uf-crumb-mark")).toBeVisible();
   await expect(banner.getByText("Two towns argue over one river.")).toBeVisible();
   // It is above the page's blocks.
   const below = (await page.getByText("The data behind the debate.").boundingBox())!;

@@ -338,6 +338,13 @@ li:last-of-type > .uf-guide-card {
   margin: 0;
   color: var(--color-secondary-on-white);
 }
+/* From lg, live's report panel reaches past its columns (banner.tsx, with the report's column span): 68 px out less
+   its XS padding on the left, 64 less XXS on the right, an L each side. */
+@media (--breakpoint-lg) {
+  .uf-report-panel {
+    margin-inline: calc(-1 * var(--spacing-L));
+  }
+}
 @media (--breakpoint-md) {
   .uf-report-grid {
     padding-block: var(--spacing-dXXL);

@@ -51,9 +51,12 @@ export default function VideoBanner(props: {
               <nav class="uf-breadcrumb" aria-label="Breadcrumb" data-separator="dot">
                 <ol>
                   <For each={crumbs()}>
-                    {(crumb) => (
+                    {(crumb, index) => (
                       <li class="eyebrow">
                         <a href={publicHref(crumb.url)}>{crumb.title}</a>
+                        <Show when={index() < crumbs().length - 1 || current()}>
+                          <Icon name="dot" class="uf-crumb-mark" />
+                        </Show>
                       </li>
                     )}
                   </For>
