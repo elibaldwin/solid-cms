@@ -473,3 +473,9 @@ Looked into on 2026-12-02 (the database, the running admin and the code; nothing
 
   The 114 explainers are two generated families with no card image, banner icon or share image stored: 58 agency pages (`/explainers/what-does-the-us-government-do/agency/…`) and 56 visa pages (`/explainers/what-is-a-visa/visa-category/…`). The 30 basic pages are the home page, topic hubs, search, sign-up and legal pages; the 6 articles are older ones. Not checked: whether Builder holds an image for any of the 150 that the import didn't bring, and what the live site draws for the two explainer families.
 
+Decided by the owner (2026-12-02), on hearing 42a:
+
+> ok, i'd definitely like to fix that. as a core standard I always want pages displayed in the editor to look as close as possible to what they'll look like when rendered independently
+
+Issues 40 to 42 are v10's M63 (`docs/REQUIREMENTS-v10.md` section 3.12, v10.6): SAME-1 to SAME-3 hold the preview to the page, THUMB-2 and THUMB-3 answer 42b and 42c, FILL-1 answers 40, PER-1 and PER-2 answer 41.
+

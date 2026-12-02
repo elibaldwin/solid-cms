@@ -250,6 +250,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
+- SAME-1, SAME-2, SAME-3, THUMB-2, THUMB-3, FILL-1, PER-1, PER-2: M63 (v10.6), the third round's first part, from issues 40 to 42. Analysis first, then the build, SAME first. Not started.
 - BAR-1, BAR-2, NOTES-1, OPEN-1, OPEN-2, OPEN-3, ROW-1, THUMB-1, KEEP-1, KEEP-2, KEEP-3: M62 (v10.5), the second round, from issues 34 to 39. Done, each the way the analysis below chose: OPEN-1, OPEN-2 and ROW-1 in 84acb97, THUMB-1 in be403ec, BAR-1, BAR-2 and OPEN-3 in a860d66, NOTES-1 in 8dcb69b, KEEP-1 to KEEP-3 in 1fbed0b. None needed the owner. No migration. What the build found, the tests and the readings are under M62's build, and the defaults under For the owner (M62).
 - **M62's analysis (2026-12-02), each requirement's cause and the way chosen, before it is built:**
   - **BAR-1, BAR-2 (issue 34).**
