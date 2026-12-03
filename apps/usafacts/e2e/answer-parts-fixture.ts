@@ -39,6 +39,8 @@ const basic = (n: number, path: string, title: string, data: Record<string, unkn
 await basic(14, "/lake-levels", "Lake levels", { category: id(2), contentFormat: "landing-page" });
 await basic(15, "/rivers-hub", "Rivers hub", { category: id(1), contentFormat: "hub-page" });
 await basic(16, "/dunes", "Dunes", { category: id(3) });
+// DEF-1: a basic page in a format the related list's starting value leaves out.
+await basic(17, "/river-charts", "River charts", { category: id(2), contentFormat: "visualization-page" });
 await answer(20, "/answers/flow/ashford-today", "How fast is the river in Ashford today?", {
   category: id(1),
   secondaryCategory: id(2),
@@ -51,6 +53,17 @@ await answer(20, "/answers/flow/ashford-today", "How fast is the river in Ashfor
     { id: "video-sourced", type: "AnalyticsVideo", props: { title: "Rivers with sources", videoConfig: id(9) } },
     { id: "card", type: "Answer Card", props: { answerPage: id(10), size: "small", openInSameWindow: true } },
     { id: "related", type: "RelatedPages", props: { titleText: "Keep exploring", pageTypes: ["answer-page", "article-page", "basic-page", "explanser-page"] } },
+  ],
+});
+// DEF-1: blocks stored without values whose registration gives a new block one; each is drawn as live draws it.
+await answer(21, "/answers/flow/defaults", "Flow, as stored", {
+  category: id(2),
+  isHiddenFromKeepExploring: true,
+  blocks: [
+    { id: "highlight", type: "InlineNewsletterHighlight", props: {} },
+    { id: "trail", type: "Breadcrumb", props: { currentPage: "Flow", hideCurrentPage: false, breadcrumbPages: [{ title: "Rivers", url: "/rivers" }] } },
+    { id: "collapsed-bare", type: "InlineNewsletterCollapsed", props: { variant: "Clear", toggleText: "Open the river letter", listId: "rivers" } },
+    { id: "related-all", type: "RelatedPages", props: { titleText: "More on rivers", pageTypes: ["basic-page"] } },
   ],
 });
 await db.close();

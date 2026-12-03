@@ -363,7 +363,7 @@ export function FieldInput(props: Props) {
           >
             <Switch>
               <Match when={props.field.kind === "text" && props.field.options.multiline}>
-                <Textarea rows="4" value={(props.value as string | undefined) ?? ""} onInput={(event) => set(event.currentTarget.value)} />
+                <Textarea rows="4" value={(props.value as string | undefined) ?? ""} placeholder={props.field.options.placeholder} onInput={(event) => set(event.currentTarget.value)} />
               </Match>
               <Match when={address()}>
                 <AddressInput config={props.context.config} value={(props.value as string | undefined) ?? ""} placeholder="https://" onChange={set} />
@@ -372,19 +372,23 @@ export function FieldInput(props: Props) {
                 <SingleChoice context={props.context} field={props.field} label={props.label} value={props.value} valueOf={valueOf} onChange={set} />
               </Match>
               <Match when={props.field.kind === "text"}>
-                <LineTextarea value={(props.value as string | undefined) ?? ""} onInput={set} />
+                <LineTextarea value={(props.value as string | undefined) ?? ""} placeholder={props.field.options.placeholder} onInput={set} />
               </Match>
               <Match when={props.field.kind === "external"}>
                 <Input type="text" value={(props.value as string | undefined) ?? ""} onInput={(event) => set(event.currentTarget.value)} />
               </Match>
               <Match when={props.field.kind === "number"}>
-                <NumberInput value={props.value as number | undefined} onChange={set} />
+                <NumberInput value={props.value as number | undefined} placeholder={props.field.options.placeholder} onChange={set} />
               </Match>
               <Match when={props.field.kind === "boolean"}>
                 <Checkbox checked={props.value === true} onChange={(event) => set(event.currentTarget.checked)} />
               </Match>
               <Match when={props.field.kind === "select"}>
-                <Select value={(props.value as string | undefined) ?? ""} onChange={(event) => set(event.currentTarget.value)} options={choices().map((choice) => ({ value: choice, label: labelsOf()?.[choice] ?? choice }))} />
+                <Select
+                  value={(props.value as string | undefined) ?? ""}
+                  onChange={(event) => set(event.currentTarget.value || undefined)}
+                  options={[...(props.field.options.placeholder ? [{ value: "", label: props.field.options.placeholder }] : []), ...choices().map((choice) => ({ value: choice, label: labelsOf()?.[choice] ?? choice }))]}
+                />
               </Match>
               <Match when={props.field.kind === "date"}>
                 <Input type="date" value={(props.value as string | undefined) ?? ""} onInput={(event) => set(event.currentTarget.value || undefined)} />

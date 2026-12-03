@@ -521,7 +521,8 @@ export const imported = [
       }),
       buttonText: f.text({
         help: "Shown on a button at the bottom of the card when a URL is set",
-        default: "Read more",
+        initial: "Read more",
+        placeholder: "Read more",
         showIf: { field: "type", in: ["Stripe", "NumberLarge"] },
       }),
       showButton: f.boolean({ label: "Show button", showIf: { field: "type", equals: "NumberLarge" } }),
@@ -735,7 +736,7 @@ export const imported = [
       }),
       hideHomePage: f.boolean({ help: "Whether to include the home page in the breadcrumb", default: true }),
       hideCurrentPage: f.boolean({ help: "Whether to include the current page in the breadcrumb.", default: true }),
-      separatorType: f.select(["dot", "line"], { default: "dot" }),
+      separatorType: f.select(["dot", "line"], { initial: "dot", placeholder: "line" }),
       breadcrumbPages: f.array(f.object({ title: f.text({ required: true }), url: f.text({ required: true }) }), {
         label: "Breadcrumb pages",
         help: "List of pages to show in the breadcrumb",
@@ -2283,7 +2284,7 @@ export const imported = [
       }),
       modalDescription: f.text({
         help: "Description to display in the subscription modal (or on-page for Aside variant)",
-        default: "Subscribe for data-driven insights. No spin, just the facts.",
+        initial: "Subscribe for data-driven insights. No spin, just the facts.",
       }),
       subscribeDisclaimer: f.text({ help: "Disclaimer to display in the subscription modal" }),
       successMessage: f.text({
@@ -2324,7 +2325,7 @@ export const imported = [
         // One choice among the newsletter configurations, which stores it and copies its list key (INPUT-6).
         { label: "Newsletter list", pick: { ref: "reference", copy: { listKey: "listKey" } } },
       ),
-      title: f.text({ default: "Sign up for our public policy newsletter" }),
+      title: f.text({ initial: "Sign up for our public policy newsletter", placeholder: "Our government is complex. Our data doesn’t have to be." }),
       subscribeText: f.text({
         label: "Description",
         help: "Description to display below the title",
@@ -2360,7 +2361,7 @@ export const imported = [
     mode: "static",
     group: "Custom components",
     props: {
-      title: f.text({ default: "Inflation Calculator" }),
+      title: f.text({ initial: "Inflation Calculator" }),
       submitButtonText: f.text({ label: "Button text", default: "Submit" }),
       // QUIET-4: the consumer price index by month, and the form's fields from the address, read with the page.
       series: f.query("gold-cpi-table", {
@@ -2897,7 +2898,7 @@ export const imported = [
         {
           label: "Basic page formats",
           help: "Which basic pages to list. Leave it empty to list them all.",
-          default: [
+          initial: [
             "newsletter-page",
             "video-landing-page",
             "hub-page",

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { defineConfig } from "../config/define";
 import { page } from "../schema/config";
-import { f } from "../schema/fields";
+import { applyDefaults, f } from "../schema/fields";
 import { comp } from "../test/fixture";
 import type { Block } from "../schema/blocks";
 import { allowedComponents, canPlace, canRemove } from "./constraints";
@@ -80,4 +80,16 @@ test("new blocks carry their defaults and component version; copies get fresh id
   const copy = cloneBlock(tree()[0]!, () => `copy${next++}`);
   expect(ids([copy])).toEqual([["copy0", [["copy1", ["copy2"]]]]]);
   expect(copy.slots?.children?.[0]?.type).toBe("Grid");
+});
+
+test("DEF-1: a new block starts with a field's starting value, while a stored block without it is drawn by its default", () => {
+  const props = {
+    title: f.text({ initial: "Sign up", default: "Our data" }),
+    note: f.text({ initial: "Read more" }),
+    link: f.object({ size: f.select(["Small", "Large"], { initial: "Small", default: "Large" }) }, { required: true }),
+  };
+  const withStart = defineConfig({ components: [comp("Ask", props)], pages: [page("p", { route: "/*path", allow: ["Ask"] })] });
+  expect(createBlock(withStart, "Ask", "n1").props).toEqual({ title: "Sign up", note: "Read more", link: { size: "Small" } });
+  expect(applyDefaults(props, {})).toEqual({ title: "Our data" });
+  expect(applyDefaults(props, { link: {} })).toEqual({ title: "Our data", link: { size: "Large" } });
 });

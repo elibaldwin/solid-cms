@@ -137,6 +137,7 @@ export function applyOp(doc: EditableDoc, op: Op): Op {
 
 /** An empty value for a field, so a new block or list item can render before it is filled in. */
 export function emptyValue(field: AnyField): unknown {
+  if (field.options.initial !== undefined) return field.options.initial;
   if (field.options.default !== undefined) return field.options.default;
   const nested = fieldsOf(field);
   if (nested) return initialValues(nested);
@@ -150,10 +151,11 @@ export function emptyValue(field: AnyField): unknown {
   return undefined;
 }
 
-/** Starting values for a set of fields: declared defaults, and empty values for required fields that have none. */
+/** Starting values for a set of fields: declared starting values and defaults, and empty values for required fields that have none. */
 export function initialValues(fields: FieldMap): Record<string, unknown> {
   const values = applyDefaults(fields, {});
   for (const [name, field] of Object.entries(fields)) {
+    if (field.options.initial !== undefined) values[name] = field.options.initial;
     if (values[name] !== undefined || !field.options.required) continue;
     const empty = emptyValue(field);
     if (empty !== undefined) values[name] = empty;

@@ -26,8 +26,8 @@ test("REL-1: related pages are those in the page's category, then its secondary 
   ready(testInfo.project.name);
   await page.goto(PATH);
   const related = page.getByRole("region", { name: "Keep exploring" });
-  await expect(related.locator(".uf-card-title")).toHaveText(["Rivers explained", "Flow in the US", "Flow in Ashford", "Lake levels"]);
-  expect(await related.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href")))).toEqual(["/explainers/rivers", "/answers/flow/us", "/answers/flow/ashford", "/lake-levels"]);
+  await expect(related.locator(".uf-card-title")).toHaveText(["Rivers explained", "Flow in the US", "Flow in Ashford", "River charts"]);
+  expect(await related.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href")))).toEqual(["/explainers/rivers", "/answers/flow/us", "/answers/flow/ashford", "/river-charts"]);
 });
 
 test("REL-3: an answer card reads its page through its reference: the page's card and its address", async ({ page }, testInfo) => {
@@ -70,6 +70,22 @@ test("QUIET-3, MATCH-8: a newsletter ask says what its configuration says; submi
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await expect(page.getByRole("button", { name: "Get the river letter" })).toBeFocused();
+});
+
+test("DEF-1: a block stored without a value its registration starts new blocks with is drawn as live draws it", async ({ page }, testInfo) => {
+  ready(testInfo.project.name);
+  await page.goto("/answers/flow/defaults");
+  // The highlighted ask's own title, not the registration's starting one.
+  await expect(page.locator(".uf-nl-highlight").getByRole("heading")).toHaveText("Our government is complex. Our data doesn’t have to be.");
+  // A breadcrumb with no separator chosen is drawn with lines.
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveAttribute("data-separator", "line");
+  // A related list with no formats chosen lists basic pages of every format.
+  await expect(page.getByRole("region", { name: "More on rivers" }).locator(".uf-card-title")).toHaveText(["River charts", "Lake levels"]);
+  // The collapsed ask's panel has no description of its own.
+  await page.getByRole("button", { name: "Open the river letter" }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("heading")).toHaveText("Get weekly insights");
+  await expect(sheet.locator(".uf-subscribe-text")).toHaveCount(0);
 });
 
 test("QUIET-3, MATCH-8: a video shows YouTube's thumbnail and asks its player's host for nothing until the reader presses play, then shows the host's own player, in place or over the whole screen", async ({ page }, testInfo) => {

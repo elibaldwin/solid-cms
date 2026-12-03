@@ -108,7 +108,7 @@ export default function InflationCalculator(props: { title?: string; submitButto
   return (
     <section id={props.id} class="uf-calc" aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`} class="uf-calc-title display-2" data-cms-edit={editable("title")}>
-        {props.title || "Inflation Calculator"}
+        {props.title}
       </h2>
       <Show when={chosen()} fallback={<p class="uf-note body-sm">The price data isn't available.</p>}>
         {(at) => (

@@ -27,7 +27,7 @@ export default function InlineNewsletterCollapsed(props: {
           grey={props.variant === "Fill" && props.greyBackground}
           toggle={shown(undefined, "toggleText", props.toggleText, DEFAULT_TOGGLE)}
           title={shown(list()?.title, "modalTitle", props.modalTitle, DEFAULT_TITLE)}
-          description={shown(list()?.description, "modalDescription", props.modalDescription, DEFAULT_DESCRIPTION)}
+          description={shown(list()?.description, "modalDescription", props.modalDescription)}
           disclaimer={props.subscribeDisclaimer}
         />
       }

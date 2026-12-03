@@ -5,6 +5,13 @@ export interface FieldOptions<Stored> {
   /** A text field edited as several lines: `f.multiline()` sets it. Stored as plain text all the same. */
   multiline?: boolean;
   default?: Stored;
+  /**
+   * What a new block or item starts with, where that isn't what is drawn when the value is missing (DEF-1): a stored
+   * block without the value is drawn by `default`, or by the component's own fallback when there is none.
+   */
+  initial?: Stored;
+  /** Shown in the field while it is empty: what the block draws then. */
+  placeholder?: string;
   help?: string;
   /** What the editor calls the field. Defaults to its name in words ("seoTitle" becomes "Seo title"). */
   label?: string;
