@@ -862,6 +862,8 @@ Told that Cloudflare, Fastly, CloudFront, Akamai, Vercel and Netlify all take a 
 
 Now DEPS-1 to DEPS-4 as M71 and FRESH-1 to FRESH-3 and PURGE-1 to PURGE-3 as M72. Left for a later talk, on the owner's word: what a full purge does to the origin's load, and with it a deploy that purges less than everything.
 
+Later the same day. DEPS-4 first asked for every page of the full import to be read, three times. The first run read all 37,299 pages in 45 minutes and failed on a query before writing anything; the second, changed to read four at a time, kept every page's dependency list and held 15 GB on the owner's 16 GB machine before it was stopped. The owner: "can you try to modify the approach so that it doesn't require such large scans?" Now a fixed sample of about 2,000 pages, with the pages nearest each change read exactly, in minutes and under 1 GB (v10.33).
+
 ## 75. Solid looked back on, what a page sends, and the place picker as an island (2026-12-03)
 
 The owner: "I want to look back at the choice of Solid as a framework for the project; I initially picked it partially out of curiousity (because I hadn't used it in a project before) and partially because I thought that its fine-grained reactivity and support for islands could be a good fit. How do you think this has turned out? what has worked well or been challenging? Then I'm curious to look a bit at the code that gets bundled and sent for real pages on the site, how tree-shaking etc has worked out for components being used on pages, that kind of thing".
