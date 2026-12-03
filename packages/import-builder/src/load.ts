@@ -1,6 +1,6 @@
 import { ASSET_TYPE, FRAGMENT_TYPE, fieldsOf, isRef, itemOf, regionBlock, type AnyField, type CmsConfig } from "@cms/core";
 import { columnName, quote, tableName } from "@cms/core/server";
-import type { AssetLibrary } from "@cms/core/assets";
+import { UPLOAD_TYPES, type AssetLibrary } from "@cms/core/assets";
 import type { Cms } from "@cms/core/server";
 import { draftsFile, parseEntry, type Analysis, type IndexEntry, type Rewrite } from "./analyze";
 import { ASSET_URL, type BuilderEntry, type BuilderModel } from "./builder";
@@ -254,7 +254,8 @@ async function loadAssets(options: LoadOptions, source: ExportSource, report: Lo
   if (!options.assets) return library;
   const { source: files, library: target } = options.assets;
   const json = async <T>(path: string, fallback: T): Promise<T> => ((await files.has(path)) ? ((JSON.parse(await files.text(path)) as T) ?? fallback) : (await source.has(path)) ? (JSON.parse(await source.text(path)) as T) : fallback);
-  const manifest = await json<Record<string, { file: string | null; status: number | string }>>("assets/download-manifest.json", {});
+  type Download = { file: string | null; status: number | string; contentType?: string };
+  const manifest = await json<Record<string, Download>>("assets/download-manifest.json", {});
   const described = await json<Record<string, { name?: string; folder?: string }>>("assets/library-assets.json", {});
   const folders = await json<{ id: string; name: string; parentFolder: string | null }[]>("assets/library-folders.json", []);
   const folderById = new Map(folders.map((folder) => [folder.id, folder]));
@@ -264,15 +265,15 @@ async function loadAssets(options: LoadOptions, source: ExportSource, report: Lo
     return names.length > 0 ? names.join("/") : undefined;
   };
   // Each file from the first source that has it: the archive, then the folders of files fetched since.
-  const downloads = new Map<string, { name: string; from: ExportSource }>();
-  const add = (from: ExportSource, records: Record<string, { file: string | null; status: number | string }>) => {
+  const downloads = new Map<string, { name: string; from: ExportSource; type?: string }>();
+  const add = (from: ExportSource, records: Record<string, Download>) => {
     for (const [url, record] of Object.entries(records)) {
       const asset = new RegExp(ASSET_URL.source).exec(url)?.[1];
-      if (asset && record.status === 200 && record.file && !downloads.has(asset)) downloads.set(asset, { name: record.file, from });
+      if (asset && record.status === 200 && record.file && !downloads.has(asset)) downloads.set(asset, { name: record.file, from, ...(record.contentType ? { type: record.contentType } : {}) });
     }
   };
   add(files, manifest);
-  for (const more of options.assets.more ?? []) if (await more.has("assets/download-manifest.json")) add(more, JSON.parse(await more.text("assets/download-manifest.json")) as Record<string, { file: string | null; status: number | string }>);
+  for (const more of options.assets.more ?? []) if (await more.has("assets/download-manifest.json")) add(more, JSON.parse(await more.text("assets/download-manifest.json")) as Record<string, Download>);
   // MODEL-5: an entry's editor thumbnail isn't an asset, nor a file with the same bytes that content doesn't name. One
   // the content does name is kept, whatever it shows. Those already in the library go, unless something uses them.
   const bytesOf = async (asset: string) => {
@@ -287,7 +288,12 @@ async function loadAssets(options: LoadOptions, source: ExportSource, report: Lo
     if (data) thumbnailBytes.add(sha256(data));
   }
   const gone: string[] = [];
-  for (const [asset, { name, from }] of [...downloads].sort(([a], [b]) => (a < b ? -1 : 1))) {
+  // A file fetched from an address with no extension is saved as ".bin": named by the type it was served as.
+  const named = (name: string, type: string | undefined) => {
+    const extension = Object.entries(UPLOAD_TYPES).find(([, mime]) => mime === type?.split(";")[0]?.trim())?.[0];
+    return extension && name.endsWith(".bin") ? `${name.slice(0, -4)}.${extension}` : name;
+  };
+  for (const [asset, { name, from, type }] of [...downloads].sort(([a], [b]) => (a < b ? -1 : 1))) {
     if (thumbnail.has(asset)) {
       notes.add("asset.thumbnail", "asset", "entries' editor thumbnails (their screenshot), not made assets", asset);
       if (library.has(asset)) gone.push(asset);
@@ -309,7 +315,7 @@ async function loadAssets(options: LoadOptions, source: ExportSource, report: Lo
     if (!(await from.has(path))) continue;
     try {
       const folder = folderPath(described[asset]?.folder);
-      await target.upload({ name: described[asset]?.name || name, data: await from.bytes(path) }, { id: asset, ...(folder ? { folder } : {}) });
+      await target.upload({ name: described[asset]?.name || named(name, type), data: await from.bytes(path) }, { id: asset, ...(folder ? { folder } : {}) });
       library.add(asset);
       report.assets.uploaded++;
     } catch (error) {

@@ -180,11 +180,15 @@ test("FILES-3: a folder of files fetched since, laid out as the archive, adds wh
     // The archive's one-pixel image, as the file fetched for the asset it lacked.
     const pixel = Object.values(manifest as Record<string, { file?: string | null }>).find((record) => record.file)!.file!;
     await writeFile(join(fetched, "assets/files", `${ASSETS.gone}.png`), await assets.bytes(`assets/files/${pixel}`));
-    await writeFile(join(fetched, "assets/download-manifest.json"), JSON.stringify({ [goneUrl]: { file: `${ASSETS.gone}.png`, status: 200 } }));
+    // A file fetched from an address with no extension is saved as ".bin", and named by the type it was served as.
+    const sheet = "a0000000000000000000000000000007";
+    await writeFile(join(fetched, "assets/files", `${sheet}.bin`), new TextEncoder().encode("year,rain\n2025,31\n"));
+    await writeFile(join(fetched, "assets/download-manifest.json"), JSON.stringify({ [goneUrl]: { file: `${ASSETS.gone}.png`, status: 200 }, [goneUrl.replace(ASSETS.gone, sheet)]: { file: `${sheet}.bin`, contentType: "text/csv; charset=utf-8", status: 200 } }));
     const otherLibrary = createAssetLibrary({ cms: other, storage: fileStorage({ dir: join(dir, "media-fetched"), baseUrl: "/media" }), transformer: sharpTransformer() });
     const loaded = await load(source, { cms: other, mapping, analysis, index, state: emptyState(), models: ["station"], assets: { source: assets, library: otherLibrary, more: [openExport(fetched)] } });
-    expect(loaded.assets).toMatchObject({ uploaded: 2 });
+    expect(loaded.assets).toMatchObject({ uploaded: 3, refused: 0 });
     expect((await other.get(ASSETS.gone, "published"))?.data).toMatchObject({ mime: "image/png" });
+    expect((await other.get(sheet, "published"))?.data).toMatchObject({ mime: "text/csv", filename: `${sheet}.csv` });
   } finally {
     await fresh.close();
   }
