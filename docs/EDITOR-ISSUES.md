@@ -896,6 +896,8 @@ The owner: "hmm what's the complexity on those platform changes? both sound reas
 Now ISLAND-1 to ISLAND-6, as M73, after M72. The inline stylesheet is not in it: measured here, and not yet asked about.
 
 
+ISLAND-4's count (2026-12-03, from the database, 15 s): 1,496 of 36,445 pages with a picker have no island, 4.1%. The owner: "what are some examples of pages that didn't previously have an island? i'm surprised there are any answer pages without at least one chart". They are the pages that say the data isn't available: 1,221 county pages of "How many people live in subsidized housing", 274 of "How many subsidized housing units are available", and Tennessee's student-teacher ratio; a text box and no chart. Shown that, the owner: "i don't think it's worth the extra complexity to maintain two versions of the picker script just for those pages. we can loosen the requirement and go to just a single picker implementation that adds some js to those pages". v10.39: no load on first use.
+
 ## 76. Long runs and hangs the owner had to catch (2026-12-03)
 
 The owner, after asking "progress?" and being told the build session's measurement held 15 GB and had not moved for seven minutes: "I've had to intervene quite a few times over the course of this project to prevent overly long verification runs and things hanging without being noticed either by you or the cli session. I don't know exactly what changes need to be made but I'd appreciate if I had to intervene on this type of thing less often."
