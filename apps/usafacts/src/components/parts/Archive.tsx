@@ -4,6 +4,7 @@ import { For, Show } from "solid-js";
 import { publicHref } from "../../links";
 import { Arrow } from "../newsletter/newsletter";
 import { Icon } from "../../icons/Icon";
+import { dayOf, formatDate, LONG } from "../../dates";
 import { LayoutGrid } from "../layout/LayoutGrid";
 
 interface Item {
@@ -17,12 +18,8 @@ interface Card {
   items?: Item[];
 }
 
-/** "October 5, 2026", as the live site writes an item's date, in UTC so the page reads the same everywhere. */
-export function itemDate(date: string | undefined): string | undefined {
-  if (!date) return undefined;
-  const at = new Date(date);
-  return Number.isNaN(at.getTime()) ? undefined : new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(at);
-}
+/** "October 5, 2026", as the live site writes an item's date. */
+export const itemDate = (date: string | undefined): string | undefined => formatDate(date, LONG);
 
 function Title(props: { title?: string; caret: boolean }) {
   return (
@@ -49,7 +46,7 @@ function Cards(props: { cards: Card[] }) {
                 {(item, at) => {
                   const inner = (): JSX.Element => (
                     <>
-                      <Show when={itemDate(item.date)}>{(date) => <time class="uf-archive-date eyebrow" datetime={item.date}>{date()}</time>}</Show>
+                      <Show when={itemDate(item.date)}>{(date) => <time class="uf-archive-date eyebrow" datetime={dayOf(item.date)}>{date()}</time>}</Show>
                       <span data-cms-edit={editable(`cards.${index()}.items.${at()}.title`)}>{item.title}</span>
                       <Arrow class="uf-archive-arrow" />
                     </>

@@ -69,7 +69,9 @@ test("an archive with its arrow folds its cards away and opens them; without one
   await letters.getByRole("heading", { name: "Past letters" }).click();
   await expect(spring).toBeVisible();
   await expect(spring).toHaveAttribute("href", "/harbor/spring-tides");
+  // TZ-2: an evening in the site's zone is that day, on the page and in the time's datetime.
   await expect(spring.locator("time")).toHaveText("March 2, 2026");
+  await expect(spring.locator("time")).toHaveAttribute("datetime", "2026-03-02");
   await expect(letters.getByText("The pier reopens")).toBeVisible();
   await expect(letters.getByRole("link", { name: /The pier reopens/ })).toHaveCount(0);
   await letters.getByRole("heading", { name: "Past letters" }).click();

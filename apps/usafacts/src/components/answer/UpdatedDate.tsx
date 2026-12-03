@@ -1,11 +1,9 @@
 import { Show } from "solid-js";
+import { formatDate, LONG } from "../../dates";
 import { isoDate } from "./dates";
 import { useShell } from "./shell";
 
-const longDate = (date: string | undefined) => {
-  const at = date ? new Date(date) : undefined;
-  return at && !Number.isNaN(at.getTime()) ? new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(at) : undefined;
-};
+const longDate = (date: string | undefined) => formatDate(date, LONG);
 
 /** When the page's data was last updated: the page's own date, else its newest dataset's. With neither, nothing. */
 export default function UpdatedDate(props: { showIcon?: boolean; id?: string; class?: string }) {

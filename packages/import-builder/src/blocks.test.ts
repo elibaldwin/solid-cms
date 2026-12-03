@@ -338,3 +338,16 @@ test("issue 58: a wrapper the config unwraps is replaced by the blocks it held, 
   expect(said).toContain("unwrapped.styles.Wrapper");
   expect(said.some((key) => key.startsWith("block.unmapped") || key.startsWith("component.gone"))).toBe(false);
 });
+
+test("TZ-3: in a site with a zone, a date and time that is a picked day is stored as its midnight there, and said; a real time and a date stay", () => {
+  const config = defineConfig({ site: { timeZone: "America/Los_Angeles" } });
+  const said: string[] = [];
+  const notes = { add: (key: string) => void said.push(key) } as unknown as TransformContext["notes"];
+  const transform = { config, mapping: { components: {}, renamed: {} }, available: () => true, exists: () => true, assets: new Set(), palette: new Map(), dangling: "null", inlineAssets: false, notes } as unknown as TransformContext;
+  const convert = makeConverter(transform, newScope("article", "article"));
+  expect(convert.value(f.datetime(), "2025-06-23T05:00:00.000Z", "publishedTimestamp")).toBe("2025-06-23T07:00:00.000Z");
+  expect(convert.value(f.datetime(), "2025-06-23T00:00:00.000Z", "publishedTimestamp")).toBe("2025-06-23T07:00:00.000Z");
+  expect(convert.value(f.datetime(), "2025-06-24T02:13:00.000Z", "updatedTimestamp")).toBe("2025-06-24T02:13:00.000Z");
+  expect(convert.value(f.date(), "2025-06-23T05:00:00.000Z", "date")).toBe("2025-06-23");
+  expect(said).toEqual(["value.datetime-day", "value.datetime-day"]);
+});

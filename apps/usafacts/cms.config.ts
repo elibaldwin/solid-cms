@@ -6,6 +6,7 @@ import { liveWrapperStyles } from "./src/design/wrapper";
 import { seo } from "@cms/seo";
 import { insertGroups } from "./src/schema/insert";
 import { scenes } from "./src/editor/scenes";
+import { SITE_ZONE } from "./src/dates";
 
 // The schema is source kept by hand (src/schema), ejected from the Builder import (BASE-1, DECISIONS 0118). A change to it
 // needs a migration.
@@ -27,7 +28,7 @@ export default defineConfig({
   richText: { highlightThemes, bodyColor: "#1d1c1d", colorAliases },
   remoteHosts,
   // The site's hosts, and Builder's preview hosts left in links by mistake (LINK-3): an address on them is its path (INPUT-7).
-  site: { hosts: ["usafacts.org", "www.usafacts.org", "builder.usafacts.org", "builder.qa.usafacts.org"] },
+  site: { hosts: ["usafacts.org", "www.usafacts.org", "builder.usafacts.org", "builder.qa.usafacts.org"], timeZone: SITE_ZONE },
   styleOutput: liveWrapperStyles,
   // ICON-5: an icon field is chosen from the set, by name and picture.
   plugins: [iconInput(), seo()],

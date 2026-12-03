@@ -51,7 +51,7 @@ await put("answer-page", 3, {
   ],
 });
 await put("explanser-page", 4, { title: "What moves the cove's tides?", path: "/explainers/cove-tides", question: id(2), category: id(1), blocks: [chart("cove-moon")] });
-await put("article-page", 5, { title: "Harbors at a glance", path: "/articles/harbors-at-a-glance", category: id(1), description: "Every harbor on the coast, counted.", publishedTimestamp: "2026-03-02", updatedTimestamp: "2026-03-02", image: { url: "https://cdn.usafacts.org/invented/harbors.png" }, blocks: [] });
+await put("article-page", 5, { title: "Harbors at a glance", path: "/articles/harbors-at-a-glance", category: id(1), description: "Every harbor on the coast, counted.", publishedTimestamp: "2026-03-02T08:00:00.000Z", updatedTimestamp: "2026-03-02T08:00:00.000Z", image: { url: "https://cdn.usafacts.org/invented/harbors.png" }, blocks: [] });
 await put("guide-page", 6, { title: "Coves: a data-driven guide", path: "/guides/coves", description: "What the coves hold.", thumbnail: { url: "https://cdn.usafacts.org/invented/coves-guide.png" }, blocks: [] });
 await put("basic-page", 7, {
   title: "The quiet harbor",
@@ -65,7 +65,7 @@ await put("basic-page", 7, {
   blocks: [],
 });
 await put("snapshot-guide-page", 8, { title: "The coves in numbers", path: "/reports/coves-in-numbers", description: "Every cove, by the numbers.", image: { url: "https://cdn.usafacts.org/invented/coves-report.png" }, blocks: [] });
-await put("article-page", 14, { title: "Tide charts", path: "/articles/the-viz-lab/tide-charts", contentFormat: "viz-lab-page", category: id(1), publishedTimestamp: "2026-03-04", updatedTimestamp: "2026-03-05", image: { url: "https://cdn.usafacts.org/invented/tide-charts.png" }, blocks: [] });
+await put("article-page", 14, { title: "Tide charts", path: "/articles/the-viz-lab/tide-charts", contentFormat: "viz-lab-page", category: id(1), publishedTimestamp: "2026-03-04T08:00:00.000Z", updatedTimestamp: "2026-03-05T08:00:00.000Z", image: { url: "https://cdn.usafacts.org/invented/tide-charts.png" }, blocks: [] });
 await put("basic-page", 15, {
   title: "Harbor films",
   path: "/harbor-films",
@@ -98,8 +98,8 @@ await put("article-page", 16, {
   title: "Harbor tides by month",
   path: "/articles/harbor-tides",
   category: id(1),
-  publishedTimestamp: "2026-03-06",
-  updatedTimestamp: "2026-03-06",
+  publishedTimestamp: "2026-03-06T08:00:00.000Z",
+  updatedTimestamp: "2026-03-06T08:00:00.000Z",
   image: { url: "https://cdn.usafacts.org/invented/harbor-tides.png" },
   blocks: [
     tides("monthly", "How high the tide rose in each harbor", "Meters above low water, month by month", "https://cdn.usafacts.org/invented/harbor-tides.csv"),

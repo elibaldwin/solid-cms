@@ -33,7 +33,7 @@ await put("question", 7, { shortName: "Water", question: "How warm is the water?
 await put("asset", 8, { url: "/svg/arrowhead--down.svg", mime: "image/svg+xml", width: 16, height: 16 });
 const answer = (n: number, title: string, data: Record<string, unknown>) => put("answer-page", n, { title, path: `/answers/reefs/${slug(title)}`, question: id(7), category: id(1), ...data });
 const article = (n: number, title: string, data: Record<string, unknown>) =>
-  put("article-page", n, { title, path: `/articles/${slug(title)}`, image: { asset: id(8) }, publishedTimestamp: "2026-03-02", updatedTimestamp: "2026-03-02", category: id(1), ...data });
+  put("article-page", n, { title, path: `/articles/${slug(title)}`, image: { asset: id(8) }, publishedTimestamp: "2026-03-02T08:00:00.000Z", updatedTimestamp: "2026-03-02T08:00:00.000Z", category: id(1), ...data });
 const explainer = (n: number, title: string, data: Record<string, unknown>) => put("explanser-page", n, { title, path: `/explainers/reefs/${slug(title)}`, question: id(7), category: id(2), ...data });
 
 await explainer(10, "Kelp forests explained", {});

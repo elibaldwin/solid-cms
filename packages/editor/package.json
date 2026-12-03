@@ -17,7 +17,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "bun --bun vitest run"
+    "test": "TZ=America/New_York bun --bun vitest run"
   },
   "dependencies": {
     "@cms/core": "workspace:*",

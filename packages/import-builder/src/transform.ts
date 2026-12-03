@@ -1,4 +1,4 @@
-import { choicesFromOf, fieldsOf, isFileField, isImageField, isRef, itemOf, type AnyField, type CmsConfig } from "@cms/core";
+import { choicesFromOf, dayAsSiteMidnight, fieldsOf, isFileField, isImageField, isRef, itemOf, type AnyField, type CmsConfig } from "@cms/core";
 import type { ImportEntry } from "@cms/core/server";
 import { isCssColor } from "@cms/core/color";
 import type { SiteLinks } from "./links";
@@ -248,7 +248,11 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
       case "datetime": {
         const date = dateOf(raw);
         if (!date) return void lose("value.not-a-date", "values that aren't dates in date fields, left out", path);
-        return field.kind === "date" ? date.toISOString().slice(0, 10) : date.toISOString();
+        if (field.kind === "date") return date.toISOString().slice(0, 10);
+        // TZ-3: a day picked in a mainland US zone is that day's midnight in the site's.
+        const moved = dayAsSiteMidnight(date.toISOString(), ctx.config.site.timeZone);
+        if (moved !== date.toISOString()) ctx.notes.add("value.datetime-day", "folded", "dates and times that are a day someone picked, stored as midnight in the site's zone (TZ-3)", at(path), where(path));
+        return moved;
       }
       case "select": {
         if (choicesFromOf(field)) return typeof raw === "string" && raw.trim() !== "" ? raw.trim() : undefined;

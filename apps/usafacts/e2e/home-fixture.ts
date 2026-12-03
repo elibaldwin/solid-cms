@@ -30,8 +30,8 @@ await put("article-page", 4, {
   description: "Rivers carry sand in faster than the tide takes it out.",
   category: id(6),
   image: { url: "https://cdn.usafacts.org/invented/silt.png" },
-  publishedTimestamp: "2026-04-01",
-  updatedTimestamp: "2026-04-02",
+  publishedTimestamp: "2026-04-01T07:00:00.000Z",
+  updatedTimestamp: "2026-04-02T07:00:00.000Z",
   blocks: [],
 });
 await put("basic-page", 5, {

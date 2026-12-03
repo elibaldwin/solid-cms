@@ -4,6 +4,7 @@ import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import ArrowCarousel from "../layout/ArrowCarousel";
 import { VideoStill } from "./frame";
+import { formatDate, SHORT } from "../../dates";
 import { publicHref } from "../../links";
 import { LayoutGrid } from "../layout/LayoutGrid";
 
@@ -20,10 +21,7 @@ interface Video {
   comingSoonReleaseDate?: string;
 }
 
-const released = (value: string | undefined) => {
-  const date = value ? new Date(value) : undefined;
-  return date && !Number.isNaN(date.getTime()) ? new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(date) : undefined;
-};
+const released = (value: string | undefined) => formatDate(value, SHORT);
 
 const Episode = (props: { number?: number }) => (
   <Show when={typeof props.number === "number"}>

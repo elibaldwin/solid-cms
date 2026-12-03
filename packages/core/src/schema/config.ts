@@ -456,6 +456,8 @@ export interface SiteRule {
   hosts?: readonly string[];
   /** "never" unless set: a page's path has none. */
   trailingSlash?: "never" | "always";
+  /** The zone the site shows dates in ("America/Los_Angeles"); UTC unless set (TZ-2). */
+  timeZone?: string;
 }
 
 export class ConfigError extends Error {}

@@ -124,9 +124,9 @@ test("LD-1: an explainer has a NewsArticle, an article one with its own dates an
   expect(types(explainer.jsonLd)).toEqual(["NewsArticle"]);
   expect(explainer.jsonLd[0]).toMatchObject({ headline: "What moves the cove's tides?", image: ["https://cdn.usafacts.org/invented/cove-moon-share.png"] });
   const article = await head(page, "/articles/harbors-at-a-glance");
-  expect(article.jsonLd).toEqual([expect.objectContaining({ "@type": "NewsArticle", datePublished: "2026-03-02T00:00:00.000Z", dateModified: "2026-03-02T00:00:00.000Z", image: ["https://cdn.usafacts.org/invented/harbors.png"], author: expect.objectContaining({ name: "USAFacts" }) })]);
+  expect(article.jsonLd).toEqual([expect.objectContaining({ "@type": "NewsArticle", datePublished: "2026-03-02T08:00:00.000Z", dateModified: "2026-03-02T08:00:00.000Z", image: ["https://cdn.usafacts.org/invented/harbors.png"], author: expect.objectContaining({ name: "USAFacts" }) })]);
   const vizLab = await head(page, "/articles/the-viz-lab/tide-charts");
-  expect(vizLab.jsonLd).toEqual([expect.objectContaining({ datePublished: "2026-03-04T00:00:00.000Z", dateModified: "2026-03-05T00:00:00.000Z", author: expect.objectContaining({ name: "The USAFacts Viz Lab" }) })]);
+  expect(vizLab.jsonLd).toEqual([expect.objectContaining({ datePublished: "2026-03-04T08:00:00.000Z", dateModified: "2026-03-05T08:00:00.000Z", author: expect.objectContaining({ name: "The USAFacts Viz Lab" }) })]);
   expect((await head(page, "/guides/coves")).jsonLd).toEqual([]);
 });
 

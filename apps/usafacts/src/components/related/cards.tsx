@@ -3,6 +3,7 @@ import { For, Match, Show, Switch } from "solid-js";
 import { pictureOf, type PagePictures } from "./picture";
 import { Arrow } from "../newsletter/newsletter";
 import { Icon } from "../../icons/Icon";
+import { formatDate, SHORT } from "../../dates";
 
 /** A page as a related list's query returns it: what every page type has, and what only some do. */
 export interface PageCard extends PagePictures {
@@ -82,12 +83,8 @@ export const shown = (list: unknown): PageCard[] => (((list as { items?: unknown
 
 const TYPES: Readonly<Record<string, string>> = { "answer-page": "Answer", "article-page": "Article", "explanser-page": "Explainer", "basic-page": "Page" };
 
-/** "Mar 2, 2026", in UTC, as a listing dates an article. */
-export function listingDate(date: string | undefined): string | undefined {
-  if (!date) return undefined;
-  const at = new Date(date);
-  return Number.isNaN(at.getTime()) ? undefined : new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(at);
-}
+/** "Mar 2, 2026", as a listing dates an article. */
+export const listingDate = (date: string | undefined): string | undefined => formatDate(date, SHORT);
 
 /**
  * The page's own picture, or the site's mark where it has none: every card that draws a page's image reads it here, as

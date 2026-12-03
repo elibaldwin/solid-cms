@@ -108,8 +108,8 @@ await put("article-page", 4, {
   description: "A flood, step by step.",
   category: id(1),
   image: { url: "https://cdn.usafacts.org/invented/river.png" },
-  publishedTimestamp: "2026-05-01",
-  updatedTimestamp: "2026-05-02",
+  publishedTimestamp: "2026-05-01T07:00:00.000Z",
+  updatedTimestamp: "2026-05-02T07:00:00.000Z",
   blocks: [
     text("intro", "Floods start far upstream."),
     {

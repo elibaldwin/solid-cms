@@ -15,6 +15,7 @@ import { extensionsOf } from "../extensions";
 import { entryHref, fieldLabel } from "../shell/labels";
 import { useEnv } from "../shell/env";
 import { RefPicker } from "./RefPicker";
+import { DateTimeInput } from "./DateTimeInput";
 // The rich text editor brings ProseMirror with it, most of the editor's weight. It is fetched when a form first shows one.
 const RichTextInput = lazy(() => import("./RichTextInput").then((module) => ({ default: module.RichTextInput })));
 
@@ -62,7 +63,6 @@ function imageScope(field: AnyField, valueOf: (name: string) => unknown): { unde
   return { ...(under ? { under } : {}), ...(names ? { names, narrowedBy: key!.toLowerCase().replace(/_/g, " ") } : {}) };
 }
 
-const toLocal = (iso: unknown) => (typeof iso === "string" && !Number.isNaN(Date.parse(iso)) ? new Date(iso).toISOString().slice(0, 16) : "");
 
 function JsonInput(props: { value: unknown; onChange: (value: unknown) => void }) {
   const shown = (value: unknown) => (value === undefined ? "" : JSON.stringify(value, null, 2));
@@ -390,11 +390,7 @@ export function FieldInput(props: Props) {
                 <Input type="date" value={(props.value as string | undefined) ?? ""} onInput={(event) => set(event.currentTarget.value || undefined)} />
               </Match>
               <Match when={props.field.kind === "datetime"}>
-                <Input
-                  type="datetime-local"
-                  value={toLocal(props.value)}
-                  onInput={(event) => set(event.currentTarget.value ? new Date(`${event.currentTarget.value}Z`).toISOString() : undefined)}
-                />
+                <DateTimeInput value={props.value} zone={props.context.config.site?.timeZone} onChange={set} />
               </Match>
               <Match when={props.field.kind === "color"}>
                 <ColorInput tokens={props.context.config.tokens} group={(props.field as unknown as { group: string }).group} value={props.value as ColorValue | undefined} onChange={set} />

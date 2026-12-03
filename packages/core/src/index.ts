@@ -46,6 +46,7 @@ export { applyResolved, resolveRichText, resolvedValue, type ResolvedRefs } from
 export { DEFAULT_HEADINGS, DESIGN_MARKS, legacyMarks, type DesignMark } from "./content/richtext";
 export { isCssColor, nearestColorToken, type ColorRules } from "./style/color";
 export { presentProps, presentValue } from "./content/present";
+export { dayAsSiteMidnight, siteDate, siteDay, siteYear, zoneLabel } from "./content/dates";
 export { extractExternal, extractRefs } from "./content/refs";
 export { emptyQueryResult, queryInputsOf, queryUrlParams } from "./schema/queries";
 export { fieldsOf, itemOf, isFileField, isImageField, isQuery, isRef, isShown, choicesFromOf, choiceSlug, type ColorValue, type QueryWhere, type ShowIf, type FolderRule, type NarrowRule, type PickRule } from "./schema/fields";

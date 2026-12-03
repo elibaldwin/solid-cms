@@ -22,8 +22,8 @@ await put("question", 2, { shortName: "Office", question: "What does a harbor of
 await put("question", 3, { shortName: "Article", question: "What is a harbor article?", category: id(1) });
 await put("agency", 4, { name: "Harbor Board", url: "https://harbors.example.org" });
 await put("source", 5, { name: "Mooring records", agency: id(4) });
-await put("dataset", 6, { pyriteId: "x-1", name: "Moorings", lastRetrieved: "2026-02-03T00:00:00Z", agency: id(4), source: id(5) });
-await put("dataset", 7, { pyriteId: "x-2", name: "Berths", lastRetrieved: "2026-05-09T00:00:00Z", agency: id(4), source: id(5) });
+await put("dataset", 6, { pyriteId: "x-1", name: "Moorings", lastRetrieved: "2026-02-03T08:00:00Z", agency: id(4), source: id(5) });
+await put("dataset", 7, { pyriteId: "x-2", name: "Berths", lastRetrieved: "2026-05-09T07:00:00Z", agency: id(4), source: id(5) });
 
 const agency = (n: number, slug: string, name: string, acronym: string) =>
   put("explanser-page", n, {

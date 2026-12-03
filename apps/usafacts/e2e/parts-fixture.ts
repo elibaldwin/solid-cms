@@ -35,13 +35,13 @@ await put("basic-page", 1, {
           {
             headline: "March",
             items: [
-              { title: "Spring tides arrive", url: "/harbor/spring-tides", date: "2026-03-02T06:00:00.000Z" },
+              { title: "Spring tides arrive", url: "/harbor/spring-tides", date: "2026-03-03T03:30:00.000Z" },
               { title: "The pier reopens" },
-              { title: "Tide tables by mail", url: "https://nam02.safelinks.protection.outlook.com/?url=https%3A%2F%2Fharbor.example%2Ftides&data=05%7C02&reserved=0", date: "2026-03-09T06:00:00.000Z" },
-              { title: "A tracked letter", url: "https://ctrk.klclick1.com/l/01HARBOR_tracked", date: "2026-03-16T06:00:00.000Z" },
+              { title: "Tide tables by mail", url: "https://nam02.safelinks.protection.outlook.com/?url=https%3A%2F%2Fharbor.example%2Ftides&data=05%7C02&reserved=0", date: "2026-03-09T07:00:00.000Z" },
+              { title: "A tracked letter", url: "https://ctrk.klclick1.com/l/01HARBOR_tracked", date: "2026-03-16T07:00:00.000Z" },
             ],
           },
-          { headline: "February", items: [{ title: "Ice on the moorings", url: "/harbor/ice", date: "2026-02-09T06:00:00.000Z" }] },
+          { headline: "February", items: [{ title: "Ice on the moorings", url: "/harbor/ice", date: "2026-02-09T08:00:00.000Z" }] },
         ],
       },
     },

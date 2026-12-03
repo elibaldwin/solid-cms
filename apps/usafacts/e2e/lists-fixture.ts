@@ -39,8 +39,8 @@ const article = (n: number, title: string, data: Record<string, unknown>) =>
     title,
     path: `/articles/${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
     image: { asset: id(5) },
-    publishedTimestamp: "2026-03-02",
-    updatedTimestamp: "2026-03-02",
+    publishedTimestamp: "2026-03-02T08:00:00.000Z",
+    updatedTimestamp: "2026-03-02T08:00:00.000Z",
     category: id(1),
     ...data,
   });
@@ -51,7 +51,7 @@ await answer(13, "Sand and the tide", { category: id(2), secondaryCategory: id(1
 await article(14, "A storm diary", { tags: ["storms"] });
 await article(15, "Tide words", { tags: ["moon"], contentFormat: "glossary-page" });
 await article(16, "Our tide brief", { contentFormat: "brand-content-page", audience: ["gov-partners"], description: "What we learned about tides." });
-await article(17, "Our second tide brief", { contentFormat: "brand-content-page", audience: ["gov-partners"], description: "More on tides.", publishedTimestamp: "2026-04-01" });
+await article(17, "Our second tide brief", { contentFormat: "brand-content-page", audience: ["gov-partners"], description: "More on tides.", publishedTimestamp: "2026-04-01T07:00:00.000Z" });
 // More pages with the moon's tag than one page of its index holds.
 for (let n = 0; n < 21; n++) await answer(30 + n, `Moon fact ${String(n + 1).padStart(2, "0")}`, { category: id(2), categoryTags: ["moon"] });
 await put("tag-index-page", 60, { path: "/tags/moon/index", categoryTag: ["moon"], category: id(1), description: "Everything about the moon and the sea." });

@@ -2,13 +2,10 @@ import { editable } from "@cms/solid/edit";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { Match, Switch } from "solid-js";
 import { Icon } from "../../icons/Icon";
+import { formatDate, SHORT } from "../../dates";
 import { part } from "../../fidelity";
 
-const short = (date: unknown): string | undefined => {
-  if (typeof date !== "string" && typeof date !== "number") return undefined;
-  const at = new Date(date);
-  return Number.isNaN(at.getTime()) ? undefined : new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(at);
-};
+const short = (date: unknown): string | undefined => formatDate(date, SHORT);
 
 /** "Published Jun 23, 2025", or "Updated …" once the two dates differ by a day or more, as the site writes them. */
 export function publishedText(published: unknown, updated: unknown): string {

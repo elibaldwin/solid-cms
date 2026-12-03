@@ -22,7 +22,7 @@ function sitePath(path: string, rule: Required<SiteRule>): string {
  * own hosts made its path (LINK-1), and the closing slash the site's rule. What can't be read as an address is said so.
  */
 export function tidyAddress(input: string, site: SiteRule = {}): Tidied {
-  const rule: Required<SiteRule> = { hosts: site.hosts ?? [], trailingSlash: site.trailingSlash ?? "never" };
+  const rule: Required<SiteRule> = { hosts: site.hosts ?? [], trailingSlash: site.trailingSlash ?? "never", timeZone: site.timeZone ?? "UTC" };
   const given = input.trim();
   if (given === "" || given.startsWith("#") || given.startsWith("?")) return { ok: true, value: given };
   if (/\s/.test(given)) return { ok: false, message: "Couldn't read this address: it has a space in it." };

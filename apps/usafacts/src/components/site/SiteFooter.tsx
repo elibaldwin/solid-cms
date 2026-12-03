@@ -7,6 +7,7 @@ import { part } from "../../fidelity";
 import { InertSignUp } from "../newsletter/newsletter";
 import { GridItem } from "../layout/GridItem";
 import { LayoutGrid } from "../layout/LayoutGrid";
+import { thisYear } from "../../dates";
 
 export interface SiteFooterProps {
   statement?: string;
@@ -94,7 +95,7 @@ export default function SiteFooter(props: SiteFooterProps) {
           </ul>
         </GridItem>
         <GridItem class="uf-footer-legal" desktop={{ col: "6 / -1" }}>
-          <span>© {new Date().getFullYear()} USAFacts. All rights reserved.</span>
+          <span>© {thisYear()} USAFacts. All rights reserved.</span>
           <For each={linksOf(props.legal)}>{(link) => <a href={publicHref(link.url)}>{link.title}</a>}</For>
           <button type="button" class="uf-footer-consent" command="show-popover" commandfor="uf-footer-consent-note">
             Consent Preferences

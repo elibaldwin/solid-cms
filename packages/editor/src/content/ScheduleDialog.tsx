@@ -1,3 +1,4 @@
+import { zoneLabel } from "@cms/core";
 import { Button, Callout, Dialog, Field, Input, Select, useToast, type ToastInput } from "@cms/ui";
 import { For, Show, createEffect, createSignal, untrack } from "solid-js";
 import type { EditorApi, ScheduledChange } from "../api";
@@ -139,7 +140,7 @@ export function ScheduleDialog(props: { open: boolean; entry: string; title: str
             ]}
           />
         </Field>
-        <Field label="When" required error={problem()}>
+        <Field label="When" required error={problem()} help={zoneLabel(at() && !Number.isNaN(Date.parse(at())) ? new Date(at()) : new Date())}>
           <Input type="datetime-local" value={at()} onInput={(event) => setAt(event.currentTarget.value)} />
         </Field>
         {/* SCHED-7: an entry has one publish and one unpublish scheduled at most. */}
