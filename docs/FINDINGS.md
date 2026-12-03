@@ -1552,3 +1552,24 @@ DEPS-4's sample run (`apps/usafacts/scripts/deps.ts`, through the guard), on a c
   - The 15 GB run the peer stopped was the script's fault, not the page read's: it kept every page's tags until the reading ended. The sample run counts each page's tags as it reads them and keeps only the numbers. Reading 2,500 pages leaves the process no larger.
 - **Publish times** went from 17 to 283 ms (the place) to 8 to 36 ms: a publish now reads only what refers to the entry, and no page.
 
+## v10 — M72: Keep exploring an hour stale (2026-12-03)
+
+DEPS-4's sample run once more, the same as M71's (seed 71, 1,559 of 37,299 pages, through the guard), on a fresh copy of the full import (`cms_usafacts_m72`, made after migration 0032), with FRESH-2's hour on Keep exploring, an article's related pages and RelatedPages (DECISIONS 0205). A page's tags now include its address (PURGE-3), counted as sent. M71's numbers are those after DEPS-1 and DEPS-2.
+
+| Sample publish | M71: share of the site purged | M72: share of the site purged | M72: nearest | M72: sharing its question, purged | M72: tags sent |
+|---|--:|--:|--:|--:|--:|
+| An article's body | its own page | its own page | 1 of 1 | — | 4 |
+| An article's title | 0.9% ± 0.1 (352 ± 21) | 0.1% (24) | 1 of 1 | — | 18 |
+| An answer's body | its own page | its own page | 1 of 201 | 0 of 200 | 4 |
+| The address of an answer in the largest question | 49.1% ± 0.2 (18,320 ± 67) | 10.1% (3,762) | 201 of 201 | 200 of 200 (of 3,732) | 31 |
+| The address of an answer alone in its question | 1.2% (446 ± 14) | 0.1% (30) | 1 of 1 | — | 31 |
+| The name of the place with the most answers | 98.0% (36,545) | 97.0% (36,166) | 297 of 300 | — | 313 |
+| A tag a tag index lists, added to an article | 0.1% (23) | 0.1% (23) | 1 of 1 | — | 7 |
+| The fragment placed most | 0.0% (13) | 0.0% (13) | 13 of 13 | — | 2 |
+| The header | 100% | 100% | — | — | 2 |
+| A new article | 1.0% ± 0.1 (357 ± 21) | 0.1% (29) | — | — | 23 |
+
+- **What the hour took away:** the pages that list the changed page only in Keep exploring or Related pages. Their lists are at most an hour behind, and those pages are no longer purged by it. The margins are 0 now because what is left is all or nothing within each part of the sample.
+- **What is left is exact.** The 10.1% for an address in the largest question is that question's 3,732 answers, whose place picker lists every answer with its address (the `siblings` list), plus the place's own pages. The place's name is shown on the 33,156 answers that refer to it.
+- **The tags a page carries:** a median of 20 names (p95 29, most 80), 728 bytes as names (p95 1,097, most 3,158). Sent, each is 10 characters, so the median page's `Cache-Tag` is about 220 bytes. None passes 16 KB, none carries `all`, and 8 pages of the site send more than 50 tags (CloudFront's budget on paper).
+- **Memory and time:** 44 s under the guard, 20 s of it reading the sample. The run held at most 107 MB of its own; the guard saw at most 339 MB. Publish times 7 to 67 ms.

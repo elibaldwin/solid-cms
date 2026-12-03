@@ -210,6 +210,9 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0202 — A page depends on the view it reads of a referenced entry, not on the entry whole](#0202--a-page-depends-on-the-view-it-reads-of-a-referenced-entry-not-on-the-entry-whole) | active. 2026-12-03. DEPS-1, DEPS-3 (v10's M71) |
 | [0203 — A list is one tag, keyed by the value it filters on; globals by their type](#0203--a-list-is-one-tag-keyed-by-the-value-it-filters-on-globals-by-their-type) | active. 2026-12-03. DEPS-2, DEPS-4 (v10's M71) |
 | [0204 — A long run is started through one guard, with its limits in one table](#0204--a-long-run-is-started-through-one-guard-with-its-limits-in-one-table) | active. 2026-12-03. GUARD-1, GUARD-2 (v10's M71) |
+| [0205 — Lifetimes per site and page type, value by value; a list may be stale for a set time; what is private is never kept](#0205--lifetimes-per-site-and-page-type-value-by-value-a-list-may-be-stale-for-a-set-time-what-is-private-is-never-kept) | active. 2026-12-03. FRESH-1 to FRESH-3 (v10's M72, v10.38) |
+| [0206 — Purges go to the CDN through one interface, from a queue in the database](#0206--purges-go-to-the-cdn-through-one-interface-from-a-queue-in-the-database) | active. 2026-12-03. PURGE-1, PURGE-2 (v10's M72). Replaces the purge webhook's listener of 0149's cache-tag rule; the 16 KB budget stays, per target |
+| [0207 — Every answer carries its address's tag, so what changes what an address answers purges it](#0207--every-answer-carries-its-addresss-tag-so-what-changes-what-an-address-answers-purges-it) | active. 2026-12-03. PURGE-3 (v10's M72) |
 
 <!-- /index -->
 
@@ -2730,3 +2733,44 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - `packages/e2e/src/runs.ts` is the table: check, verify, the full import, fidelity, the sweep, deps, reads and measure, each with its usual time, and its memory and why when it isn't 2 GB. check and verify are 4.5 GB: the typecheck alone holds 3.7 GB. The root's `check` and `verify` and the usafacts scripts start through the `cms-guard` bin.
 - **Alternatives:** `ulimit`: it doesn't follow the children a run starts, and it doesn't end a run that is stuck. Watching from the session: that is what kept failing.
 - **Consequences:** a new kind of run is first run on a small part and costed (GUARD-2). Tested in guard.test for each limit, and that nothing is left running.
+
+## 0205 — Lifetimes per site and page type, value by value; a list may be stale for a set time; what is private is never kept
+
+**Status:** active. 2026-12-03. FRESH-1 to FRESH-3 (v10's M72, v10.38).
+
+- **Context:** a page said nothing of how long it could be kept (CACHE-4), so a CDN in front of the site either kept nothing or guessed. On usafacts, an address or title in a large category purged half the site through Keep exploring (0203). The owner: "1 hour sounds good as a starting point for the keep exploring sections", and of lifetimes: "we should also be able to optionally set stale-while-revalidate lifetimes for each page type".
+- **Decision:**
+  - `cache: { browser, cdn, staleWhileRevalidate, staleIfError }` on the site's config and on `page()` and `codePage()`, each a number of seconds or "90s", "30m", "1h", "1d". A page type's value wins over the site's, value by value. A value set nowhere is left out of `Cache-Control`, and with none set there is no header (CACHE-4). They are `max-age`, `s-maxage`, `stale-while-revalidate` and `stale-if-error`. A value that isn't a duration is refused at config time, naming where it was written.
+  - `tolerance` on `f.query` and `f.queryAny`: the list adds no tag to the page and no publish sends one for it. A page that draws such a list has `s-maxage` (and `max-age`, when set) capped at its smallest tolerance, and the host's page cache keeps it no longer. The page's other dependencies purge it as before.
+  - usafacts: one hour on Keep exploring (every page type's `keepExploring()`), an article's `related`, and the RelatedPages component's `pages`. RelatedPagesByCategory, GeoRelevantRelatedContent and ManualRelatedCards stay exact: the owner named the first two lists only.
+  - `cacheRules`, first in every app's middleware, sends `no-store` for anything under /admin (the editor and its API), a request with `?preview`, a response that sets a cookie, and a 5xx. A response whose headers can't change is copied.
+- **Alternatives:** a tolerance per page type: it would hold back every change to the page, not only the list's. `max-age=0` whenever anything else is set: v10.38 asks that a value set nowhere be left out.
+- **Consequences:** an answer's address in the largest category purges 10.1% of the site, against 49.1% (FINDINGS' "v10 — M72"). What it still purges is the place picker, which lists every answer of the question with its address: exact, and right. Tested in core's control.test and tolerance.test, host's routes.test, demo-news' site.spec (FRESH-1, FRESH-3) and the reference app's cache.spec (FRESH-2, a 6 s tolerance on a code page).
+
+## 0206 — Purges go to the CDN through one interface, from a queue in the database
+
+**Status:** active. 2026-12-03. PURGE-1, PURGE-2 (v10's M72). Replaces the purge webhook's listener of 0149's cache-tag rule; the 16 KB budget stays, per target.
+
+- **Context:** a publish emitted its tags to in-process listeners and, optionally, a webhook. Nothing reached a CDN, nothing retried, and a page's tags were the raw names (up to 1.7 kB). The owner: "the current usafacts site uses cloudflare, so that should be included", and "having an interface for different cdn provider adapters sounds like a good way to go". Of full purges: "they can cause serious load spikes for the source server".
+- **Decision:**
+  - `PurgeTarget`: a name, the headers its CDN reads tags from with their separator, a budget (bytes, and optionally a count and a tag length), a batch size, a rate, and `send({ tags } | { everything: true })`, which throws a `PurgeError` whose message holds no token, zone or address.
+  - `cloudflare({ zone, token, rate })`: `Cache-Tag`, comma-separated, 16 KB, `POST /client/v4/zones/<zone>/purge_cache` with `{"tags":[…]}` or `{"purge_everything":true}`, a bearer token, 100 tags a call, 5 calls a minute by default (as low as Cloudflare's free plan). `webhook(url)`: posts `{ tags }` or `{ everything: true }`, 1,000 tags a call, 10 a second.
+  - Fastly and CloudFront, on paper only: Fastly reads `Surrogate-Key`, space-separated, 16 KB, and purges by key (256 a call); CloudFront takes 50 tags a page, which a target's `budget.tags` expresses (core's cache.test checks the budget). Neither is built.
+  - `purge: () => purgeTargetsFromEnv()` in a site's config. It reads `CMS_CLOUDFLARE_ZONE`, `CMS_CLOUDFLARE_TOKEN` and `CMS_CLOUDFLARE_RATE` ("5/1m", "50/1s"), `CMS_CLOUDFLARE_API` (for the local stand-in), and `CMS_PURGE_WEBHOOK`. With none set, there is no target and nothing is sent; with a zone and no token, or the reverse, the config is refused. usafacts reads its targets this way.
+  - A page's response carries its targets' headers, or with none, both `Cache-Tag` and `Surrogate-Key`. Each name becomes a 10-character base-36 tag (`tagOf`, 51 bits of two hashes); `all` stays as it is. A page over a target's budget carries `all`. `x-cms-tags` gives each name with its tag, sent outside production or with `CMS_EXPLAIN_TAGS=1` (the e2e runs set it).
+  - The queue is `cms_purges` (target, tag name or `*`, queued, claimed) and `cms_purge_targets` (a token bucket, failures, the next try, since when it fails); built-in tables 17. A publish adds its names, merged by the key. A call is claimed under a lock on its target's row: the oldest names up to the batch, rows taken `for update skip locked`, so two processes send each name at least once and never the same row twice at a time. Sent rows are deleted; a failed call unclaims them and waits 5 s, doubling to 10 minutes. After 10 minutes of failure it is reported once, on the server's error output. A claim older than 5 minutes is taken back.
+  - A backlog waits at the target's rate and never becomes a full purge by itself. `*` is queued only when asked: `cms purge --everything` (a deploy), an import with `purge: "everything"` (`--purge-everything` in the Builder importer), or `cms.purgeEverything()`. A full purge takes every row waiting with it.
+  - The host drains the queue every second when the site has a target; a throwaway server never does.
+- **Alternatives:** sending from the publish itself: a refusal or a restart loses the purge. An outbox per process in memory: the same, and two processes would each send everything. A hashed tag only in production: a tag must be the same wherever the page was drawn, and the explain header covers development.
+- **Consequences:** no test calls a CDN: purge.test runs a Bun.serve stand-in on a free port with a fake clock (250 tags in 3 calls, a refused call sent again, a restart keeping the queue, two processes, a slow rate kept to, no backlog turned into `*`, the command's one "everything"). A page's tags are 11 bytes each in the header.
+
+## 0207 — Every answer carries its address's tag, so what changes what an address answers purges it
+
+**Status:** active. 2026-12-03. PURGE-3 (v10's M72).
+
+- **Context:** a 404 or a redirect depended on nothing, so a CDN that kept one had no tag to purge it by.
+- **Decision:**
+  - Every answer carries `a:<path>`: a page, a redirect's 301 (and the trailing-slash 301), and a 404. The host's page cache keeps a 404, and a redirect asked without a query, under the same names.
+  - A redirect added, changed or removed purges its addresses (both, when it moves). A page published where there was none, or moved, purges its old and new addresses, so the kept 404 or 301 goes.
+  - A deploy runs `cms purge --everything`. It clears every server's page cache through the shared invalidations, sends one "everything" to each target and waits for it, and says what happened. A target that doesn't answer keeps it queued, and the command exits 1.
+- **Consequences:** the reference app's cache.spec (PURGE-3) keeps a 404, adds, changes and removes a redirect there, publishes a page there and moves it, and each answer is right at once. core's purge.test checks the names each emits and that the command sends one "everything".
