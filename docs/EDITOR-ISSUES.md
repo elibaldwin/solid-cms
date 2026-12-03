@@ -784,3 +784,9 @@ What I found:
 - A difference that is ours: the block's title. Live draws "Our government is complex. Our data doesn't have to be."; ours draws "Sign up for our public policy newsletter". Now DEF-1, in M68.
 
 The owner, told that live has the same gap: "oh my bad, didn't realize the live site has the same issue". Left as it is.
+
+## 68. The link in the Subscribe sheet (2026-12-03)
+
+The owner, pointing at the "newsletter archive" link in the Subscribe sheet's text (`dialog#uf-subscribe-sheet .uf-rich-text a`): "just noticed the link styling on this doesn't match what's on the live site in the same place".
+
+Confirmed against the kept copy of the live home page with its sheet open: live's underline is magenta, 1.5 px, and stays under the pointer; ours is grey, thin, and goes under the pointer. The header's rules for its navigation links reach the rich text inside the sheet. Now LINK-1, in M68.
