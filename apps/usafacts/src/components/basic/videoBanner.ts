@@ -1,4 +1,3 @@
-import type { Block } from "@cms/core";
 import { assetOf } from "../article/asset";
 
 /** The id a basic page's own video banner is hydrated under (TOP-1): no block's id has a dash in this form. */
@@ -32,6 +31,3 @@ export function pageVideoBanner(fields: Record<string, unknown>): Record<string,
   };
 }
 
-/** The banner as a block, for the host to count among the page's interactive ones: its script is then loaded. */
-export const pageVideoBannerBlocks = (page: { type: string; fields: Record<string, unknown> } | null | undefined): Block[] =>
-  page?.type === "basic-page" && pageVideoBanner(page.fields) ? [{ id: PAGE_VIDEO_BANNER, type: "VideoBanner", props: {} }] : [];

@@ -257,6 +257,12 @@ const noticeBoard = codePage("noticeBoard", {
   queries: { notices: f.query(notice, { select: { title: true }, where: { title: { page: "board" } }, orderBy: { title: "asc" }, limit: 20, tolerance: "6s" }) },
   head: ({ fields }) => ({ title: `Notices: ${String(fields.board)}`, noindex: true }),
 });
+// Two page islands sharing a value the page holds once, one over static children (ISLAND-1, ISLAND-2).
+const islandLab = codePage("islandLab", {
+  label: "Island lab",
+  address: "/island-lab",
+  head: () => ({ title: "Island lab", noindex: true }),
+});
 // An author's page is there for each author with a handle, and for no one else.
 const authorPage = codePage("authorPage", {
   label: "Author",
@@ -305,7 +311,7 @@ export default defineConfig({
   // Editors style with the design tokens only. Raw values, and so custom CSS, are for admins.
   styleRules: ({ user }) => (user?.role === "admin" ? undefined : { raw: false }),
   types: [category, product, author, notice, blogPost, menu, fragment, siteSettings],
-  codePages: [archive, authorPage, noticeBoard],
+  codePages: [archive, authorPage, noticeBoard, islandLab],
   components: [...all, ...generic],
   pages: [
     page("landingPage", {

@@ -11,4 +11,7 @@ export const islands = {
   Tabs: lazy(() => import("./components/Tabs")),
   Newsletter: lazy(() => import("./components/Newsletter")),
   Disclosure: lazy(() => import("./components/Disclosure")),
+  // Page islands of the island lab (ISLAND-1, ISLAND-2), which no block uses.
+  LabFilter: lazy(() => import("./components/LabFilter")),
+  LabCount: lazy(() => import("./components/LabCount")),
 };

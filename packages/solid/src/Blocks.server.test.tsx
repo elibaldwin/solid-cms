@@ -4,6 +4,7 @@ import { renderToString } from "@solidjs/web";
 import { createContext, useContext } from "solid-js";
 import { expect, test, vi } from "vitest";
 import { PublishedBlocks, hasInteractiveBlocks } from "./Blocks";
+import { WrittenValues, finishIslands } from "./islands";
 import { component } from "./component";
 import { setBlockMarks } from "./marks";
 
@@ -158,4 +159,33 @@ test("FID-1: in the measurement mode each block's root carries its stored id and
   } finally {
     setBlockMarks(false);
   }
+});
+
+test("ISLAND-2: an interactive block's page query is written into the page once, however many islands are given it, in however many trees, and each island's data points at it", () => {
+  const Places = (props: { places: { items: unknown[] } }) => <p>{props.places.items.length}</p>;
+  const withQuery = defineConfig({ components: [component(Places, { name: "Places", mode: "interactive", props: { places: f.pageQuery("siblings") } })] });
+  const places = { items: [{ name: "Rhode Island" }, { name: "Ohio" }] };
+  const block = (id: string): Block => ({ id, type: "Places", props: { places } });
+  const html = renderToString(() => (
+    <WrittenValues value={new Set()}>
+      <PublishedBlocks config={withQuery} blocks={[block("a"), block("b")]} />
+      <PublishedBlocks config={withQuery} blocks={[block("c")]} name="footer" />
+    </WrittenValues>
+  ));
+  const held = [...html.matchAll(/<script type="application\/json" id="cms-shared-([^"]+)">([^<]*)<\/script>/g)];
+  expect(held).toHaveLength(1);
+  expect(JSON.parse(held[0]![2]!)).toEqual(places);
+  const data = [...html.matchAll(/<script type="application\/json" id="cms-islands[^"]*"[^>]*>([^<]*)<\/script>/g)].flatMap((match) => JSON.parse(match[1]!) as { props: Record<string, unknown> }[]);
+  expect(data.map((island) => island.props.places)).toEqual([0, 1, 2].map(() => ({ "$cms-shared": held[0]![1] })));
+  expect(html).not.toMatch(/Ohio[^]*Ohio/);
+  // Each island is still drawn from the value on the server.
+  expect(strip(html)).toContain("<p");
+});
+
+test("ISLAND-3: a page's client script is settled from the islands it drew, the route's own included: none without one, the entry with one", () => {
+  const head = '<link rel="modulepreload" href="/c.js"><script>(self._$HY||(_$HY={}))</script><script type="module" async src="/entry.js" id="cms-entry"></script>';
+  const page = (body: string) => `<html><head>${head}</head><body>${body}<script>_$HY.s[""]=1</script></body></html>`;
+  expect(finishIslands(page("<p>text</p>"))).not.toMatch(/<script|modulepreload/);
+  const island = page('<script type="application/json" id="cms-islands-picker">[]</script>');
+  expect(finishIslands(island)).toBe(island);
 });

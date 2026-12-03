@@ -1,11 +1,11 @@
 import { FRAGMENT, FRAGMENT_SLOT, walkBlocks, type Block, type CmsConfig } from "@cms/core";
-import { Hydration, NoHydration, createComponent, untrack, type Component } from "solid-js";
+import { For, Hydration, NoHydration, createComponent, untrack, type Component } from "solid-js";
 import { isServer, type JSX } from "@solidjs/web";
 import { blockAttributes, blockValues, missingRequired } from "./block";
 import type { AnyComponent, SlotContent } from "./component";
 import { EmbedContext } from "./embeds";
 import { blockMarks, markFirst } from "./marks";
-import { ISLAND_DATA_ID, islandData, islandRenderId, scriptJson, type IslandData } from "./islands";
+import { ISLAND_DATA_ID, SHARED_DATA_ID, encodeIslands, islandData, islandRenderId, scriptJson, shared, sharedValue, useWritten, type IslandData } from "./islands";
 
 type Config = CmsConfig<AnyComponent>;
 
@@ -66,13 +66,22 @@ export function hasInteractiveBlocks(config: Config, blocks: readonly Block[]): 
   return false;
 }
 
+/** A page query's result, which every block bound to it is given: held once by the page (ISLAND-2). */
+const pageQueryOf = (field: unknown) => (field as { kind?: string; pageQuery?: string }).kind === "pageQuery" ? (field as { pageQuery: string }).pageQuery : undefined;
+
 function collectIslands(config: Config, blocks: readonly Block[]): IslandData[] {
   const islands: IslandData[] = [];
   for (const block of walkBlocks(blocks)) {
     const def = config.components.get(block.type);
     if (def?.mode !== "interactive") continue;
     const values = blockValues(config, block);
-    if (missingRequired(def.props, values).length === 0) islands.push(islandData(block, values));
+    if (missingRequired(def.props, values).length > 0) continue;
+    const props = { ...values };
+    for (const [name, field] of Object.entries(def.props)) {
+      const query = pageQueryOf(field);
+      if (query && props[name] !== undefined) props[name] = shared(`query-${query}`, props[name]);
+    }
+    islands.push(islandData(block, props));
   }
   return islands;
 }
@@ -115,34 +124,57 @@ export function Embeds(props: { config: Config; children: JSX.Element }): JSX.El
   return <EmbedContext value={(block) => renderBlock(config, block)}>{props.children}</EmbedContext>;
 }
 
+/** A component's props with each value the page holds once handed over as the value, read as the props are. */
+function handedOver(values: Record<string, unknown>, children?: () => unknown): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const name of Object.keys(values)) Object.defineProperty(out, name, { enumerable: true, get: () => sharedValue(values[name]) });
+  if (children) Object.defineProperty(out, "children", { enumerable: true, get: children });
+  return out;
+}
+
 /**
  * A component a page's shell draws from the page's own fields, made an island as an interactive block is (its
  * hydration id, and its own list of islands), so its script runs on the published page (TOP-1). `type` names it in the
  * site's islands map, and `id` stands for a block's id. In the editor's preview, drawn in the browser, it is drawn
- * directly and follows its props as they change. The host's `blocks` option counts a block of that type for the page,
- * so the page loads its client script.
+ * directly and follows its props as they change.
+ *
+ * Its children are static (ISLAND-1): drawn on the server as plain HTML inside it, left alone when it hydrates, and not
+ * in its data. A prop given with `shared()` is written into the page once (ISLAND-2).
  */
-export function PageIsland(props: { id: string; type: string; impl: Component<Record<string, unknown>>; props: Record<string, unknown> }): JSX.Element {
+export function PageIsland(props: { id: string; type: string; impl: Component<Record<string, unknown>>; props: Record<string, unknown>; children?: JSX.Element }): JSX.Element {
   const [id, type, impl, values] = untrack(() => [props.id, props.type, props.impl, props.props] as const);
+  const hasChildren = untrack(() => "children" in props && props.children !== undefined);
   const served = () => {
     const plain = untrack(() => ({ ...values }));
+    const children = hasChildren ? () => <NoHydration>{props.children}</NoHydration> : undefined;
     return (
       <NoHydration>
         <Hydration id={islandRenderId(id)}>
-          <EmbedContext value={null}>{createComponent(impl, plain)}</EmbedContext>
+          <EmbedContext value={null}>{createComponent(impl, handedOver(plain, children))}</EmbedContext>
         </Hydration>
-        {islandScript([{ id, type, props: plain, slots: {} }], id)}
+        {islandScript([{ id, type, props: plain, slots: hasChildren ? { children: 1 } : {} }], id)}
       </NoHydration>
     );
   };
-  return <>{isServer ? served() : createComponent(impl, values)}</>;
+  return <>{isServer ? served() : createComponent(impl, handedOver(values, hasChildren ? () => props.children : undefined))}</>;
 }
 
 function islandScript(islands: IslandData[], name?: string): JSX.Element {
   if (islands.length === 0) return undefined;
+  const page = useWritten();
+  const { islands: encoded, values } = encodeIslands(islands, page ?? new Set());
   return (
-    <script type="application/json" id={name ? `${ISLAND_DATA_ID}-${name}` : ISLAND_DATA_ID}>
-      {scriptJson(islands)}
-    </script>
+    <>
+      <For each={values}>
+        {([key, json]) => (
+          <script type="application/json" id={`${SHARED_DATA_ID}-${key}`}>
+            {json}
+          </script>
+        )}
+      </For>
+      <script type="application/json" id={name ? `${ISLAND_DATA_ID}-${name}` : ISLAND_DATA_ID}>
+        {scriptJson(encoded)}
+      </script>
+    </>
   );
 }

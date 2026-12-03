@@ -29,6 +29,7 @@
     "sweep": "cms-guard sweep",
     "reads": "cms-guard reads",
     "deps": "cms-guard deps",
+    "islands": "cms-guard islands",
     "fidelity": "cms-guard fidelity",
     "fidelity:workers": "bun scripts/fidelity/workers-check.ts"
   },

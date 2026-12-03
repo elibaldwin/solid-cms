@@ -63,7 +63,7 @@ test("ROUTE-2: a page or a redirect can't take a code page's address, a redirect
   await page.getByRole("button", { name: "Add to items" }).click();
   await page.getByLabel("Label", { exact: true }).fill("Everything");
   await page.getByLabel("To type", { exact: true }).selectOption({ label: "A page built into the site" });
-  await expect(page.getByLabel("To page", { exact: true }).locator("option")).toHaveText(["Archive"]);
+  await expect(page.getByLabel("To page", { exact: true }).locator("option")).toHaveText(["Archive", "Island lab"]);
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page.getByRole("heading", { name: /Edit/ })).toBeVisible();
   await page.reload();

@@ -102,7 +102,7 @@ export default function Document(
         </Show>
         <Show when={props.clientEntry}>
           <HydrationScript />
-          <script type="module" async src={props.clientEntry} />
+          <script type="module" async src={props.clientEntry} id="cms-entry" />
         </Show>
       </head>
       <body>

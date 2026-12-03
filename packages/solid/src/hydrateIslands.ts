@@ -1,7 +1,7 @@
 import { hydrate } from "@solidjs/web";
 import { NoHydration, createComponent, type Component } from "solid-js";
 import { EmbedContext } from "./embeds";
-import { ISLAND_DATA_ID, islandRenderId, type IslandData, type IslandMap } from "./islands";
+import { ISLAND_DATA_ID, decodeProps, islandRenderId, type IslandData, type IslandMap } from "./islands";
 
 function hydrateIsland(islands: IslandMap, island: IslandData): void {
   const impl = islands[island.type] as Component<Record<string, unknown>> | undefined;
@@ -24,7 +24,7 @@ function hydrateIsland(islands: IslandMap, island: IslandData): void {
       createComponent(provider, {
         value: null,
         get children() {
-          return createComponent(impl, { ...island.props, ...slots });
+          return createComponent(impl, Object.defineProperties(decodeProps(island.props), Object.getOwnPropertyDescriptors(slots)));
         },
       }),
     container,

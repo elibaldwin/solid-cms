@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { For, Match, Show, Switch } from "solid-js";
 import RichText from "./components/RichText";
+import IslandLab from "./IslandLab";
 
 interface Post {
   title: string;
@@ -79,6 +80,9 @@ export default function PageView(props: { type: string; fields: Record<string, u
             <h1>Archive</h1>
             {list()}
           </section>
+        </Match>
+        <Match when={props.type === "islandLab"}>
+          <IslandLab />
         </Match>
         <Match when={props.type === "noticeBoard"}>
           <section>
