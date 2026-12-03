@@ -200,6 +200,10 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0192 — Pages that are only code, matched in the page statement ahead of entries](#0192--pages-that-are-only-code-matched-in-the-page-statement-ahead-of-entries) | active. 2026-12-02. ROUTE-1 to ROUTE-6 (v10's M65) |
 | [0193 — Set-once and system fields, enforced on the editor's writes](#0193--set-once-and-system-fields-enforced-on-the-editors-writes) | active. 2026-12-02. LOCK-1 to LOCK-3 (v10's M65) |
 | [0194 — An import can unwrap a component Builder no longer knows](#0194--an-import-can-unwrap-a-component-builder-no-longer-knows) | active. 2026-12-02. Issue 58 (v10's M65) |
+| [0195 — Raw HTML in the preview: the page's rules, and a sandboxed frame only where a script would run](#0195--raw-html-in-the-preview-the-pages-rules-and-a-sandboxed-frame-only-where-a-script-would-run) | active. 2026-12-03. RAW-1 (v10's M66) |
+| [0196 — `useSelected`: a component asks whether its block, or one inside it, is selected](#0196--useselected-a-component-asks-whether-its-block-or-one-inside-it-is-selected) | active. 2026-12-03. SHEET-1, SHEET-2 (v10's M66) |
+| [0197 — Keep exploring chooses by category, with live's exclusions](#0197--keep-exploring-chooses-by-category-with-lives-exclusions) | active. 2026-12-03. MORE-1 (v10's M66) |
+| [0198 — A fetched page carries its entry's dates; structured data is the site's, beside the SEO field's](#0198--a-fetched-page-carries-its-entrys-dates-structured-data-is-the-sites-beside-the-seo-fields) | active. 2026-12-03. LD-1, LD-2 (v10's M66) |
 
 <!-- /index -->
 
@@ -2615,3 +2619,35 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Context:** live no longer registers BrandRefreshWrapper, so Builder draws the blocks inside it whatever its flags say; this site honoured the flags and hid a heading live shows.
 - **Decision:** the import config's `unwrap` replaces a listed component's block with the blocks it holds, leaves out an empty one and counts each in the report; the component leaves the schema (migration 0029, which unwraps stored ones too).
 - **Alternatives:** keeping the component and drawing its blocks always, which leaves an editor a wrapper that does nothing.
+
+## 0195 — Raw HTML in the preview: the page's rules, and a sandboxed frame only where a script would run
+
+**Status:** active. 2026-12-03. RAW-1 (v10's M66).
+
+- **Context:** the preview is drawn on the admin's address, so a script run in its document acts as the person signed in; it showed a Raw HTML block's source instead (issue 53).
+- **Decision:** the preview puts the markup through the page's own rules (QUIET-2's `sanitizeHtml`, over the browser's parser where Bun's isn't there) and writes what is left into the block, where nothing runs. Where the page would run a script (from a host the site lists for code, or any on a site with no list), the block is drawn in an `<iframe srcdoc>` sandboxed without `allow-same-origin`, with the site's stylesheets linked in and its height from what it draws. A site that doesn't allow raw HTML shows one line.
+- **Alternatives:** the source as text (what it was); a frame for every block, which loses the page's inherited styles everywhere for the few that need it; running scripts in the preview's document, which reaches the admin's session.
+
+## 0196 — `useSelected`: a component asks whether its block, or one inside it, is selected
+
+**Status:** active. 2026-12-03. SHEET-1, SHEET-2 (v10's M66).
+
+- **Context:** blocks inside a sheet, a collapsed section or another tab were drawn under a note in the preview, or not reachable from the canvas (issue 55).
+- **Decision:** `useSelected(within?)` from `@cms/solid/edit`. The preview gives each block's key to its component through a context and keeps each block's parent beside the selection, so the call answers for the block and everything inside it; given an element, whether the selected block is drawn inside that element (a tab's panel). Always false on the page. The sheet, the collapsible section and the reference app's tabs open while it is true.
+- **Alternatives:** an editing-only open state per component (what the notes were); the editor telling each component by name, which every site's component would have to be registered for.
+
+## 0197 — Keep exploring chooses by category, with live's exclusions
+
+**Status:** active. 2026-12-03. MORE-1 (v10's M66).
+
+- **Context:** live adds "Keep exploring" under an answer or explainer whose blocks hold no RelatedPages block, filled by its search service, which this site doesn't call; live's fallback is the four newest pages of the page's own type.
+- **Decision:** a page query on both types: answers, articles, explainers and landing pages, by the page's category and then its secondary one, newest published first, four; leaving out the page, an answer's other places for its question, pages hidden from it, other formats, and answers for another place. The shell draws it when the blocks hold no RelatedPages block outside Columns (an A/B test's control counts), as live's route looks.
+- **Alternatives:** live's fallback rule, which puts the same four answers under every answer; a search service of this site's own, not asked for.
+
+## 0198 — A fetched page carries its entry's dates; structured data is the site's, beside the SEO field's
+
+**Status:** active. 2026-12-03. LD-1, LD-2 (v10's M66).
+
+- **Context:** live's structured data is dated by Builder's first published and last updated times, which the import keeps as the entry's `published_at` and `updated_at`.
+- **Decision:** `fetchPage` returns `createdAt`, `updatedAt` and `publishedAt` with the page; `seoMeta` takes `structuredData(result, authored, origin)`, and usafacts builds live's kinds there from the same fields. Where Builder has no first published time the import stood its last update in, so those pages carry a date live leaves out (listed in LD-2).
+- **Alternatives:** dates as page fields, which the import would have to fill and an editor could change.
