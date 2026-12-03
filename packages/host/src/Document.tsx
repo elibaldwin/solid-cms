@@ -1,6 +1,15 @@
 import { HydrationScript } from "@solidjs/web";
 import { For, Show, type ParentProps } from "solid-js";
 
+/** One of a site's icon links: a favicon, a touch icon, a mask icon with its color. */
+export interface IconLink {
+  rel: string;
+  href: string;
+  type?: string;
+  sizes?: string;
+  color?: string;
+}
+
 /** The HTML shell. A page with no interactive blocks gets no scripts at all. */
 export default function Document(
   props: ParentProps<{
@@ -36,8 +45,8 @@ export default function Document(
     headScript?: string;
     /** Font files the page needs at once, fetched before the stylesheet asks for them. */
     preload?: readonly string[];
-    /** The page's icon. None by default, so the browser doesn't ask for one. */
-    icon?: string;
+    /** The page's icon, or the site's set of icon links. None by default, so the browser doesn't ask for one. */
+    icon?: string | readonly IconLink[];
     lang?: string;
     /** Values from the server for script, each a `cms:<name>` meta tag (the preview's, from `previewValues`). */
     values?: Readonly<Record<string, string | undefined>> | undefined;
@@ -51,7 +60,9 @@ export default function Document(
           <link rel="expect" href="#cms-end" blocking="render" />
         </Show>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link rel="icon" href={props.icon ?? "data:,"} />
+        <For each={typeof props.icon === "object" ? props.icon : [{ rel: "icon", href: props.icon ?? "data:," }]}>
+          {(link) => <link rel={link.rel} href={link.href} type={link.type} sizes={link.sizes} color={link.color} />}
+        </For>
         <For each={props.preload}>{(href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin="anonymous" />}</For>
         <Show when={props.colorSchemes}>
           <meta name="color-scheme" content={props.colorSchemes} />

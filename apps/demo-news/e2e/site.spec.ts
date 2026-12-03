@@ -136,3 +136,19 @@ test("NAV-2 and NAV-4: a page's first frame has what it needs: its styles and th
   expect(await pressed(page)).toEqual(before);
   expect(new Set(before).size).toBe(2);
 });
+
+test("BRAND-1: the site's icon is on its pages and in the editor's tabs: the editor, the sign-in screen and the tab that opens a draft", async ({ page, playwright, baseURL }) => {
+  const icons = (html: string) => [...html.matchAll(/<link rel="icon" href="([^"]*)"/g)].map((match) => match[1]);
+  expect(icons(await (await page.request.get("/")).text())).toEqual(["/brand/mark.svg"]);
+  expect(icons(await (await page.request.get("/admin")).text())).toEqual(["/brand/mark.svg"]);
+  expect(icons(await (await page.request.get("/admin/opening")).text())).toEqual(["/brand/mark.svg"]);
+  const signedOut = await playwright.request.newContext({ baseURL });
+  try {
+    const signIn = await signedOut.get("/admin/login");
+    expect(await signIn.text()).toContain("<title>Sign in · Harbor Ledger</title>");
+    expect(icons(await signIn.text())).toEqual(["/brand/mark.svg"]);
+  } finally {
+    await signedOut.dispose();
+  }
+  expect((await page.request.get("/brand/mark.svg")).headers()["content-type"]).toContain("image/svg+xml");
+});

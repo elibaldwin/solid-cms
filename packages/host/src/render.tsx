@@ -10,7 +10,9 @@ import uiCss from "@cms/ui/styles.css?inline";
 import type { StartServerRenderContext } from "@solidjs/vite-plugin";
 import { renderToStream, type JSX } from "@solidjs/web";
 import { NoHydration, Show, type Component } from "solid-js";
-import Document from "./Document";
+import Document, { type IconLink } from "./Document";
+
+export type { IconLink };
 import { previewSecret } from "./secret";
 import { setRedirectLookup } from "@cms/solid/links";
 import { REDIRECTS_TAG, type Site } from "./site";
@@ -58,7 +60,8 @@ export interface SiteRendererOptions<Globals> {
   viewTransitions?: boolean;
   /** Font files to preload. */
   preload?: readonly string[];
-  icon?: string;
+  /** The site's icon, or its set of icon links, on its pages and in the editor's tabs. */
+  icon?: string | readonly IconLink[];
   /** What the page's head says about it: `seoMeta` from `@cms/seo` fills it from the SEO fields. By default its title. */
   meta?(result: PageResult<Globals>, request: { origin: string; query?: URLSearchParams }): PageHead;
   /**
@@ -237,6 +240,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
         baseCss={import.meta.env.DEV ? uiCss + editorCss : undefined}
         rootClass="cms-document"
         headScript={editorTheme}
+        icon={options.icon}
       >
         {/* oxlint-disable-next-line solid/no-innerhtml -- frameHtml escapes every value it writes. */}
         <div id="cms-root" class="cms-root" innerHTML={frameHtml(config, "/admin", props.path)} />
@@ -247,7 +251,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
   /** The sign-in form. Plain HTML in the editor's design system, posting to the auth middleware; it needs no script. */
   function Login(props: { failed: boolean }) {
     return (
-      <Document title={`Sign in · ${productName}`} css={uiCss + editorCss} rootClass="cms-document" headScript={editorTheme}>
+      <Document title={`Sign in · ${productName}`} css={uiCss + editorCss} rootClass="cms-document" headScript={editorTheme} icon={options.icon}>
         <main class="cms-ui cms-signin">
           <div class="cms-signin-card">
             <span class="cms-brand">
@@ -310,7 +314,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
       return renderToStream(
         () => (
           <NoHydration>
-            <Document title={`Opening the draft · ${productName}`} css={uiCss + editorCss} rootClass="cms-document" headScript={editorTheme}>
+            <Document title={`Opening the draft · ${productName}`} css={uiCss + editorCss} rootClass="cms-document" headScript={editorTheme} icon={options.icon}>
               <main class="cms-ui cms-signin">
                 <p class="cms-muted">Opening the draft…</p>
               </main>
