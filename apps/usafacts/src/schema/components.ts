@@ -1474,7 +1474,8 @@ export const imported = [
     group: "Charts",
     props: {
       image: f.image({ label: "Visualization image", help: "Use transparent or white backgrounds" }),
-      url: f.text({ address: true, label: "Explore destination", help: "Where the component links when clicked.", required: true }),
+      // IMP-9: not required, as live leads to the page picked below when there is no destination.
+      url: f.text({ address: true, label: "Explore destination", help: "Where the component links when clicked. Leave it empty to link to the page picked below." }),
       buttonText: f.text({ label: "Button text", help: "Defaults to “Explore”.", default: "Explore" }),
       // IMP-9: not in live's registry, but its featured-visualization.tsx draws both above the visual.
       title: f.text({ label: "Title" }),

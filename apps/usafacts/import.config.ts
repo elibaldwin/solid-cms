@@ -197,6 +197,7 @@ export default {
     "unused:Form:*": "Builder's own component, which the export's registry lists; not offered",
     "unused:PersonalizationContainer": "Builder's own component, which the export's registry lists; not offered",
     "unused:Slot": "Builder's own component, which the export's registry lists; not offered",
+    "unused:Missing symbol": "stands where a symbol the export doesn't have is placed; since DRAFT-3 loads the one draft symbol a page places, none is, but a later export may need it again",
     "unused:Video": "Builder's own component, which the export's registry lists; not offered",
     "unused:Raw:Img": "Builder's own component, which the export's registry lists; not offered",
     "unused:*PickerTitle": "the import lifts these blocks into the page's fields (GRID-6)",

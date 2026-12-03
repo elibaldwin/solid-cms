@@ -135,3 +135,10 @@ These are the site's words, not the editor's.
 - New (SCHED-7), the schedule dialog, when the entry already has a change of that kind scheduled: "This replaces the publish scheduled for Mar 20, 2030, 9:00 AM." (or "the unpublish").
 - New (SMALL-19), beside a Custom CSS value a save would refuse: "A value can't contain ; { } < or >."; for a property name it would refuse, under the property box: "A property name can only have letters, numbers and dashes."
 - SMALL-14 adds no words: "Preview in dark", "Preview in light" and the scheme control, and the Style panel's Dark state, aren't offered on a site that declares no dark scheme. SMALL-15 and SMALL-18 add no words.
+
+## M68: drafts from the import, dates in the site's zone
+
+- New (TZ-1), under a date-and-time field and as the schedule dialog's When help: the editor's time zone with its offset on the date entered, "Pacific time (UTC−8)".
+- New (TZ-4), under a date-and-time field whose time is another day where the site is: "The site will show December 1, 2026."
+- Changed (IMP-9), the featured visualization's Explore destination help: "Where the component links when clicked. Leave it empty to link to the page picked below." It is no longer required.
+- New (IMP-9), the featured visualization's fields "Title" and "Description", with no help.
