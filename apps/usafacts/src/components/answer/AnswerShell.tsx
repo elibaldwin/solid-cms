@@ -11,6 +11,8 @@ import { LayoutGrid } from "../layout/LayoutGrid";
 import GeoPickerTitle from "./GeoPickerTitle";
 import TitleBanner, { type PageBanner } from "./TitleBanner";
 import { assetOf } from "../article/asset";
+import RelatedCards, { relatedCards } from "../related/RelatedCards";
+import { part } from "../../fidelity";
 
 type Datasets = { dataset?: { lastRetrieved?: string } }[] | undefined;
 
@@ -25,6 +27,20 @@ const link = (value: unknown): PageLink | undefined => {
   const entry = value as { name?: string; url?: string } | undefined;
   return entry?.name && entry.url ? { title: entry.name, url: entry.url } : undefined;
 };
+
+type Stored = { type?: string; slots?: Record<string, readonly Stored[]> };
+/**
+ * Whether the blocks hold a RelatedPages block where live's route looks for one: through every block's children and an
+ * A/B test's control, but not inside Columns or an A/B test's variant.
+ */
+export function holdsRelatedPages(blocks: readonly unknown[] | undefined): boolean {
+  return (blocks as readonly Stored[] | undefined ?? []).some((block) => {
+    if (block?.type === "RelatedPages") return true;
+    if (block?.type === "Columns") return false;
+    const slots = block?.type === "ABTestWrapper" ? { control: block.slots?.control ?? [] } : (block?.slots ?? {});
+    return Object.values(slots).some((children) => holdsRelatedPages(children));
+  });
+}
 
 type Guides = { items?: { title?: string; shortTitle?: string; path?: string }[] } | undefined;
 
@@ -57,6 +73,7 @@ export default function AnswerShell(props: { fields: Record<string, unknown>; qu
     const value = props.fields.pageBanner as { pageBannerTheme?: string; pageBannerIcon?: unknown } | undefined;
     return value ? { pageBannerTheme: value.pageBannerTheme, pageBannerIcon: assetOf(value.pageBannerIcon) } : undefined;
   };
+  const keepExploring = () => relatedCards(props.queries?.keepExploring as { items?: readonly unknown[] } | undefined);
   const bannered = () => Boolean(banner()?.pageBannerTheme || banner()?.pageBannerIcon);
   // The title with its picker: the places that answer the question, or the explainer's agencies or other explainers.
   const title = () => (
@@ -80,6 +97,14 @@ export default function AnswerShell(props: { fields: Record<string, unknown>; qu
           {/* Without a banner the title is the body's heading. */}
           <Show when={!bannered()}>{title()}</Show>
           {props.children}
+          {/* MORE-1: "Keep exploring" where the blocks hold no RelatedPages block, after an XL Spacer, as live's route adds it. */}
+          <Show when={!holdsRelatedPages(props.blocks) && keepExploring().length > 0}>
+            <Spacer size="XL" />
+            <section class="uf-related uf-keep-exploring" aria-label="Keep exploring" {...part("keep-exploring")}>
+              <h2 class="uf-related-title display-2">Keep exploring</h2>
+              <RelatedCards cards={keepExploring()} />
+            </section>
+          </Show>
           {/* As live's answer page (client-page.tsx): an XL Spacer after the blocks, ahead of the guides it appears in. */}
           <Show when={!props.explainer}>
             <Spacer size="XL" />

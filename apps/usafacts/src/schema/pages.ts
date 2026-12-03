@@ -6,6 +6,37 @@ import { BANNER_PICTURE, CARD_PICTURE } from "./pictures";
 const BANNER_ICONS = "Illustrated Icons/Page Banner";
 const BANNER_COLORS = { GREEN: ["green", "olive"], Green: ["green", "olive"], BRAND_CONTENT: ["black"] };
 
+/**
+ * MORE-1: the "Keep exploring" live's route adds under an answer or an explainer whose blocks hold no RelatedPages block.
+ * Live ranks the pages by meaning with its search service, and falls back to the newest pages of the page's own type;
+ * here they are chosen as REL-1 chooses an article's: this page's category, then its secondary one, newest first. Live's
+ * exclusions are kept: the page, an answer's other places, pages hidden from it, glossary and hub pages, and answers for
+ * another place. Its kinds of page are live's: answers, explainers, articles and landing pages.
+ */
+function keepExploring(source: "answer-page" | "explanser-page") {
+  const places = source === "answer-page" ? [{ geoLocation: { page: "geoLocation" } }, { geoLocation: null }, { "geoLocation.slug": "united-states" }] : [{ geoLocation: null }, { "geoLocation.slug": "united-states" }];
+  return f.queryAny(["answer-page", "article-page", "basic-page", "explanser-page"], {
+    select: { title: true, path: true, ...CARD_PICTURE },
+    selectByType: {
+      "article-page": { publishedTimestamp: true, ...BANNER_PICTURE },
+      "answer-page": { updateStatus: true, ...BANNER_PICTURE, geoLocation: { name: true, displayName: true, displayNameAbbreviated: true, alternateNames: true } },
+      "explanser-page": { updateStatus: true, ...BANNER_PICTURE },
+    },
+    where: { id: { ne: { page: "id" } }, $or: [{ isHiddenFromKeepExploring: null }, { isHiddenFromKeepExploring: false }] },
+    byType: {
+      "answer-page": { $or: places, ...(source === "answer-page" ? { question: { ne: { page: "question" } } } : {}) },
+      "article-page": { $or: [{ contentFormat: null }, { contentFormat: { in: ["article-page"] } }] },
+      "basic-page": { contentFormat: { in: ["landing-page"] } },
+    },
+    tiers: [
+      { $or: [{ category: { page: "category" } }, { secondaryCategory: { page: "category" } }] },
+      { $or: [{ category: { page: "secondaryCategory" } }, { secondaryCategory: { page: "secondaryCategory" } }] },
+    ],
+    orderBy: { $publishedAt: "desc" },
+    limit: 4,
+  });
+}
+
 export const pages = [
   page("answer-page", {
     route: "/answers/*path",
@@ -92,6 +123,7 @@ export const pages = [
       disableInterlinking: f.boolean({ help: "Prevents the interlinking service from adding links to this page" }),
     },
     queries: {
+      keepExploring: keepExploring("answer-page"),
       // PICK-1, PLACES: every place that answers the question (3,733 at most), with what the picker shows and searches and a table's row links show.
       siblings: f.query("answer-page", {
         select: {
@@ -453,6 +485,7 @@ export const pages = [
       pickerJson: f.json({ label: "Picker option", help: "How this explainer is listed in the title picker of the explainers that answer its question: its name and the value it filters by.", group: "Picker" }),
     },
     queries: {
+      keepExploring: keepExploring("explanser-page"),
       pickerOptions: f.query("explanser-page", {
         select: { path: true, seoNoindex: true, agencyJson: true, pickerJson: true },
         where: { question: { page: "question" } },
