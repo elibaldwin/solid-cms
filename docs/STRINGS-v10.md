@@ -142,3 +142,5 @@ These are the site's words, not the editor's.
 - New (TZ-4), under a date-and-time field whose time is another day where the site is: "The site will show December 1, 2026."
 - Changed (IMP-9), the featured visualization's Explore destination help: "Where the component links when clicked. Leave it empty to link to the page picked below." It is no longer required.
 - New (IMP-9), the featured visualization's fields "Title" and "Description", with no help.
+- Changed (TZ-1), Review changes: a date and time reads as "Nov 22, 2024 at 3:08 PM", in the reader's time, and a picked day or a date as "Nov 25, 2026".
+- DEF-1 and PIX-2 add no editor words. An empty field's placeholder is what the site draws for it then: "Our government is complex. Our data doesn’t have to be.", "Read more" or "line".
