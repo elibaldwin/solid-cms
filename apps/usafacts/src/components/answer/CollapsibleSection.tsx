@@ -1,11 +1,12 @@
-import { editable, isEditing } from "@cms/solid/edit";
+import { editable, isEditing, useSelected } from "@cms/solid/edit";
 import type { JSX } from "@solidjs/web";
 import { lookOf } from "../button/look";
 import { Icon } from "../../icons/Icon";
 
 /**
  * Blocks hidden until the reader asks for them, the toggle under them saying which way it goes: a disclosure element,
- * so no script. As a text button or a button in the site's styles. The editor keeps it open, so its blocks can be edited.
+ * so no script. As a text button or a button in the site's styles. In the editor it is open while it or a block in it is
+ * selected (SHEET-2).
  */
 export default function CollapsibleSection(props: {
   expandText?: string;
@@ -19,8 +20,9 @@ export default function CollapsibleSection(props: {
   class?: string;
 }) {
   const button = () => props.buttonType === "Button";
+  const selected = useSelected();
   return (
-    <details id={props.id} class={["uf-collapsible", props.class]} open={isEditing() || undefined}>
+    <details id={props.id} class={["uf-collapsible", props.class]} open={selected() || undefined}>
       <summary
         class={button() ? "uf-btn cta-text uf-collapsible-toggle" : "uf-collapsible-toggle body-bold-lg"}
         data-look={button() ? lookOf({ fill: props.fill, color: props.color }) : undefined}

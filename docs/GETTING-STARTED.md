@@ -293,6 +293,17 @@ Register it in `cms.config.ts` with its props. How it is loaded depends on its m
 
   The server refuses to start when an interactive component isn't in `islands.ts`, or is there as a different object.
 
+A part the page keeps hidden (a dialog, a closed section, a tab that isn't shown) can open in the editor while the block being edited is in it. `useSelected()` from `@cms/solid/edit`, called in the component, says whether its block or a block inside it is selected; given an element, it says whether the selected block is drawn inside that element. On a published page it is always false. The reference app's tabs show the panel that holds the selected block:
+
+```tsx
+const holds = useSelected(() => panel);
+createEffect(holds, (yes) => {
+  if (yes) setActive(index);
+});
+```
+
+A component that reads a slot in more than one place reads it once, in a memo: each place that reads a slot draws it again in the editor, and only the first drawing is the block's.
+
 Then add it to `components` and to the page type's `allow` list, and run `bunx cms migrate:generate`. The migration changes no table, since blocks are stored in the page's own row, but it records the component and its version, so a later change to its props can be migrated. The reference app's `src/components` and `src/islands.ts` have more.
 
 ## 9. Your own Postgres

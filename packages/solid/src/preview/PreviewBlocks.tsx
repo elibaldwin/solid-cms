@@ -25,6 +25,7 @@ import {
 import type { JSX } from "@solidjs/web";
 import { For, Show, children, createComponent, createContext, createEffect, createMemo, createRoot, getOwner, mapArray, onCleanup, runWithOwner, untrack, useContext } from "solid-js";
 import { blockAttributes, missingRequired, missingText } from "../block";
+import { BlockKey, placeBlock } from "../edit";
 import type { AnyComponent } from "../component";
 import type { BlockRegistry } from "./registry";
 
@@ -88,6 +89,8 @@ interface PreviewContext {
   stylesOf?: (block: Block) => Block["styles"];
   /** An empty fragment instance draws nothing, as on the published page, rather than a placeholder: a layout region. */
   bare?: boolean;
+  /** The key of the block the blocks drawn with this are inside (SHEET-2). */
+  parent?: string;
 }
 
 /** A fragment as the preview holds it. */
@@ -121,6 +124,7 @@ function previewFragment(block: Block, id: string, key: string, context: Preview
           rootField: context.rootField,
           field: "blocks",
           prefix: key + FRAGMENT_SEP,
+          parent: key,
           trail: [...context.trail, fid],
           ...(context.bare ? { bare: true } : {}),
           get resolved() {
@@ -206,6 +210,7 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
   const { id, type } = untrack(() => ({ id: block.id, type: block.type }));
   // What the registry, the stylesheet and the query results know the block by: its id, after those of the instances it is inside.
   const key = context.prefix + id;
+  onCleanup(placeBlock(key, context.parent));
   if (type === FRAGMENT) return previewFragment(block, id, key, context);
   const def = context.config.components.get(type);
   // A block whose component is gone is shown as a placeholder, so it can be seen, selected and removed.
@@ -247,6 +252,8 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
       Object.defineProperty(blockProps, name, { get: resolved, enumerable: true });
     } else Object.defineProperty(blockProps, name, { get: stored, enumerable: true });
   }
+  const inside = Object.create(context, { parent: { value: key } }) as PreviewContext;
+  const slotDrawings: { reader?: Owner }[][] = [];
   for (const name of Object.keys(def.slots)) {
     // A slot's blocks are made where the component reads them, under an owner that lives as long as the block: they see
     // the contexts the component gives them (a chart wrapper's, for its chart), as on the page (SAME-3), and keep their
@@ -255,6 +262,7 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
     // (its reader cleaned up and read anew) takes a drawing back before a copy is made.
     type Drawing = { content: () => JSX.Element[]; reader?: Owner };
     const drawings: Drawing[] = [];
+    slotDrawings.push(drawings);
     const draw = (from: Owner | null, inner: PreviewContext) => {
       const holder = runWithOwner(blockOwner, () =>
         createRoot((dispose) => {
@@ -279,7 +287,7 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
         const drawing =
           drawings.find((each) => each.reader === reader) ??
           drawings.find((each) => !each.reader) ??
-          draw(reader ?? null, drawings.length === 0 ? context : copyOf(context));
+          draw(reader ?? null, drawings.length === 0 ? inside : copyOf(inside));
         drawing.reader = reader;
         if (reader) onCleanup(() => drawing.reader === reader && (drawing.reader = undefined));
         return drawing.content();
@@ -297,7 +305,13 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
 
   // A block that lacks a required value (a reference not chosen yet) can't be handed to its component.
   const missing = createMemo(() => missingRequired(def.props, blockProps));
-  const content = () => (def.wrapper ? <div id={attributes().id} class={attributes().class}>{createComponent(def.impl, blockProps)}</div> : createComponent(def.impl, blockProps));
+  // The component can ask whether its block is selected (useSelected). Drawn again, its drawings are the new one's: the
+  // one before is about to go, though it hasn't yet.
+  const component = () => {
+    for (const drawings of slotDrawings) for (const drawing of drawings) drawing.reader = undefined;
+    return createComponent(BlockKey, { value: key, get children() { return createComponent(def.impl, blockProps); } });
+  };
+  const content = () => (def.wrapper ? <div id={attributes().id} class={attributes().class}>{component()}</div> : component());
   const rendered = children(() => (
     <Show when={missing().length === 0} fallback={<div data-cms-placeholder="">{missingText(type, missing())}</div>}>
       <Show when={(context.remount?.[key] ?? 0) + 1} keyed>

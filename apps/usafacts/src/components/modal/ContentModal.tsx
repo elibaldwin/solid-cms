@@ -1,4 +1,4 @@
-import { editable, isEditing } from "@cms/solid/edit";
+import { editable, isEditing, useSelected } from "@cms/solid/edit";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, createUniqueId, For, Show } from "solid-js";
 import { Panel } from "./Panel";
@@ -15,8 +15,9 @@ export const SITE_FOOTER_ID = "site-footer";
  * A button that opens its blocks in a sheet from the side (a modal dialog), with links to sections of the sheet along
  * its top. The button opens and closes it with no script (the invoker commands), and so can any button on the page that
  * names the sheet's id, as Peakaboo collapse's Show more does. A sticky button floats at the bottom of the screen and
- * hides while the section it names, or the footer, is in view: that is all its script does. The editor draws the
- * sheet's blocks under the button, so they can be edited.
+ * hides while the section it names, or the footer, is in view: that is all its script does. In the editor the sheet is
+ * open while it or a block in it is selected, beside the page rather than over it, so the rest stays selectable
+ * (SHEET-1).
  */
 export default function ContentModal(props: {
   triggerLabel?: string;
@@ -39,6 +40,14 @@ export default function ContentModal(props: {
   const links = () => (props.jumplinks ?? []).filter((link): link is Required<JumpLink> => Boolean(link.text?.trim() && link.targetId?.trim()));
   const label = () => props.title?.trim() || props.triggerLabel?.trim() || "Sheet";
   const [covered, setCovered] = createSignal(false);
+  const selected = useSelected();
+  let dialog: HTMLDialogElement | undefined;
+  const follow = (open: boolean) => {
+    if (!dialog || !isEditing()) return;
+    // The attribute, not show(): show() would take the focus from text being typed in place.
+    if (open !== dialog.open) dialog.toggleAttribute("open", open);
+  };
+  createEffect(selected, follow);
 
   createEffect(
     () => (sticky() && !isEditing() ? props.hideAnchorId?.trim() || SITE_FOOTER_ID : undefined),
@@ -63,7 +72,7 @@ export default function ContentModal(props: {
 
   // The sticky trigger is live's Button component, whose text is cta-text; the inline one is a plain button.
   const trigger = (look: string, cta = false) => (
-    <button type="button" class={["uf-btn uf-modal-trigger", cta && "cta-text"]} data-look={look} command="show-modal" commandfor={sheet()} aria-haspopup="dialog">
+    <button type="button" class={["uf-btn uf-modal-trigger", cta && "cta-text"]} data-look={look} command={isEditing() ? undefined : "show-modal"} commandfor={isEditing() ? undefined : sheet()} aria-haspopup="dialog">
       <span data-cms-edit={editable("triggerLabel")}>{props.triggerLabel}</span>
     </button>
   );
@@ -76,17 +85,13 @@ export default function ContentModal(props: {
           {trigger(look(), true)}
         </div>
       </Show>
-      <Show
-        when={!isEditing()}
-        fallback={
-          <div class="uf-modal-preview">
-            <p class="uf-note body-sm">{`Opens in a sheet from the ${props.position === "left" ? "left" : "right"}. Its blocks are here to edit.`}</p>
-            {props.blocks}
-          </div>
-        }
-      >
         <Panel
           id={sheet()}
+          ref={(element: HTMLDialogElement) => (dialog = element)}
+          data-editing={isEditing() ? "" : undefined}
+          closedby={isEditing() ? "none" : undefined}
+          // The close ring closes it on the page; in the editor the selection does.
+          onClose={() => follow(selected())}
           side={props.position === "left" ? "left" : "right"}
           width="own"
           closeLook="plain"
@@ -104,7 +109,6 @@ export default function ContentModal(props: {
             <span class="uf-modal-fade" aria-hidden="true" />
           </div>
         </Panel>
-      </Show>
     </div>
   );
 }

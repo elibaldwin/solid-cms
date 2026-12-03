@@ -183,12 +183,13 @@
     translate: none;
   }
 }
-/* In the editor the sheet's blocks are drawn under its button, to be edited. */
-.uf-modal-preview {
-  margin-top: var(--spacing-XS);
-  padding: var(--spacing-S);
-  border: 1px dashed var(--color-hairline-on-white);
-  border-radius: var(--radius-sm);
+/*
+ * In the editor the sheet opens beside the page, not over it, above the header, and with no motion: it follows the
+ * selection, and is drawn again after each edit made in place (SHEET-1).
+ */
+.uf-modal[data-editing] {
+  z-index: 70;
+  transition: none;
 }
 
 /* It fades into white, so its text is drawn for white whatever it is in. */

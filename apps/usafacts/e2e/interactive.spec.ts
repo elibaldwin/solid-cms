@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import type { Page, Route } from "@playwright/test";
-import { e2eDatabase, expect, openEditor, test } from "@cms/e2e";
+import { e2eDatabase, expect, openEditor, outlineRow, test } from "@cms/e2e";
 import { pageHosts } from "../src/hosts";
 
 // The sheet, the peekaboo, the video banner and the story in steps, on invented content (COMP-2, QUIET-1, QUIET-3,
@@ -188,16 +188,54 @@ test("CHART-7, QUIET-1: a story in steps holds its chart in view beside the step
   expect(requests).toContain("flo.uri.sh/visualisation/2222222/embed");
 });
 
-test("AUTHOR-1: in the editor a sheet's blocks are drawn under its button, and its label is typed in place", async ({ page }, testInfo) => {
-  void testInfo;
+test("SHEET-1: in the editor a sheet opens while it or a block in it is selected, beside the page, and its label is typed in place", async ({ page }) => {
   const frame = await openEditor(page, `q${"2".padStart(31, "0")}`, { fresh: true });
-  await expect(frame.getByText("Forty rivers were measured.")).toBeVisible();
-  await expect(frame.locator(".uf-modal-block dialog")).toHaveCount(0);
+  const numbers = frame.locator(".uf-modal-block", { hasText: "Forty rivers were measured." }).locator("dialog");
+  const pledge = frame.locator("dialog#pledge");
+  // Closed, only the button shows: no note, no copy of its blocks.
+  await expect(numbers).toBeHidden();
+  await expect(frame.getByText("Forty rivers were measured.")).toBeHidden();
+  await expect(frame.getByText(/Opens in a sheet/)).toHaveCount(0);
+
+  // Its button selects it and opens it, and its label is typed in place.
   const label = frame.locator(".uf-modal-trigger span", { hasText: "See the numbers" });
   await label.click();
+  await expect(numbers).toBeVisible();
   await expect(label).toHaveAttribute("contenteditable", "plaintext-only");
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("See the counts");
   await page.keyboard.press("Enter");
   await expect(frame.locator(".uf-modal-trigger span", { hasText: "See the counts" })).toBeVisible();
+
+  // A block in the sheet is selected there, and outlined over it.
+  await frame.getByText("Forty rivers were measured.").click();
+  await expect(numbers).toBeVisible();
+  const box = frame.locator('[data-cms-overlay] [data-cms-overlay-label="block"]').locator("..");
+  await expect(numbers).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("[role=treeitem][aria-selected=true]")).toHaveText(/^Rich text/);
+  const inside = (await box.last().boundingBox())!;
+  const sheet = (await numbers.boundingBox())!;
+  expect(inside.x).toBeGreaterThanOrEqual(sheet.x - 1);
+  expect(inside.x + inside.width).toBeLessThanOrEqual(sheet.x + sheet.width + 1);
+
+  // The page beside it stays selectable, and selecting it closes the sheet.
+  await frame.getByText("Rivers carry a third of the country's drinking water.").click({ position: { x: 4, y: 4 } });
+  await expect(numbers).toBeHidden();
+
+  // Chosen in the outline, the sheet opens, and so does it for a block inside it; the sticky button is drawn in place.
+  await outlineRow(page, "Sheet").first().click();
+  await expect(pledge).toBeVisible();
+  await outlineRow(page, "Rich text").first().click();
+  await expect(pledge).toBeHidden();
+  await outlineRow(page, "Rich text").nth(1).click();
+  await expect(pledge).toBeVisible();
+  await expect(frame.getByText("Clean rivers need every town upstream.")).toBeVisible();
+  await expect(frame.locator(".uf-modal-sticky")).toHaveCount(0);
+  await frame.getByText("Clean rivers need every town upstream.").click();
+  await expect(pledge).toBeVisible();
+  // The page doesn't lock its scrolling while the sheet is open in the editor.
+  expect(await frame.locator("html").evaluate((html) => getComputedStyle(html).overflowY)).not.toBe("hidden");
+  await page.keyboard.press("Escape");
+  await outlineRow(page, "Rich text").first().click();
+  await expect(pledge).toBeHidden();
 });

@@ -88,7 +88,7 @@ html {
   transition: overflow 0s var(--motion-time-surface);
   transition-behavior: allow-discrete;
 }
-html:has(.uf-dialog[open], :is(.uf-sheet, .cms-annotation-note):popover-open) {
+html:has(.uf-dialog[open]:not([data-editing]), :is(.uf-sheet, .cms-annotation-note):popover-open) {
   overflow: hidden;
   transition-delay: 0s;
 }

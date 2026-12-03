@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { e2eDatabase, expect, test } from "@cms/e2e";
+import { e2eDatabase, expect, openEditor, outlineRow, test } from "@cms/e2e";
 import type { Page } from "@playwright/test";
 
 // The explainer's shell and its pickers (SHELL-3, PICK-2), and the parts answer pages still needed, on invented
@@ -117,4 +117,27 @@ test("PICK-1, MATCH-8: the location picker as a card opens the title picker's pa
   await expect(places.getByRole("link")).toHaveText(["Gull Bay", "Port Wren"]);
   await places.getByRole("link", { name: "Gull Bay" }).click();
   await expect(page).toHaveURL(/\/answers\/moorings\/gull-bay$/);
+});
+
+test.describe("in the editor", () => {
+  test.use({ javaScriptEnabled: true });
+
+  test("SHEET-2: a collapsible section is closed in the editor as on the page, and open while it or a block in it is selected", async ({ page }, testInfo) => {
+    ready(testInfo.project.name);
+    const frame = await openEditor(page, `x${"33".padStart(31, "0")}`, { fresh: true });
+    const section = frame.locator("details.uf-collapsible");
+    await expect(section).not.toHaveAttribute("open");
+    await expect(frame.getByText("How many knots is a fast tide?")).toBeHidden();
+
+    await outlineRow(page, "Quiz").click();
+    await expect(section).toHaveAttribute("open");
+    await expect(frame.getByText("How many knots is a fast tide?")).toBeVisible();
+
+    await outlineRow(page, "Updated Date").click();
+    await expect(section).not.toHaveAttribute("open");
+
+    // Its toggle selects it, which opens it.
+    await frame.getByText("Test your skills").click();
+    await expect(section).toHaveAttribute("open");
+  });
 });

@@ -1,4 +1,4 @@
-import { editable } from "@cms/solid/edit";
+import { editable, isEditing } from "@cms/solid/edit";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { Show } from "solid-js";
 
@@ -18,7 +18,7 @@ export default function PeakabooCollapse(props: { text?: RichTextValue; contentM
         <span class="uf-peek-fade" aria-hidden="true" />
       </div>
       <Show when={modal()}>
-        <button type="button" class="uf-btn uf-peek-more" data-look="outline" command="show-modal" commandfor={modal()} aria-haspopup="dialog">
+        <button type="button" class="uf-btn uf-peek-more" data-look="outline" command={isEditing() ? undefined : "show-modal"} commandfor={isEditing() ? undefined : modal()} aria-haspopup="dialog">
           Show more
         </button>
       </Show>

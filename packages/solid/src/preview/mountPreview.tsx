@@ -37,7 +37,7 @@ import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
 import { Loading, Show, createEffect, createMemo, createSignal, createStore, deep, flush, snapshot, type Component } from "solid-js";
 import type { AnyComponent } from "../component";
-import { setEditing } from "../edit";
+import { setEditing, setSelectedBlock } from "../edit";
 import { EmbedContext } from "../embeds";
 import { Image, type ImageAsset } from "../Image";
 import { LayoutContext, type Layout, type LayoutParts } from "../layout";
@@ -393,6 +393,8 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     if (active instanceof HTMLElement && active.matches(FRAMES)) active.blur();
   });
   render(() => {
+    // What a component asks with useSelected (SHEET-2): the selected block under its full key.
+    createEffect(selected, (block) => setSelectedBlock(block === null ? null : prefix() + block, registry.nodesOf));
     createEffect(
       () => (FRAMES_ANSWER_WHEN_SELECTED ? selected() : null),
       (block) => {
