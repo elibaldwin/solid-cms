@@ -683,3 +683,4 @@ Counted the same day: the export of 2026-11-19 holds no draft at all. Every one 
 
 Needs an export that includes drafts and unpublished changes; then the import brings a draft as a draft, and a published entry's newer changes as its draft. With the owner: how the export is made again. It would also bring issue 57's symbol.
 
+**2026-12-02, the owner:** "I just re-ran the export and included some drafts (not all of them, because some were obviously old and not useful)." The zips are over the remote session's 30 MB limit, so they aren't on this machine yet; the import of drafts waits for them.
