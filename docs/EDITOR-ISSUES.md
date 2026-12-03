@@ -752,3 +752,13 @@ I had asked whether the date-and-time field should say "UTC" or take local time,
 "use local time for the picker (the picker should also legibly display the user's time zone so they know it's local time), store it as UTC, and then render the display date using pacific time (since USAFacts hq is based in pacific time)"
 
 Now TZ-1 to TZ-4 (section 3.18), in M68. What I added on my own reading, for the owner to undo: a value the export gives at exactly midnight UTC is a day someone picked, so the import keeps that day in Pacific time (TZ-3; otherwise 237 article dates would show the day before); a day with no time is never moved; the field says so when the site will show another day than the one entered (TZ-4). What changes against the live site: 50 articles' published dates, whose time falls in the Pacific evening, show the day before live's.
+
+## 65. A bun process at 16 GB (2026-12-02)
+
+The owner: "there was a bun process that hit 16GB of memory and started making my laptop stutter. was that the dev server? curious if there's a memory leak of some kind, or what made it get so high". Then, of the build session's new name: "i just restarted the session for an update so that's why the name changed" and "anything it run would have been before that restart".
+
+What I found: the process was gone and nothing recorded its memory, so it isn't proved. Most likely one of M68's analysis scripts (`apps/usafacts/.data/m68-analysis.ts`, `m68-sample.ts`), which hold two whole exports in memory; the numbers are in the spec's section 3.19. Not a leak. Separately, the dev server watches `.data` and reloaded the open page about 130 times in three seconds when the fidelity run wrote there.
+
+I proposed two fixes; the owner: "ok go ahead and resume with those two fixes first". Now MEM-1 and MEM-2, first in M68.
+
+Also settled here on my own reading, from the build session's findings for M68, for the owner to undo: a rewrite older than its published page isn't loaded as that page's changes (one article); a draft a save would refuse is reported, not loaded (about six); a day picked at midnight Eastern or Central keeps its day, as one picked at midnight UTC does (TZ-3); FeaturedVisualization's title and description are built.
