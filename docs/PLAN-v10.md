@@ -293,7 +293,7 @@ Held up well: spacing tokens and custom values (a negative becomes 0) reach the 
 
 After the owner's answers (issue 62): replacing an asset's file in place is a future asset feature, not specified yet ("can we note down replace-in-place as a future asset feature?"); metro areas held twice are merged by the import (IMP-7, in M67); the other defaults stand.
 
-### 8.8 Drafts from the export of 2026-12-02 (proposed, after M67; not specified yet)
+### 8.8 Drafts from the export of 2026-12-02 (now M68, spec 3.17, after the owner's "those four sound good, go ahead and queue it up")
 
 Issue 60 has what the export holds. The import already loads an entry that isn't `published` as a draft; it reads `content/` only. Proposed, each a default for the owner:
 

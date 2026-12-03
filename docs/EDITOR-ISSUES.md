@@ -700,6 +700,8 @@ Needs an export that includes drafts and unpublished changes; then the import br
 - Left out by the export, with counts in `drafts/drafts-summary.json`: entries once published and since unpublished (80 answers, 59 articles, 13 basic pages, the 349 CPI rows and a few others), and drafts named as tests or copies (12). Not in Builder's API at all: unpublished edits on top of a published entry, archived entries, history.
 - The assets archive has 101 more files and none fewer.
 
+**2026-12-02, the owner,** on the four proposals of the plan's 8.8 (a draft imported as a draft; a rewrite as the unpublished changes of the page it rewrites; a draft symbol that a published page places imported published; the import switching to the new export): "those four sound good, go ahead and queue it up". Specified as M68 (spec 3.17: DRAFT-1 to DRAFT-3, IMP-9), after M67. Issue 57's symbol comes with DRAFT-3.
+
 ## 61. The QA pass of 2026-12-02, and the owner's answers
 
 The owner asked for "some open-ended qa browsing in the editor to look for potential issues"; the findings are in `docs/PLAN-v10.md` section 8.6. Put as a list of decisions, the owner answered each (2026-12-02):
