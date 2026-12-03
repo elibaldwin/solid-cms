@@ -790,3 +790,16 @@ The owner, told that live has the same gap: "oh my bad, didn't realize the live 
 The owner, pointing at the "newsletter archive" link in the Subscribe sheet's text (`dialog#uf-subscribe-sheet .uf-rich-text a`): "just noticed the link styling on this doesn't match what's on the live site in the same place".
 
 Confirmed against the kept copy of the live home page with its sheet open: live's underline is magenta, 1.5 px, and stays under the pointer; ours is grey, thin, and goes under the pointer. The header's rules for its navigation links reach the rich text inside the sheet. Now LINK-1, in M68.
+
+## 69. The sign-up page: banner background, archive buttons, missing links (2026-12-03)
+
+The owner, of `/signup`: "also generally the newsletter signup page is lacking fidelity in a few different ways. the banner is missing a background, and the newsletter archive carousel components are missing button controls and the links to archived newsletter (including hover styling on the links)". Then: "or maybe just some of the links are missing, i'm realizing now. some appear to work".
+
+All three confirmed against the kept copy of the live page:
+- The banner has no swoosh behind it and is 20 px shorter from tablet up.
+- The archives have no Previous and Next buttons. They were left out on purpose when the archive was built.
+- 55 of 352 issues aren't links: the ones stored with Klaviyo's click-tracking addresses, which an earlier ruling of mine (DECISIONS 0151) drew as plain text. The other 297 match live, hover included, except that the icon under the pointer is an arrow where live's is a caret.
+
+Now SIGNUP-1 to SIGNUP-3, in M68. My reading, for the owner to undo: the 55 link to the tracking address as live's do. Sending them to the newsletter itself would mean asking Klaviyo's tracking host where each one leads, once, which needs the owner's word.
+
+Noted, not acted on: one issue's stored address (October 5, 2026) carries a person's email address in its query, on the live site too.
