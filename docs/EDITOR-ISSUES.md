@@ -690,3 +690,29 @@ Counted the same day: the export of 2026-11-19 holds no draft at all. Every one 
 Needs an export that includes drafts and unpublished changes; then the import brings a draft as a draft, and a published entry's newer changes as its draft. With the owner: how the export is made again. It would also bring issue 57's symbol.
 
 **2026-12-02, the owner:** "I just re-ran the export and included some drafts (not all of them, because some were obviously old and not useful)." The zips are over the remote session's 30 MB limit, so they aren't on this machine yet; the import of drafts waits for them.
+
+## 61. The QA pass of 2026-12-02, and the owner's answers
+
+The owner asked for "some open-ended qa browsing in the editor to look for potential issues"; the findings are in `docs/PLAN-v10.md` section 8.6. Put as a list of decisions, the owner answered each (2026-12-02):
+
+- A lost session freezing the page editor: "i'd defer this until we have a more \"real\" auth setup".
+- Keeping the as-imported content as a version that can be restored: "yes".
+- The bar's Publish acting in one press: "i'd like to add publish confirmation".
+- Two entries with one Pyrite ID: "can we add a general feature for unique columns on pages or data model fields? then we can set that on the agencies/datasets/sources and anywhere else it might make sense".
+- A warning before leaving a New form with typed input: "sounds good".
+- Title matches first in the command palette and in a list's search: "yes".
+- Scheduling, a past time refused and one publish and one unpublish at most: "sounds good".
+- Home and Not Found deleted like any page: "not needed right now. maybe could have a \"protected pages\" feature in the future".
+- Removing a redirect: "confirmation dialog please".
+- "Preview in dark" on a site with no dark design: "yeah this sounds good, hide it if not declared".
+- The page editor's panels starting closed in a narrow window: "sounds good".
+- Assets' search, whole words first: "sure".
+- "Keep exploring" chosen by category, not live's fallback: "yeah lets keep categories".
+- BreadcrumbList and Dataset structured data: "yep".
+- Articles' dates keeping their time: "yeah a migration for this is fine".
+- One milestone, the first items as requirements and the rest as small faults: "sounds good".
+- The words found ("Name: is required" and others): "copy review can happen later".
+- A second QA pass for what the first didn't reach (asset upload, dragging to reorder, the Style tab's values): "sounds good!"
+
+Specified as M67 (spec 3.16). Waiting: the lost session (with a real sign-in), protected pages, the copy round.
+

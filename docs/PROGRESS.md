@@ -251,6 +251,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
+- HIST-3, CONFIRM-1, CONFIRM-2, UNIQUE-1, UNIQUE-2, SAFE-13, RANK-1, RANK-2, RANK-3, SCHED-6, SCHED-7, SCHED-8, LD-3, LD-4, SMALL-14, SMALL-15, SMALL-16, SMALL-17, SMALL-18: M67 (v10.11), after the QA pass, from issue 61 and the plan's section 8.6. Not started; the analysis comes first.
 - Issue 56 (RelatedPagesByCategory's other categories): done in ea00cf3, with core's `$or` fix in 9aaaca6. The field is a list of references to categories, which the import keeps (the re-import at fe7bf71 reports no value.not-text for it); the list covers every category, as category or secondary, and with two or more that aren't the placeholder its buttons are the categories and there is no See all, as live's. On the page and in the page editor's preview (lists.spec). The lists after that re-import, read on :4600 and set beside what live's related-pages call answered in the kept recordings (the other three pages aren't recorded):
 
   | Page | Live's cards | Ours | In both | Same place | Live's that our query can choose |
