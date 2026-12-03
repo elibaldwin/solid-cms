@@ -716,3 +716,13 @@ The owner asked for "some open-ended qa browsing in the editor to look for poten
 
 Specified as M67 (spec 3.16). Waiting: the lost session (with a real sign-in), protected pages, the copy round.
 
+## 62. The second QA pass, and the owner's answers (2026-12-02)
+
+The plan's section 8.7 has the findings. Three faults went into M67 without a choice to make (SAFE-14, SMALL-19, SMALL-20). The owner's answers to the rest:
+
+- No way to replace an asset's file in place: "can we note down replace-in-place as a future asset feature?" Noted here and in the plan's 8.7; not specified yet.
+- Place slugs held twice (74, 73 of them by metro areas): "then for geo slugs can you check where the duplicate metro area entries are being used? ideally it would be nice if we could dedupe them in the import". Checked in cms_usafacts: only an answer's Place refers to a place; 390 answers point at 100 of the 149 entries, each question at one entry of a pair. Specified as IMP-7 in M67.
+- A Grid Item droppable outside a Layout Grid, two uploads of one file making two assets of one name, the dataset's and the source's Pyrite IDs left unmarked, and cms-e8's defaults for M67 (the imported version numbered 0, "Publish…" opening the one dialog, a long one-line field growing by its value): "all your other defaults sound fine to me". Nothing changes for these.
+
+Found on the way, not decided: 392 metro areas with no slug, all made on 2024-08-28, 389 of them named by another metro area's display name, used by no answer. They are a third copy of the same places and show in the Place field's choices.
+
