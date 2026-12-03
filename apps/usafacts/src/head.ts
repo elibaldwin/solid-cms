@@ -1,5 +1,6 @@
 import type { Block } from "@cms/core";
-import { seoMeta } from "@cms/seo";
+import { absoluteUrl, seoMeta } from "@cms/seo";
+import { structuredData, type DatedPage } from "./structured-data";
 import { screenshot } from "./components/answer/chart";
 import { TAG_INDEX_DESCRIPTION, tagIndexTitle, tagOf } from "./components/related/tag-index";
 
@@ -11,7 +12,7 @@ export const SITE_HEAD = {
   image: "/media/fe61ae53697f4dc1a1ee15336f82cf29/open-graph-1200x630.png",
 };
 
-type Result = { page: { type: string; path: string; fields: Record<string, unknown>; blocks?: readonly Block[] } | null };
+type Result = { page: DatedPage | null };
 
 const text = (value: unknown) => (typeof value === "string" && value.trim() !== "" ? value.trim() : undefined);
 /** An image's address, as a page reads an image field ({ asset: { url } }), or as written. */
@@ -30,12 +31,13 @@ function* walk(blocks: readonly Block[] | undefined): Generator<Block> {
   }
 }
 
-/** A rich text's words, its blocks a space apart. */
+/** A rich text's words, its blocks a space apart and the runs inside one together, line breaks dropped as live's. */
 function words(node: unknown): string {
   if (!node || typeof node !== "object") return "";
-  const value = node as { text?: unknown; content?: unknown[] };
+  const value = node as { type?: unknown; text?: unknown; content?: unknown[] };
   if (typeof value.text === "string") return value.text;
-  return (value.content ?? []).map(words).filter(Boolean).join(" ");
+  const inline = value.type === "paragraph" || value.type === "heading";
+  return (value.content ?? []).map(words).filter(Boolean).join(inline ? "" : " ");
 }
 
 /** An answer's description, as live's: the words of its first text. */
@@ -95,6 +97,16 @@ export const pageHead = seoMeta<Result>({
   ...(process.env.CMS_PUBLIC_ORIGIN ? { origin: process.env.CMS_PUBLIC_ORIGIN } : {}),
   fallback,
   title: (title) => (title === SITE_HEAD.title ? title : `${title} | USAFacts`),
-  canonical: canonicalPath,
+  // A tag index past its first page is listed with its page number, as live's.
+  canonical: (path, query, result) => {
+    const page = Number.parseInt(query.get("page") ?? "", 10);
+    return result.page?.type === "tag-index-page" && page > 1 ? `${canonicalPath(path)}?page=${page}` : canonicalPath(path);
+  },
   twitter: { site: "@USAFacts", creator: "@USAFacts" },
+  // LD-1: an article's image is its own; an answer's or explainer's is its share image, else its first chart's.
+  structuredData: (result, authored, origin) =>
+    structuredData(result.page, authored, origin, (page) => {
+      const image = page.type === "article-page" ? urlOf(page.fields.image) : (urlOf(page.fields.seoImage) ?? chartShareImage(page.blocks));
+      return image ? absoluteUrl(image, origin) : undefined;
+    }),
 });

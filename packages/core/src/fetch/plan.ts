@@ -278,6 +278,9 @@ export function planPageFetch(config: Config, stage: Stage, globals: Record<stri
     ["fields", "p.fields"],
     ["blocks", "p.blocks"],
     ["refs", plan.refs],
+    ["createdAt", `(select e.created_at from ${ENTRIES} e where e.id = p.entry_id)`],
+    ["updatedAt", `(select e.updated_at from ${ENTRIES} e where e.id = p.entry_id)`],
+    ["publishedAt", `(select e.published_at from ${ENTRIES} e where e.id = p.entry_id)`],
   ]);
   const branches = [...(coded ? [code] : []), ...entries];
   const ctes = [`page_row as (select * from (${branches.length > 0 ? branches.join(" union all ") : none}) x limit 1)`, ...plan.ctes];

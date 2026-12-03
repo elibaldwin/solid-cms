@@ -26,6 +26,10 @@ export interface FetchedPage {
   queries?: Record<string, QueryList<unknown>>;
   /** A code page's head (ROUTE-1). A code page has no id and no blocks. */
   head?: CodePageHead;
+  /** When the entry was made, last saved and first published, as ISO dates. A code page has none. */
+  createdAt?: string;
+  updatedAt?: string;
+  publishedAt?: string;
 }
 
 export interface PageResult<Globals = Record<string, unknown>> {
@@ -170,8 +174,9 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
     const { blocks, ...fields } = data;
     const queried = Object.keys(pageQueries).length > 0 ? { queries: pageQueries } : {};
     if (code) return { page: { id: "", type: raw.type, stage: raw.stage, path: raw.path, fields, blocks: [], ...queried, head: code.def.head({ fields, queries: pageQueries }) }, globals, deps: [...deps], fragments: standalone, regions };
+    const dates = Object.fromEntries((["createdAt", "updatedAt", "publishedAt"] as const).flatMap((name) => (typeof raw[name] === "string" ? [[name, new Date(raw[name]).toISOString()]] : [])));
     return {
-      page: { id: raw.id, type: raw.type, stage: raw.stage, path: raw.path, fields, blocks: blocks as Block[], ...queried },
+      page: { id: raw.id, type: raw.type, stage: raw.stage, path: raw.path, fields, blocks: blocks as Block[], ...queried, ...dates },
       globals,
       deps: [...deps],
       fragments: standalone,

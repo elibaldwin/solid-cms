@@ -60,7 +60,7 @@ export interface SiteRendererOptions<Globals> {
   preload?: readonly string[];
   icon?: string;
   /** What the page's head says about it: `seoMeta` from `@cms/seo` fills it from the SEO fields. By default its title. */
-  meta?(result: PageResult<Globals>, request: { origin: string }): PageHead;
+  meta?(result: PageResult<Globals>, request: { origin: string; query?: URLSearchParams }): PageHead;
   /**
    * Values the server reads for the editor's preview each time it serves the preview's document, which is drawn in the
    * browser: what a published page's markup carries from the server (a chart's public key, LOAD-6). The preview reads
@@ -184,8 +184,8 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     },
   });
 
-  function Page(props: { result: PageResult<Globals>; clientEntry: string; scheme?: string | null; origin: string }) {
-    const meta = () => metaOf(props.result, { origin: props.origin });
+  function Page(props: { result: PageResult<Globals>; clientEntry: string; scheme?: string | null; origin: string; query?: URLSearchParams }) {
+    const meta = () => metaOf(props.result, { origin: props.origin, query: props.query });
     return (
       <Document
         title={meta().title}
@@ -352,7 +352,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     // A page sent as a string gets no doctype from the stream, and without one the browser lays it out in quirks mode,
     // which the editor's preview (a streamed shell) is not in.
     const drawn = `<!DOCTYPE html>${withoutUnusedPreloads(
-      await renderToStream(() => <NoHydration><Page result={result} clientEntry={context.clientEntry} scheme={scheme} origin={url.origin} /></NoHydration>, renderOptions),
+      await renderToStream(() => <NoHydration><Page result={result} clientEntry={context.clientEntry} scheme={scheme} origin={url.origin} query={url.searchParams} /></NoHydration>, renderOptions),
     )}`;
     const html = options.finishHtml ? options.finishHtml(drawn) : drawn;
     if (!result.page) {

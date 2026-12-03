@@ -1,4 +1,5 @@
-// Invented pages for SEO-5: one of each type with only its own values, and a basic page with every SEO field set.
+// Invented pages for SEO-5: one of each type with only its own values, and a basic page with every SEO field set; for
+// LD-1, an answer with a video and an update date, a Viz Lab article and a basic page with a video.
 // Nothing here is from the export. "bun e2e/seo-fixture.ts <database url>" makes it.
 import { createCms } from "@cms/core/server";
 import { createPostgresDb } from "@cms/core/postgres";
@@ -19,12 +20,36 @@ const put = async (type: string, n: number, data: Record<string, unknown>) => {
   }
   await cms.publish(id(n));
 };
-const doc = (text: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] });
 const chart = (name: string) => ({ id: "chart", type: "Chart wrapper", props: { title: "Tides", image: { url: `https://cdn.usafacts.org/invented/${name}-{%screenshot_type%}.png` } } });
 
 await put("category", 1, { name: "Coves", url: "/coves/" });
 await put("question", 2, { shortName: "Cove tide", question: "How high is the tide in the cove?", category: id(1) });
-await put("answer-page", 3, { title: "How high is the tide in Port Cole?", path: "/answers/cove-tide/port-cole", question: id(2), category: id(1), blocks: [{ id: "lead", type: "RichText", props: { body: doc("The tide rises three meters.") } }, chart("cove-tide")] });
+const lead = {
+  type: "doc",
+  content: [
+    {
+      type: "paragraph",
+      content: [
+        { type: "text", text: "The tide rises three meters.", marks: [{ type: "highlightTheme", attrs: { theme: "ANSWER" } }] },
+        { type: "text", text: " See " },
+        { type: "text", text: "the coves", marks: [{ type: "link", attrs: { href: "/coves/" } }] },
+        { type: "text", text: "." },
+      ],
+    },
+  ],
+};
+await put("answer-page", 3, {
+  title: "How high is the tide in Port Cole?",
+  path: "/answers/cove-tide/port-cole",
+  question: id(2),
+  category: id(1),
+  blocks: [
+    { id: "status", type: "DataUpdateStatus", props: { dataUpdateStatusKey: "UPDATING_MONTHLY", dateUpdated: "2026-04-01T10:00:00.000Z" } },
+    { id: "lead", type: "RichText", props: { body: lead } },
+    chart("cove-tide"),
+    { id: "film", type: "AnalyticsVideo", props: { url: "https://www.youtube.com/watch?v=c0vet1des01", title: "Tides on film" } },
+  ],
+});
 await put("explanser-page", 4, { title: "What moves the cove's tides?", path: "/explainers/cove-tides", question: id(2), category: id(1), blocks: [chart("cove-moon")] });
 await put("article-page", 5, { title: "Harbors at a glance", path: "/articles/harbors-at-a-glance", category: id(1), description: "Every harbor on the coast, counted.", publishedTimestamp: "2026-03-02", updatedTimestamp: "2026-03-02", image: { url: "https://cdn.usafacts.org/invented/harbors.png" }, blocks: [] });
 await put("guide-page", 6, { title: "Coves: a data-driven guide", path: "/guides/coves", description: "What the coves hold.", thumbnail: { url: "https://cdn.usafacts.org/invented/coves-guide.png" }, blocks: [] });
@@ -40,6 +65,16 @@ await put("basic-page", 7, {
   blocks: [],
 });
 await put("snapshot-guide-page", 8, { title: "The coves in numbers", path: "/reports/coves-in-numbers", description: "Every cove, by the numbers.", image: { url: "https://cdn.usafacts.org/invented/coves-report.png" }, blocks: [] });
+await put("article-page", 14, { title: "Tide charts", path: "/articles/the-viz-lab/tide-charts", contentFormat: "viz-lab-page", category: id(1), publishedTimestamp: "2026-03-04", updatedTimestamp: "2026-03-05", image: { url: "https://cdn.usafacts.org/invented/tide-charts.png" }, blocks: [] });
+await put("basic-page", 15, {
+  title: "Harbor films",
+  path: "/harbor-films",
+  searchable: true,
+  videoUrl: "https://youtu.be/h4rb0rf1lm5",
+  seoDescription: "Every harbor, on film.",
+  seoJsonLd: [{ "@context": "https://schema.org", "@type": "VideoObject", name: "An older film" }, { "@context": "https://schema.org", "@type": "Dataset", name: "Harbor films" }, {}],
+  blocks: [],
+});
 await put("category", 9, { name: "Inlets", url: "/inlets/", description: "Where the sea comes in." });
 // A tag's index named for something else, with and without a description.
 await put("tag-index-page", 12, { title: "Visas", path: "/tags/sea-walls/index", categoryTag: ["sea-walls"], category: id(1), description: "Every wall that holds the sea back." });

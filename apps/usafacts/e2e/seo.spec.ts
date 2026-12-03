@@ -20,6 +20,7 @@ const head = async (page: Page, path: string) => {
       robots: meta("robots"),
       canonical: document.head.querySelector('link[rel="canonical"]')?.getAttribute("href") ?? null,
       ogTitle: meta("og:title"),
+      ogUrl: meta("og:url"),
       ogImage: meta("og:image"),
       card: meta("twitter:card"),
       site: meta("twitter:site"),
@@ -31,7 +32,7 @@ const head = async (page: Page, path: string) => {
 
 test("SEO-5: an answer's head is its title in the site's template, its first text, its chart's share image and its address with a closing slash", async ({ page }) => {
   const answer = await head(page, "/answers/cove-tide/port-cole");
-  expect(answer).toMatchObject({ title: "How high is the tide in Port Cole? | USAFacts", description: "The tide rises three meters.", ogTitle: "How high is the tide in Port Cole? | USAFacts", robots: null, card: "summary_large_image", site: "@USAFacts" });
+  expect(answer).toMatchObject({ title: "How high is the tide in Port Cole? | USAFacts", description: "The tide rises three meters. See the coves.", ogTitle: "How high is the tide in Port Cole? | USAFacts", robots: null, card: "summary_large_image", site: "@USAFacts" });
   expect(answer.ogImage).toBe("https://cdn.usafacts.org/invented/cove-tide-share.png");
   expect(answer.twitterImage).toBe(answer.ogImage);
   expect(answer.canonical).toMatch(/\/answers\/cove-tide\/port-cole\/$/);
@@ -57,6 +58,15 @@ test("SEO-5: a tag's index is titled from its tag, whatever its entry is called,
   expect(await head(page, "/tags/tide-pools/index")).toMatchObject({ title: "US Tide pools articles | USAFacts", description: "Fact-based answers to the questions we've all been asking and in depth analysis of trending topics" });
 });
 
+test("SEO-5: a tag's index past its first page is listed with its page number, as live's; its first page and other pages aren't", async ({ page }) => {
+  const second = await head(page, "/tags/sea-walls/index?page=2");
+  expect(second.canonical).toMatch(/\/tags\/sea-walls\/index\/\?page=2$/);
+  expect(second.ogUrl).toBe(second.canonical);
+  expect((await head(page, "/tags/sea-walls/index?page=1")).canonical).toMatch(/\/tags\/sea-walls\/index\/$/);
+  expect((await head(page, "/tags/sea-walls/index")).canonical).toMatch(/\/tags\/sea-walls\/index\/$/);
+  expect((await head(page, "/quiet-harbor?page=2")).canonical).toMatch(/\/harbor$/);
+});
+
 test("SEO-6: the sitemap lists published pages at their canonical addresses, not those hidden from search, and robots.txt names it", async ({ request }) => {
   const sitemap = await (await request.get("/sitemap.xml")).text();
   expect(sitemap).toContain("/answers/cove-tide/port-cole/</loc>");
@@ -72,4 +82,57 @@ test("SEO-2, SEO-5: a page's SEO fields win over its own: its title, description
   // A page with no image of its own shows the site's.
   expect(quiet.ogImage).toMatch(/\/media\/fe61ae53697f4dc1a1ee15336f82cf29\/open-graph-1200x630\.png$/);
   expect(quiet.jsonLd).toEqual([{ "@context": "https://schema.org", "@type": "Dataset", name: "Harbor </script> tides" }]);
+});
+
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+const types = (items: unknown[]) => items.map((item) => (item as Record<string, unknown>)["@type"]);
+
+test("LD-1: an answer has live's FAQPage, QAPage and NewsArticle, from its first text, its dates, its update date and its first chart, and a VideoObject for its video", async ({ page }) => {
+  const { jsonLd } = await head(page, "/answers/cove-tide/port-cole");
+  expect(types(jsonLd)).toEqual(["VideoObject", "FAQPage", "QAPage", "NewsArticle"]);
+  type Question = { acceptedAnswer: { text: string; datePublished: string; dateModified: string } };
+  const [video, faq, qa, article] = jsonLd as [unknown, { mainEntity: [Question] }, { mainEntity: Question }, unknown];
+  const question = faq.mainEntity[0];
+  expect(question).toMatchObject({ "@type": "Question", name: "How high is the tide in Port Cole?", answerCount: 1, author: { "@type": "Organization", name: "USAFacts", legalName: "USAFacts Institute" } });
+  expect(question.acceptedAnswer).toMatchObject({ "@type": "Answer", url: "/answers/cove-tide/port-cole" });
+  expect(question.acceptedAnswer.text).toMatch(/^<span class="answer">The tide rises three meters\.<\/span> See <a href="http:\/\/[^"]+\/coves\/">the coves<\/a>\.$/);
+  expect(question.acceptedAnswer.datePublished).toMatch(ISO);
+  expect(question.acceptedAnswer.dateModified).toMatch(ISO);
+  expect(qa.mainEntity).toEqual(question);
+  expect(article).toMatchObject({
+    headline: "How high is the tide in Port Cole?",
+    datePublished: question.acceptedAnswer.datePublished,
+    dateModified: question.acceptedAnswer.dateModified,
+    effectiveDateUpdated: "2026-04-01T10:00:00.000Z",
+    image: ["https://cdn.usafacts.org/invented/cove-tide-share.png"],
+    author: { name: "USAFacts" },
+    publisher: { name: "USAFacts" },
+  });
+  expect(video).toEqual({
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "@id": "https://www.youtube.com/watch?v=c0vet1des01",
+    name: "Tides on film",
+    thumbnailUrl: "https://i.ytimg.com/vi/c0vet1des01/hqdefault.jpg",
+    uploadDate: question.acceptedAnswer.datePublished,
+    embedUrl: "https://www.youtube.com/embed/c0vet1des01",
+  });
+});
+
+test("LD-1: an explainer has a NewsArticle, an article one with its own dates and image, by the Viz Lab on its pages, and a guide none", async ({ page }) => {
+  const explainer = await head(page, "/explainers/cove-tides");
+  expect(types(explainer.jsonLd)).toEqual(["NewsArticle"]);
+  expect(explainer.jsonLd[0]).toMatchObject({ headline: "What moves the cove's tides?", image: ["https://cdn.usafacts.org/invented/cove-moon-share.png"] });
+  const article = await head(page, "/articles/harbors-at-a-glance");
+  expect(article.jsonLd).toEqual([expect.objectContaining({ "@type": "NewsArticle", datePublished: "2026-03-02T00:00:00.000Z", dateModified: "2026-03-02T00:00:00.000Z", image: ["https://cdn.usafacts.org/invented/harbors.png"], author: expect.objectContaining({ name: "USAFacts" }) })]);
+  const vizLab = await head(page, "/articles/the-viz-lab/tide-charts");
+  expect(vizLab.jsonLd).toEqual([expect.objectContaining({ datePublished: "2026-03-04T00:00:00.000Z", dateModified: "2026-03-05T00:00:00.000Z", author: expect.objectContaining({ name: "The USAFacts Viz Lab" }) })]);
+  expect((await head(page, "/guides/coves")).jsonLd).toEqual([]);
+});
+
+test("LD-1: a basic page's video takes the place of the one its SEO field names; the rest is kept, and an item with no type is left out", async ({ page }) => {
+  const { jsonLd } = await head(page, "/harbor-films");
+  expect(types(jsonLd)).toEqual(["Dataset", "VideoObject"]);
+  expect(jsonLd[1]).toMatchObject({ "@id": "https://www.youtube.com/watch?v=h4rb0rf1lm5", name: "Harbor films", description: "Every harbor, on film." });
+  expect((jsonLd[1] as Record<string, unknown>).uploadDate).toMatch(ISO);
 });

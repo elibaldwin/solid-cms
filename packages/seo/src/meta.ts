@@ -54,10 +54,15 @@ export function seoMeta<Result extends PageLike>(options: {
   twitter?: boolean | { site?: string; creator?: string };
   /** The title as the head writes it, from the page's or the fallback's: "%s | Site", say. As it is by default. */
   title?: (title: string, result: Result) => string;
-  /** The canonical address when the page names none, from its path: with a closing slash, say. The path by default. */
-  canonical?: (path: string) => string;
+  /**
+   * The canonical address when the page names none, from its path and the address's query: with a closing slash, or a
+   * listing's page number, say. The path by default.
+   */
+  canonical?: (path: string, query: URLSearchParams, result: Result) => string;
+  /** The page's structured data, from what its SEO field holds: what the site adds to it, or puts in its place. */
+  structuredData?: (result: Result, authored: unknown[], origin: string) => unknown[];
 }) {
-  return (result: Result, request: { origin: string }): PageMeta => {
+  return (result: Result, request: { origin: string; query?: URLSearchParams }): PageMeta => {
     // A code page's head stands where a page's SEO fields would (ROUTE-1).
     const head = result.page?.head;
     const fields = head ? { title: head.title, seoTitle: head.title, seoDescription: head.description, seoImage: head.image, seoNoindex: head.noindex } : (result.page?.fields ?? {});
@@ -67,7 +72,7 @@ export function seoMeta<Result extends PageLike>(options: {
     const description = text(fields.seoDescription) ?? fallback.description;
     if (!result.page) return { title, ...(description ? { description } : {}) };
     const origin = options.origin ?? request.origin;
-    const canonical = absoluteUrl(text(fields.seoCanonical) ?? (options.canonical ? options.canonical(result.page.path) : result.page.path), origin);
+    const canonical = absoluteUrl(text(fields.seoCanonical) ?? (options.canonical ? options.canonical(result.page.path, request.query ?? new URLSearchParams(), result) : result.page.path), origin);
     const given = imageUrl(fields.seoImage) ?? fallback.image;
     const image = given ? absoluteUrl(given, origin) : undefined;
     const openGraph: Record<string, string> = { "og:type": options.type?.(result) ?? "website", "og:title": title, "og:url": canonical };
@@ -78,7 +83,8 @@ export function seoMeta<Result extends PageLike>(options: {
     const twitter: Record<string, string> | undefined = options.twitter
       ? { "twitter:card": image ? "summary_large_image" : "summary", ...(handles.site ? { "twitter:site": handles.site } : {}), ...(handles.creator ? { "twitter:creator": handles.creator } : {}), "twitter:title": title, ...(description ? { "twitter:description": description } : {}), ...(image ? { "twitter:image": image } : {}) }
       : undefined;
-    const jsonLd = jsonItems(fields.seoJsonLd);
+    const authored = jsonItems(fields.seoJsonLd);
+    const jsonLd = options.structuredData ? options.structuredData(result, authored, origin) : authored;
     return { title, ...(description ? { description } : {}), canonical, ...(fields.seoNoindex === true ? { robots: "noindex" } : {}), openGraph, ...(twitter ? { twitter } : {}), ...(jsonLd.length ? { jsonLd } : {}) };
   };
 }
