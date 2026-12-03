@@ -10,7 +10,7 @@ import type { Analysis, IndexEntry } from "./analyze";
 import type { ExportSource } from "./source";
 
 /** Opens the app the way its server does (its config, database, migrations and media folder), and loads into it. */
-async function loadIntoApp(app: string, mapping: GeneratedMapping, source: ExportSource, assets: ExportSource | undefined, more: readonly ExportSource[], analysis: Analysis, index: IndexEntry[], options: { models?: string[]; dangling: "null" | "stub"; overwriteEdits?: boolean; site?: import("./links").SiteOptions; fromBlocks?: import("./config").ImportConfig["fromBlocks"]; fieldGroups?: import("./config").ImportConfig["fieldGroups"]; fold?: import("./config").ImportConfig["fold"]; renamedValues?: import("./config").ImportConfig["renamedValues"]; fill?: import("./config").ImportConfig["fill"]; unwrap?: import("./config").ImportConfig["unwrap"]; leaveOut?: import("./config").ImportConfig["leaveOut"]; discard?: import("./config").ImportConfig["discard"]; regions?: import("./config").ImportConfig["regions"]; merge?: import("./config").ImportConfig["merge"]; dropUnreferenced?: import("./config").ImportConfig["dropUnreferenced"] }, out: string): Promise<LoadReport> {
+async function loadIntoApp(app: string, mapping: GeneratedMapping, source: ExportSource, assets: ExportSource | undefined, more: readonly ExportSource[], analysis: Analysis, index: IndexEntry[], options: { models?: string[]; dangling: "null" | "stub"; overwriteEdits?: boolean; site?: import("./links").SiteOptions; fromBlocks?: import("./config").ImportConfig["fromBlocks"]; fieldGroups?: import("./config").ImportConfig["fieldGroups"]; fold?: import("./config").ImportConfig["fold"]; renamedValues?: import("./config").ImportConfig["renamedValues"]; fill?: import("./config").ImportConfig["fill"]; unwrap?: import("./config").ImportConfig["unwrap"]; leaveOut?: import("./config").ImportConfig["leaveOut"]; discard?: import("./config").ImportConfig["discard"]; regions?: import("./config").ImportConfig["regions"]; merge?: import("./config").ImportConfig["merge"]; dropUnreferenced?: import("./config").ImportConfig["dropUnreferenced"] }, out: string, media: string): Promise<LoadReport> {
   const { createCms } = await import("@cms/core/server");
   const { migrate } = await import("@cms/core/migrate");
   const { createAssetLibrary, fileStorage, sharpTransformer } = await import("@cms/core/assets");
@@ -21,7 +21,7 @@ async function loadIntoApp(app: string, mapping: GeneratedMapping, source: Expor
   try {
     await migrate(db, config, migrations);
     const cms = createCms({ config, db, migrations });
-    const library = createAssetLibrary({ cms, storage: fileStorage({ dir: join(app, ".data/media"), baseUrl: "/media" }), transformer: sharpTransformer() });
+    const library = createAssetLibrary({ cms, storage: fileStorage({ dir: media, baseUrl: "/media" }), transformer: sharpTransformer() });
     const statePath = join(out, "load-state.json");
     const state = existsSync(statePath) ? ((await Bun.file(statePath).json()) as LoadState) : emptyState();
     try {
@@ -120,6 +120,8 @@ Options
   --models <a,b,…>     load: these models only, in dependency order
   --dangling stub      load: make stub entries for references to entries the export doesn't have, instead of dropping them
   --overwrite-edits    load: replace (or remove) entries edited in the CMS since their import, which are otherwise kept and reported
+  --scratch <dir>      For a dry run: the report, the load state and the media files go in <dir>, not in <app>/.import
+                       and <app>/.data/media. The database is still the app's: point DATABASE_URL at a scratch one
 `;
 
 /** `cms import builder …`. Returns the exit code. */
@@ -133,7 +135,9 @@ export async function run(args: readonly string[]): Promise<number> {
     console.log(usage);
     return importer === "builder" && args.includes("--help") ? 0 : 1;
   }
-  const out = join(resolve(flag("app") ?? "."), ".import");
+  const scratch = flag("scratch");
+  const out = scratch ? resolve(scratch) : join(resolve(flag("app") ?? "."), ".import");
+  const media = scratch ? join(resolve(scratch), "media") : join(resolve(flag("app") ?? "."), ".data/media");
   try {
     if (command === "report") {
       // The phase that ran last.
@@ -249,7 +253,7 @@ export async function run(args: readonly string[]): Promise<number> {
       const site = config.site
         ? { hosts: config.site.hosts, previewHosts: config.site.previewHosts ?? [], redirects: config.site.redirects && existsSync(join(app, config.site.redirects)) ? parseRedirects(await Bun.file(join(app, config.site.redirects)).text()) : new Map<string, string>() }
         : undefined;
-      const loaded = await loadIntoApp(app, mapping, source, assets, more, analysis, index, { ...(site ? { site } : {}), ...(config.fromBlocks ? { fromBlocks: config.fromBlocks } : {}), ...(config.fieldGroups ? { fieldGroups: config.fieldGroups } : {}), ...(config.fold ? { fold: config.fold } : {}), ...(config.renamedValues ? { renamedValues: config.renamedValues } : {}), ...(config.fill ? { fill: config.fill } : {}), ...(config.unwrap ? { unwrap: config.unwrap } : {}), ...(config.leaveOut ? { leaveOut: config.leaveOut } : {}), ...(config.discard ? { discard: config.discard } : {}), ...(config.regions ? { regions: config.regions } : {}), ...(config.merge ? { merge: config.merge } : {}), ...(config.dropUnreferenced ? { dropUnreferenced: config.dropUnreferenced } : {}), ...(flag("models") ? { models: flag("models")!.split(",").map((name) => name.trim()).filter(Boolean) } : {}), dangling: flag("dangling") === "stub" ? "stub" : "null", ...(args.includes("--overwrite-edits") ? { overwriteEdits: true } : {}) }, out);
+      const loaded = await loadIntoApp(app, mapping, source, assets, more, analysis, index, { ...(site ? { site } : {}), ...(config.fromBlocks ? { fromBlocks: config.fromBlocks } : {}), ...(config.fieldGroups ? { fieldGroups: config.fieldGroups } : {}), ...(config.fold ? { fold: config.fold } : {}), ...(config.renamedValues ? { renamedValues: config.renamedValues } : {}), ...(config.fill ? { fill: config.fill } : {}), ...(config.unwrap ? { unwrap: config.unwrap } : {}), ...(config.leaveOut ? { leaveOut: config.leaveOut } : {}), ...(config.discard ? { discard: config.discard } : {}), ...(config.regions ? { regions: config.regions } : {}), ...(config.merge ? { merge: config.merge } : {}), ...(config.dropUnreferenced ? { dropUnreferenced: config.dropUnreferenced } : {}), ...(flag("models") ? { models: flag("models")!.split(",").map((name) => name.trim()).filter(Boolean) } : {}), dangling: flag("dangling") === "stub" ? "stub" : "null", ...(args.includes("--overwrite-edits") ? { overwriteEdits: true } : {}) }, out, media);
       const report = { ...reportFromAnalysis(analysis, analyzed - started), load: loaded };
       report.phases.load = { ms: Math.round(performance.now() - analyzed) };
       for (const [name, counts] of Object.entries(loaded.models)) report.models[name] = { kind: report.models[name]?.kind ?? "", read: counts.read, loaded: counts.loaded + counts.unchanged, skipped: counts.skipped };

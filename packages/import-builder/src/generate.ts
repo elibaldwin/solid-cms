@@ -361,7 +361,7 @@ function objectSource(given: readonly BuilderField[], at: string, ref: { owner: 
 /** A page model's route: the first segment all its entries share, or anything at all. */
 function routeOf(model: string, index: readonly IndexEntry[], config: ImportConfig): string {
   if (config.routes?.[model]) return config.routes[model]!;
-  const segments = new Set(index.filter((entry) => entry.model === model && entry.path !== undefined).map((entry) => entry.path!.split("/")[1] ?? ""));
+  const segments = new Set(index.filter((entry) => entry.model === model && entry.path !== undefined && !entry.draft).map((entry) => entry.path!.split("/")[1] ?? ""));
   const only = segments.size === 1 ? [...segments][0]! : "";
   return only ? `/${only}/*path` : "/*path";
 }

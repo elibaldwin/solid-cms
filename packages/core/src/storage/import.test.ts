@@ -143,3 +143,33 @@ test("SCALE-3: a list reads only the fields asked for, which is how 37k pages li
   expect(listed.map((entry) => entry.data)).toEqual([{ title: "Shop", path: "/shop" }]);
   expect((await a.cms.list("landingPage"))[0]!.data.blocks).toHaveLength(3);
 });
+
+test("DRAFT-2: an entry given unpublished changes is loaded published with them as its draft, which publishes as any draft", async () => {
+  const fresh = await setup();
+  try {
+    const changes = (name: string | undefined, at: number) => ({ data: name === undefined ? { slug: "pans" } : { name, slug: "pans" }, updatedAt: at });
+    const pans: ImportEntry = { id: "cat-pans", type: "category", data: { name: "Pans", slug: "pans" }, published: true, createdAt: day(1), updatedAt: day(2), publishedAt: day(1), draft: changes("Pans and pots", day(5)) };
+    const same: ImportEntry = { id: "cat-cups", type: "category", data: { name: "Cups" }, published: true, updatedAt: day(2), draft: { data: { name: "Cups" }, updatedAt: day(5) } };
+    const refused: ImportEntry = { id: "cat-jugs", type: "category", data: { name: "Jugs" }, published: true, updatedAt: day(2), draft: { data: {}, updatedAt: day(5) } };
+    const result = await fresh.cms.importEntries([pans, same, refused]);
+    expect(result).toMatchObject({ loaded: 3, skipped: [], draftsRefused: [{ id: "cat-jugs", type: "category", issues: [{ path: "name", message: "is required" }] }] });
+    expect((await fresh.cms.get("cat-pans", "published"))?.data.name).toBe("Pans");
+    expect((await fresh.cms.get("cat-pans", "draft"))?.data.name).toBe("Pans and pots");
+    expect(await fresh.cms.hasDraft("cat-pans")).toBe(true);
+    // A draft that changes nothing isn't one; a refused one leaves the published content loaded.
+    expect(await fresh.cms.hasDraft("cat-cups")).toBe(false);
+    expect(await fresh.cms.hasDraft("cat-jugs")).toBe(false);
+    expect((await fresh.cms.get("cat-jugs", "published"))?.data.name).toBe("Jugs");
+    // The entry last changed when the draft was made, over the published content of its own time.
+    const { rows } = await fresh.raw.query<{ updated: string; base: string }>("select (extract(epoch from updated_at) * 1000)::bigint::text as updated, (extract(epoch from draft_base) * 1000)::bigint::text as base from cms_entries where id = 'cat-pans'");
+    expect(rows[0]).toEqual({ updated: String(day(5)), base: String(day(2)) });
+    expect(await fresh.cms.importEntries([pans, same, refused])).toMatchObject({ loaded: 0, unchanged: 3 });
+    expect(await fresh.cms.importEntries([{ ...pans, draft: changes("Pans and lids", day(6)) }])).toMatchObject({ loaded: 1 });
+    expect((await fresh.cms.get("cat-pans", "draft"))?.data.name).toBe("Pans and lids");
+    await fresh.cms.publish("cat-pans");
+    expect((await fresh.cms.get("cat-pans", "published"))?.data.name).toBe("Pans and lids");
+    expect(await fresh.cms.hasDraft("cat-pans")).toBe(false);
+  } finally {
+    await fresh.raw.close();
+  }
+});

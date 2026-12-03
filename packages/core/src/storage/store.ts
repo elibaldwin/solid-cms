@@ -17,7 +17,7 @@ import { fragmentPlacementProblem, fragmentPlacements, fragmentRoots, fragmentsW
 import { ASSET_SITE, extractRefs, type RefRow } from "../content/refs";
 import { ASSET_TYPE } from "../schema/fields";
 import { canonical } from "../content/canonical";
-import { clearUnchangedDrafts } from "../content/unchanged";
+import { clearUnchangedDrafts, sameAsPublished } from "../content/unchanged";
 
 /** The advisory lock an import holds, so that two never share the staging tables at once (SAFE-2). */
 const IMPORT_LOCK = 7_240_101;
@@ -156,6 +156,11 @@ export interface ImportEntry {
   published?: boolean;
   /** Its id in the source system, when that isn't its id here. */
   sourceId?: string;
+  /**
+   * DRAFT-2: unpublished changes over published content, written as its draft, checked as a save is. `updatedAt` is when
+   * they were made, which becomes the entry's time, the published content's time being the draft's base.
+   */
+  draft?: { data: Record<string, unknown>; updatedAt?: string | number | Date };
 }
 
 export interface ImportOptions {
@@ -186,6 +191,8 @@ export interface ImportResult {
   skipped: { id: string; type: string; issues: Issue[] }[];
   /** Loaded, with something said about them: published content pointing at entries that aren't published, say. */
   warnings: { id: string; message: string }[];
+  /** DRAFT-2: published entries loaded without the unpublished changes given with them, which a save would refuse. */
+  draftsRefused: { id: string; type: string; issues: Issue[] }[];
   /** What changed, for the cache: the ids written and removed, and the query tags they answer to. */
   tags: string[];
 }
@@ -432,7 +439,7 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
    * Writes one valid entry as it was: its row in the stage it was in, its times, its provenance, and its references
    * parked. No version: an entry's history starts at its first publish here (OWN-5).
    */
-  async function writeImported(tx: Queryable, def: TypeDef, entry: ImportEntry, data: Record<string, unknown>, existing: boolean, provenance: { source: string; hash: string }): Promise<void> {
+  async function writeImported(tx: Queryable, def: TypeDef, entry: ImportEntry, data: Record<string, unknown>, existing: boolean, provenance: { source: string; hash: string }, draft?: Record<string, unknown>): Promise<void> {
     const stage: Stage = entry.published ? "published" : "draft";
     const table = quote(tableName(def.name));
     const created = when(entry.createdAt);
@@ -454,24 +461,14 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         [entry.id, def.name, created, updated, published ?? (entry.published ? new Date().toISOString() : null)],
       );
     }
-    const { columns } = modelOf(def);
-    const names = ["entry_id", "stage", ...columns.map((column) => quote(column.name))];
-    const values = ["$1", "$2", ...columns.map((column, index) => placeholder(column, index + 3))];
-    // A reference column is a foreign key, and its target may come later in the import: it is filled in at the end.
-    const later = columns.filter((column) => column.type === "ref" && typeof data[column.field] === "string");
-    await tx.query(`insert into ${table} (${names.join(", ")}) values (${values.join(", ")})`, [entry.id, stage, ...columns.map((column) => (later.includes(column) ? null : encodeValue(column, data[column.field])))]);
-    for (const column of later) {
-      await tx.query(`insert into ${IMPORT_COLUMNS} (entry_id, stage, table_name, column_name, target_id) values ($1, $2, $3, $4, $5)`, [entry.id, stage, tableName(def.name), column.name, data[column.field]]);
-    }
-    const refs = extractRefs(config, def.name, data);
-    if (refs.length > 0) {
+    await writeStage(tx, def, entry.id, stage, data);
+    if (draft) {
+      await writeStage(tx, def, entry.id, "draft", draft);
       await tx.query(
-        `insert into ${IMPORT_REFS} (source_id, stage, site, path, position, target_id)
-         select $1, $2, site, path, position, target from jsonb_to_recordset($3::jsonb) as r(site text, path text, position int, target text)`,
-        [entry.id, stage, JSON.stringify(refs)],
+        `update ${ENTRIES} set draft_base = updated_at, updated_at = case when $2::timestamptz > updated_at then $2::timestamptz else now() end where id = $1`,
+        [entry.id, when(entry.draft?.updatedAt) ?? new Date().toISOString()],
       );
     }
-    if (fragmentSites.length > 0 && fragmentPlacements(config, def.name, data).length > 0) await tx.query(`insert into ${IMPORT_CHECKS} (entry_id) values ($1) on conflict do nothing`, [entry.id]);
     await tx.query(
       `insert into ${PROVENANCE} (entry_id, source, source_id, source_revision, hash, revision)
        select $1, $2, $3, $4, $5, updated_at::text from ${ENTRIES} where id = $1
@@ -481,9 +478,32 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     );
   }
 
+  /** One stage's row of an imported entry, with its references parked until the import's end. */
+  async function writeStage(tx: Queryable, def: TypeDef, id: string, stage: Stage, data: Record<string, unknown>): Promise<void> {
+    const table = quote(tableName(def.name));
+    const { columns } = modelOf(def);
+    const names = ["entry_id", "stage", ...columns.map((column) => quote(column.name))];
+    const values = ["$1", "$2", ...columns.map((column, index) => placeholder(column, index + 3))];
+    // A reference column is a foreign key, and its target may come later in the import: it is filled in at the end.
+    const later = columns.filter((column) => column.type === "ref" && typeof data[column.field] === "string");
+    await tx.query(`insert into ${table} (${names.join(", ")}) values (${values.join(", ")})`, [id, stage, ...columns.map((column) => (later.includes(column) ? null : encodeValue(column, data[column.field])))]);
+    for (const column of later) {
+      await tx.query(`insert into ${IMPORT_COLUMNS} (entry_id, stage, table_name, column_name, target_id) values ($1, $2, $3, $4, $5)`, [id, stage, tableName(def.name), column.name, data[column.field]]);
+    }
+    const refs = extractRefs(config, def.name, data);
+    if (refs.length > 0) {
+      await tx.query(
+        `insert into ${IMPORT_REFS} (source_id, stage, site, path, position, target_id)
+         select $1, $2, site, path, position, target from jsonb_to_recordset($3::jsonb) as r(site text, path text, position int, target text)`,
+        [id, stage, JSON.stringify(refs)],
+      );
+    }
+    if (fragmentSites.length > 0 && fragmentPlacements(config, def.name, data).length > 0) await tx.query(`insert into ${IMPORT_CHECKS} (entry_id) values ($1) on conflict do nothing`, [id]);
+  }
+
   /** What an import makes of an entry, as a hash: when it changes, the entry is written again even if its source time didn't. */
   async function hashOf(entry: ImportEntry): Promise<string> {
-    const text = canonical({ type: entry.type, data: entry.data, published: entry.published ?? false, createdAt: when(entry.createdAt), publishedAt: when(entry.publishedAt) });
+    const text = canonical({ type: entry.type, data: entry.data, published: entry.published ?? false, createdAt: when(entry.createdAt), publishedAt: when(entry.publishedAt), ...(entry.draft ? { draft: entry.draft.data, draftAt: when(entry.draft.updatedAt) } : {}) });
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
     return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
   }
@@ -572,11 +592,23 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     for (const row of unpublished) result.warnings.push({ id: row.source_id, message: `is published, and points at "${row.target_id}", which isn't` });
   }
 
+  /** DRAFT-2: an imported entry's unpublished changes as a save would store them, or why a save would refuse them. None when they change nothing. */
+  async function importedDraft(def: TypeDef, entry: ImportEntry, published: Record<string, unknown>, taken: ReadonlyMap<string, string>, context: { type: string; user: null; id: string }): Promise<{ data: Record<string, unknown> } | { issues: Issue[] } | undefined> {
+    let data = entry.draft!.data;
+    for (const hooks of config.hooksFor(def.name)) data = (await hooks.beforeValidate?.({ ...context, data })) ?? data;
+    const issues = validateEntry(config, def.name, data);
+    const path = config.pages.has(def.name) && typeof data.path === "string" ? data.path : undefined;
+    if (path !== undefined && taken.has(path) && taken.get(path) !== entry.id) issues.push({ path: "path", message: "is the address of another page" });
+    if (issues.length > 0) return { issues };
+    for (const hooks of config.hooksFor(def.name)) data = (await hooks.beforeSave?.({ ...context, data })) ?? data;
+    return sameAsPublished(config, def.name, published, data) ? undefined : { data };
+  }
+
   async function importLocked(entries: Iterable<ImportEntry> | AsyncIterable<ImportEntry>, options: ImportOptions): Promise<ImportResult> {
     await stagingTables();
     const size = options.batchSize ?? 250;
     const source = options.source ?? "import";
-    const result: ImportResult = { loaded: 0, unchanged: 0, conflicts: [], skipped: [], warnings: [], tags: [] };
+    const result: ImportResult = { loaded: 0, unchanged: 0, conflicts: [], skipped: [], warnings: [], draftsRefused: [], tags: [] };
     const tags = new Set<string>();
     const flush = async (batch: ImportEntry[]) => {
       if (batch.length === 0) return;
@@ -617,7 +649,9 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
             }
             for (const hooks of config.hooksFor(def.name)) data = (await hooks.beforeSave?.({ ...context, data })) ?? data;
             if (path !== undefined) taken.set(path, entry.id);
-            await writeImported(tx, def, entry, data, Boolean(was), { source, hash: hashes.get(entry)! });
+            const draft = entry.published && entry.draft ? await importedDraft(def, entry, data, taken, context) : undefined;
+            if (draft && "issues" in draft) result.draftsRefused.push({ id: entry.id, type: def.name, issues: draft.issues });
+            await writeImported(tx, def, entry, data, Boolean(was), { source, hash: hashes.get(entry)! }, draft && "data" in draft ? draft.data : undefined);
             result.loaded++;
             tags.add(entry.id);
             if (entry.published) for (const tag of entryTags(config, def.name, data)) tags.add(tag);

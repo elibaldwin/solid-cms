@@ -374,3 +374,52 @@ test("MODEL-4: a region is filled from its model's entry through its component's
     await fresh.close();
   }
 });
+
+test("DRAFT-1 to DRAFT-3: drafts load as drafts, a rewrite as its entry's changes, a draft symbol a published entry places as published; the rest are named", async () => {
+  const fresh = await createTestDb({ template: schema });
+  const at = join(dir, "with-drafts");
+  try {
+    await writeFixtureExport(at);
+    const topic = (n: number, data: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({ id: `d${String(n).padStart(31, "0")}`, modelId: "m1", published: "draft", lastUpdated: 1_800_000_000_000, data, ...extra });
+    const [rain, rivers] = entries().topic as BuilderEntry[];
+    const drafts = {
+      topic: [
+        topic(1, { name: "Snowfall", slug: "snow" }),
+        topic(2, { slug: "unnamed" }),
+        topic(3, { name: "Rainfall, revised", slug: rain!.data!.slug }, { _draftReplacesPublishedId: IDS.topicRain }),
+        topic(4, { name: "Rivers, older", slug: "rivers" }, { _draftReplacesPublishedId: IDS.topicRivers, lastUpdated: 1 }),
+      ],
+      symbol: [{ id: IDS.missingSymbol, modelId: "m6", published: "draft", name: "Late symbol", data: { blocks: [] } }],
+      "how-to-page": [{ id: `d${"5".padStart(31, "0")}`, modelId: "m5", published: "draft", query: [{ property: "urlPath", operator: "is", value: "/old-how" }], data: { title: "Moved how-to" } }],
+    };
+    await mkdir(join(at, "drafts"), { recursive: true });
+    for (const [model, list] of Object.entries(drafts)) await writeFile(join(at, `drafts/${model}.ndjson.gz`), Bun.gzipSync(new TextEncoder().encode(list.map((each) => JSON.stringify(each)).join("\n"))));
+    const withDrafts = openExport(at);
+    const found = await analyze(withDrafts);
+    expect(found.analysis.drafts).toMatchObject({ entries: { topic: 4, symbol: 1, "how-to-page": 1 }, placedSymbols: [IDS.missingSymbol] });
+    expect(found.analysis.symbols.missing.count).toBe(0);
+    const other = createCms({ config, db: fresh });
+    const loaded = await load(withDrafts, { cms: other, mapping, analysis: found.analysis, index: found.index, state: emptyState(), site: { hosts: ["example.org"], redirects: new Map([["/old-how", "/how-to"]]) } });
+
+    const snow = await other.get(drafts.topic[0]!.id);
+    expect(snow?.data.name).toBe("Snowfall");
+    expect(await other.get(drafts.topic[0]!.id, "published")).toBeNull();
+    expect(loaded.issues["draft.refused.topic"]?.samples).toEqual([`${drafts.topic[1]!.id}: name is required`]);
+    // The rewrite saved after its entry is that entry's unpublished changes; the one saved before it isn't loaded.
+    expect((await other.get(IDS.topicRain, "published"))?.data.name).toBe(rain!.data!.name);
+    expect((await other.get(IDS.topicRain, "draft"))?.data.name).toBe("Rainfall, revised");
+    expect(await other.get(drafts.topic[2]!.id)).toBeNull();
+    expect(loaded.issues["draft.rewrite-older.topic"]?.samples).toEqual([`${drafts.topic[3]!.id} → ${IDS.topicRivers}`]);
+    expect((await other.get(IDS.topicRivers, "draft"))?.data.name).toBe(rivers!.data!.name);
+    // DRAFT-3: published, so the published page that places it no longer misses it.
+    expect((await other.get(IDS.missingSymbol, "published"))?.data.name).toBe("Late symbol");
+    expect(loaded.issues["draft.symbol-published.symbol"]?.samples).toEqual([IDS.missingSymbol]);
+    expect(loaded.issues["draft.redirect.how-to-page"]?.samples).toEqual([`${drafts["how-to-page"][0]!.id} /old-how`]);
+    expect(loaded.drafts).toMatchObject({ topic: { read: 4, drafts: 1, changes: 1, published: 0, leftOut: 2 }, symbol: { read: 1, published: 1 }, "how-to-page": { read: 1, drafts: 1 } });
+    // A second run changes nothing.
+    const again = await load(withDrafts, { cms: other, mapping, analysis: found.analysis, index: found.index, state: emptyState() });
+    expect(Object.values(again.models).reduce((sum, each) => sum + each.loaded, 0)).toBe(0);
+  } finally {
+    await fresh.close();
+  }
+});

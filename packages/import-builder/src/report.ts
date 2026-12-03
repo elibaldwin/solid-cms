@@ -123,6 +123,14 @@ export function summarize(report: ImportReport): string {
           "",
         ]
       : []),
+    ...(report.load?.drafts
+      ? [
+          "## Drafts",
+          "",
+          ...Object.entries(report.load.drafts).map(([model, each]) => `- ${model}: ${n(each.read)} read; ${n(each.drafts)} loaded as drafts, ${n(each.changes)} as their published entry's changes, ${n(each.published)} published, ${n(each.leftOut)} left out.`),
+          "",
+        ]
+      : []),
     ...(report.audit
       ? ["## Checked against Builder", "", `- ${report.audit.differences} differences: ${report.audit.notAccepted} not accepted, ${report.audit.accepted} accepted in import.config.ts. The list: ${report.audit.file}.`, ""]
       : []),

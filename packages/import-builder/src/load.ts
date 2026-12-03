@@ -2,7 +2,7 @@ import { ASSET_TYPE, FRAGMENT_TYPE, fieldsOf, isRef, itemOf, regionBlock, type A
 import { columnName, quote, tableName } from "@cms/core/server";
 import type { AssetLibrary } from "@cms/core/assets";
 import type { Cms } from "@cms/core/server";
-import type { Analysis, IndexEntry } from "./analyze";
+import { draftsFile, parseEntry, type Analysis, type IndexEntry, type Rewrite } from "./analyze";
 import { ASSET_URL, type BuilderEntry, type BuilderModel } from "./builder";
 import type { GeneratedMapping } from "./generate";
 import type { Issue } from "./report";
@@ -89,6 +89,8 @@ export interface LoadReport {
   issues: Record<string, Issue>;
   /** LINK-4: what was rewritten to the site's own paths and entries, and the paths that lead nowhere here. */
   links?: LinkReport;
+  /** DRAFT-1 to DRAFT-3: the export's drafts by model, and of them those loaded as drafts, as a published entry's changes, published, or left out. */
+  drafts?: Record<string, { read: number; drafts: number; changes: number; published: number; leftOut: number }>;
 }
 
 /** What a stub holds for a required field: a stand-in of the field's kind, or nothing where none can stand in (a reference, a file). */
@@ -207,11 +209,17 @@ async function renumberPaths(cms: Cms, analysis: Analysis, index: readonly Index
   return paths;
 }
 
-/** A model's entries, as the export holds them. */
-async function* entriesOf(source: ExportSource, model: string): AsyncGenerator<BuilderEntry> {
-  const path = `content/${model}.ndjson.gz`;
+/** A model's entries, as the export holds them: its published ones, or its drafts. */
+async function* entriesOf(source: ExportSource, model: string, drafts = false): AsyncGenerator<BuilderEntry & { _draftReplacesPublishedId?: unknown }> {
+  const path = drafts ? draftsFile(model) : `content/${model}.ndjson.gz`;
   if (!(await source.has(path))) return;
-  for await (const line of source.lines(path)) yield JSON.parse(line) as BuilderEntry;
+  for await (const line of source.lines(path)) yield drafts ? parseEntry(line) : (JSON.parse(line) as BuilderEntry);
+}
+
+/** A model's published entries, then its drafts. */
+async function* everyEntryOf(source: ExportSource, model: string): AsyncGenerator<BuilderEntry> {
+  yield* entriesOf(source, model);
+  yield* entriesOf(source, model, true);
 }
 
 /**
@@ -224,7 +232,7 @@ async function editorThumbnails(source: ExportSource, models: readonly BuilderMo
   // A reference keeps a snapshot of the entry it points at, its `screenshot` with it: a thumbnail at any depth is one.
   const shotOf = (value: unknown) => (typeof value === "string" ? new RegExp(ASSET_URL.source).exec(value)?.[1] : undefined);
   for (const model of models) {
-    for await (const entry of entriesOf(source, model.name)) {
+    for await (const entry of everyEntryOf(source, model.name)) {
       const content = JSON.stringify(entry, (key, value: unknown) => {
         if (key !== "screenshot") return value;
         const shot = shotOf(value);
@@ -383,6 +391,37 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   // A retired palette's colors are their successors' tokens (OWN-4).
   for (const [value, name] of Object.entries(config.richText.colorAliases ?? {})) if (name in config.tokens) palette.set(colorKey(value), name);
 
+  // DRAFT-1, DRAFT-2: the drafts, and the rewrites of published entries. Of two rewrites of one entry, the one saved
+  // later is taken; saved at the same moment, the later in the export. One saved before its entry last changed is left
+  // out and named, as are the drafts of discarded models.
+  const drafted = new Set(options.index.filter((entry) => entry.draft).map((entry) => entry.id));
+  const lastUpdated = new Map(options.index.map((entry) => [entry.id, entry.lastUpdated ?? 0]));
+  const rewrites = (options.analysis.drafts?.rewrites ?? []).filter((rewrite) => !rewrite.alone);
+  const rewriteTarget = new Map(rewrites.map((rewrite) => [rewrite.id, rewrite.target]));
+  const rewriteOf = new Map<string, Rewrite>();
+  for (const rewrite of rewrites) {
+    if (discardedModels.has(rewrite.model)) continue;
+    if ((rewrite.lastUpdated ?? 0) < (lastUpdated.get(rewrite.target) ?? 0)) {
+      notes.add(`draft.rewrite-older.${rewrite.model}`, "lossy", "rewrites saved before their published entry last changed, not loaded as its changes: rewrite → entry", `${rewrite.id} → ${rewrite.target}`);
+      continue;
+    }
+    const had = rewriteOf.get(rewrite.target);
+    if (had) notes.add(`draft.rewrite-replaced.${rewrite.model}`, "lossy", "rewrites of an entry another rewrite saved later replaces, not loaded", had.id);
+    if (!had || (rewrite.lastUpdated ?? 0) >= (had.lastUpdated ?? 0)) rewriteOf.set(rewrite.target, rewrite);
+  }
+  for (const rewrite of options.analysis.drafts?.rewrites ?? []) if (rewrite.alone && !discardedModels.has(rewrite.model)) notes.add(`draft.rewrite-alone.${rewrite.model}`, "lossy", "rewrites of an entry the export doesn't have, loaded as drafts", `${rewrite.id} → ${rewrite.target}`);
+  const placedSymbols = new Set(options.analysis.drafts?.placedSymbols ?? []);
+  const redirects = options.site?.redirects;
+  for (const entry of options.index) if (entry.draft && entry.path !== undefined && redirects?.has(entry.path)) notes.add(`draft.redirect.${entry.model}`, "conflict", "drafts at an address a redirect holds: the redirect works until the draft is published", `${entry.id} ${entry.path}`);
+  for (const [name, count] of Object.entries(options.analysis.drafts?.entries ?? {})) {
+    report.drafts ??= {};
+    report.drafts[name] = { read: count, drafts: 0, changes: 0, published: 0, leftOut: 0 };
+    if (discardedModels.has(name)) {
+      report.drafts[name].leftOut = count;
+      notes.add(`draft.discarded.${name}`, "unmapped", "drafts of models import.config.ts discards, not loaded", `${name}: ${count}`);
+    }
+  }
+
   // IMP-7, IMP-8: which entries stand in for others, and which nothing refers to, decided before anything is read.
   const merges = await planMerges(options.index, (model) => entriesOf(source, model), { merge: options.merge, dropUnreferenced: options.dropUnreferenced });
   const mergedAway = (id: string) => merges.into.has(id) || merges.dropped.has(id);
@@ -394,7 +433,8 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   const inLoad = new Set(options.index.filter((entry) => chosen.includes(entry.model)).map((entry) => entry.id));
   const loadedIds = new Set((await cms.db.query<{ id: string }>("select id from cms_entries")).rows.map((row) => row.id));
   const finalPaths = await renumberPaths(cms, options.analysis, options.index);
-  const byPath = new Map(options.index.filter((entry) => entry.path !== undefined).map((entry) => [finalPaths.get(entry.id) ?? entry.path!, { id: entry.id, model: entry.model }]));
+  // A draft holds its address, but links don't lead to it: it isn't on the site.
+  const byPath = new Map(options.index.filter((entry) => entry.path !== undefined && !entry.draft).map((entry) => [finalPaths.get(entry.id) ?? entry.path!, { id: entry.id, model: entry.model }]));
   const modelById = new Map(options.index.map((entry) => [entry.id, entry.model]));
   const site = options.site ? siteLinks(options.site, (path) => byPath.get(path)) : undefined;
   const context: TransformContext = {
@@ -406,7 +446,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
     ...(options.fill ? { fill: options.fill } : {}),
     config,
     mapping,
-    mergedInto: (id) => merges.into.get(id),
+    mergedInto: (id) => merges.into.get(id) ?? rewriteTarget.get(id),
     available: (id) => inLoad.has(id) || loadedIds.has(id),
     exists: (id) => indexIds.has(id),
     discarded: (id, model) => discardedModels.has(model ?? modelById.get(id) ?? ""),
@@ -468,7 +508,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   context.blocks = (elements, scope) => blocksOf(elements, blockContext(scope, notes));
   const quiet: Notes = { add: () => {} };
   if (symbolModel) {
-    for await (const entry of entriesOf(source, symbolModel)) {
+    for await (const entry of everyEntryOf(source, symbolModel)) {
       const params: NonNullable<BlockContext["bindings"]> = { params: [] };
       const blocks = entry.data?.blocks;
       if (Array.isArray(blocks)) blocksOf(blocks, blockContext(newScope(entry.id, symbolModel), quiet, params));
@@ -531,20 +571,42 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   const stubs = new Map<string, string>();
   const waiting = options.state.waiting;
   const seen = new Map<string, number>();
-  const transform = async (model: BuilderModel, entry: BuilderEntry): Promise<Transformed | undefined> => {
+  const transformOne = async (model: BuilderModel, entry: BuilderEntry, said = true): Promise<Transformed | undefined> => {
     const done = model.name === symbolModel ? fragmentOf(entry) : transformEntry(model, entry, context);
     if (!done) return undefined;
     await addInline(done.inlineAssets);
     const path = renumbered.get(entry.id);
     if (path !== undefined && typeof done.entry.data.path === "string") {
-      notes.add("path.renumbered", "path", "pages whose path another page had, given a numbered suffix", `${entry.id}: ${done.entry.data.path} → ${path}`);
+      if (said) notes.add("path.renumbered", "path", "pages whose path another page had, given a numbered suffix", `${entry.id}: ${done.entry.data.path} → ${path}`);
       done.entry.data.path = path;
     }
     for (const stub of done.stubs) if (!stubs.has(stub.id)) stubs.set(stub.id, stub.model);
-    if (done.waiting.length > 0) waiting[entry.id] = { model: model.name, targets: done.waiting };
+    return done;
+  };
+  // DRAFT-2: the rewrites taken, read once: there are few.
+  const rewriteBodies = new Map<string, BuilderEntry>();
+  const taken = new Set([...rewriteOf.values()].map((rewrite) => rewrite.id));
+  for (const name of new Set([...rewriteOf.values()].map((rewrite) => rewrite.model))) {
+    for await (const entry of entriesOf(source, name, true)) if (taken.has(entry.id)) rewriteBodies.set(rewriteTarget.get(entry.id)!, entry);
+  }
+  /** A published entry as it is loaded, with its rewrite as its draft; a draft as it is loaded, published if DRAFT-3 says so. */
+  const transform = async (model: BuilderModel, entry: BuilderEntry): Promise<Transformed | undefined> => {
+    const done = await transformOne(model, entry);
+    if (!done) return undefined;
+    const targets = new Set(done.waiting);
+    const rewrite = entry.published === "published" ? rewriteBodies.get(entry.id) : undefined;
+    const changes = rewrite ? await transformOne(model, { ...rewrite, id: entry.id, published: "published" }, false) : undefined;
+    if (changes) {
+      done.entry.draft = { data: changes.entry.data, ...(rewrite!.lastUpdated !== undefined ? { updatedAt: rewrite!.lastUpdated } : {}) };
+      for (const target of changes.waiting) targets.add(target);
+    }
+    if (targets.size > 0) waiting[entry.id] = { model: model.name, targets: [...targets].sort() };
     else delete waiting[entry.id];
     return done;
   };
+  /** A draft from the export as the load takes it, or nothing: a rewrite goes with its entry, and a merged one goes. */
+  const asDraft = (entry: BuilderEntry): BuilderEntry | undefined =>
+    rewriteTarget.has(entry.id) || mergedAway(entry.id) ? undefined : { ...entry, published: placedSymbols.has(entry.id) ? "published" : "draft" };
 
   let streamEnded = 0;
   async function* stream() {
@@ -573,7 +635,21 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
         if (sampled && done) samples.set(entry.id, { model: name, entry, type: done.entry.type });
         else if (sampled) noted.delete(entry.id);
         read++;
+        if (done?.entry.draft && report.drafts?.[name]) report.drafts[name].changes++;
         if (done) yield done.entry;
+      }
+      for await (const each of entriesOf(source, name, true)) {
+        const counts = report.drafts?.[name];
+        const entry = asDraft(each);
+        if (!entry) {
+          if (counts && rewriteTarget.has(each.id) && !taken.has(each.id)) counts.leftOut++;
+          continue;
+        }
+        const done = await transform(model, entry);
+        if (!done) continue;
+        if (entry.published === "published") notes.add(`draft.symbol-published.${name}`, "folded", "draft symbols a published entry places, loaded published (DRAFT-3)", entry.id);
+        if (counts) counts[entry.published === "published" ? "published" : "drafts"]++;
+        yield done.entry;
       }
       seen.set(name, read);
       modelMs[name] = performance.now() - modelStarted;
@@ -598,7 +674,24 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   const imports = { source: SOURCE, ...(options.overwriteEdits ? { overwriteEdits: true } : {}) };
   const result = await cms.importEntries(stream(), { ...imports, batchSize: options.batchSize ?? 250, onBatch: (progress) => log(`    ${Math.min(entriesTotal, progress.loaded + progress.unchanged + progress.skipped)} of ${entriesTotal} entries: ${progress.loaded} loaded, ${progress.unchanged} unchanged, ${progress.skipped} skipped`) });
   const skippedById = new Map(result.skipped.map((skip) => [skip.id, skip]));
-  for (const skip of result.skipped) notes.add(`entry.refused.${skip.type}`, "lossy", `${skip.type} entries a save would refuse, not loaded: ${skip.issues[0] ? `${skip.issues[0].path} ${skip.issues[0].message}` : ""}`, `${skip.id}: ${skip.issues.map((issue) => `${issue.path} ${issue.message}`).join("; ")}`);
+  const modelOf = (type: string) => Object.entries(mapping.models).find(([, each]) => each === type)?.[0];
+  for (const skip of result.skipped.filter((each) => drafted.has(each.id))) {
+    notes.add(`draft.refused.${skip.type}`, "lossy", "drafts a save would refuse, not loaded", `${skip.id}: ${skip.issues.map((issue) => `${issue.path} ${issue.message}`).join("; ")}`);
+    const counts = report.drafts?.[modelOf(skip.type) ?? ""];
+    if (counts) {
+      counts[placedSymbols.has(skip.id) ? "published" : "drafts"]--;
+      counts.leftOut++;
+    }
+  }
+  for (const refused of result.draftsRefused) {
+    notes.add(`draft.changes-refused.${refused.type}`, "lossy", "rewrites a save would refuse, not loaded as their entry's changes", `${refused.id}: ${refused.issues.map((issue) => `${issue.path} ${issue.message}`).join("; ")}`);
+    const counts = report.drafts?.[modelOf(refused.type) ?? ""];
+    if (counts) {
+      counts.changes--;
+      counts.leftOut++;
+    }
+  }
+  for (const skip of result.skipped.filter((each) => !drafted.has(each.id))) notes.add(`entry.refused.${skip.type}`, "lossy", `${skip.type} entries a save would refuse, not loaded: ${skip.issues[0] ? `${skip.issues[0].path} ${skip.issues[0].message}` : ""}`, `${skip.id}: ${skip.issues.map((issue) => `${issue.path} ${issue.message}`).join("; ")}`);
   for (const warning of result.warnings) notes.add("entry.warning", "lossy", "entries loaded with something to say", `${warning.id} ${warning.message}`);
   const conflicts = [...result.conflicts];
   for (const conflict of result.conflicts) notes.add(`entry.conflict.${conflict.type}`, "conflict", `${conflict.type} entries changed in the CMS, kept as they are (--overwrite-edits replaces them)`, `${conflict.id} ${conflict.message}`);
@@ -617,8 +710,9 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
       for (const [name, ids] of byModel) {
         const model = byName.get(name);
         if (!model) continue;
-        for await (const entry of entriesOf(source, name)) {
-          if (!ids.has(entry.id)) continue;
+        for await (const each of everyEntryOf(source, name)) {
+          const entry = each.published === "published" ? each : asDraft(each);
+          if (!entry || !ids.has(entry.id)) continue;
           const done = await transform(model, entry);
           if (done) yield done.entry;
         }

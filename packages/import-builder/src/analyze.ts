@@ -1,5 +1,5 @@
 import type { ExportSource } from "./source";
-import { ASSET_URL, BUILT_INS, INLINE_COLOR, REMOTE_IMAGE, isElement, isRecord, isReference, LOCALIZED, normalizePath, urlPathOf, type BuilderComponent, type BuilderEntry, type BuilderField, type BuilderModel } from "./builder";
+import { ASSET_URL, BUILT_INS, INLINE_COLOR, REMOTE_IMAGE, isElement, isRecord, isReference, LOCALIZED, normalizePath, referencesIn, urlPathOf, type BuilderComponent, type BuilderEntry, type BuilderField, type BuilderModel } from "./builder";
 
 /** One entry, as pass 1 knows it. */
 export interface IndexEntry {
@@ -10,6 +10,18 @@ export interface IndexEntry {
   published?: boolean;
   /** The entries it refers to, once each (IMP-7, IMP-8). */
   refs?: string[];
+  /** DRAFT-1: from the export's drafts, never published there. */
+  draft?: true;
+}
+
+/** DRAFT-2: a draft that rewrites a published entry, by Builder's `_draftReplacesPublishedId`. */
+export interface Rewrite {
+  id: string;
+  model: string;
+  target: string;
+  lastUpdated?: number;
+  /** Its published entry isn't in the export: it is loaded as a draft of its own (DRAFT-1). */
+  alone?: true;
 }
 
 const SAMPLES = 10;
@@ -85,6 +97,18 @@ export interface Analysis {
    * ("model.field.sub", "@Component.input.sub"), how many uses there are and how many of them have a value.
    */
   presence: Record<string, { uses: number; set: number }>;
+  /** DRAFT-1 to DRAFT-3: the drafts by model (rewrites among them), the rewrites, and the draft symbols published entries place. */
+  drafts?: { entries: Record<string, number>; rewrites: Rewrite[]; placedSymbols: string[] };
+}
+
+/** A draft entry's file in the export. */
+export const draftsFile = (model: string) => `drafts/${model}.ndjson.gz`;
+
+/** A line of the export as an entry, without the copies symbols keep of their content, whose references aren't the entry's. */
+export function parseEntry(line: string): BuilderEntry {
+  return JSON.parse(line, function (this: Record<string, unknown>, key, value: unknown) {
+    return key === "content" && typeof this.entry === "string" ? undefined : value;
+  }) as BuilderEntry;
 }
 
 /** Whether a field has a value, as a save's "required" sees it: a localized value by its default. */
@@ -374,6 +398,37 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
     if (Object.keys(undeclared).length > 0) analysis.undeclared[model.name] = undeclared;
     options.onModel?.(model.name, entries);
   }
+  // DRAFT-1: the drafts join the index, their addresses and their references, so paths, merges and links see them. A
+  // rewrite isn't an entry here: its references count as its published entry's.
+  const draftCounts: Record<string, number> = {};
+  const rewrites: Rewrite[] = [];
+  const draftIds = new Set<string>();
+  for (const model of models) {
+    if (!files.has(draftsFile(model.name))) continue;
+    for await (const line of source.lines(draftsFile(model.name))) {
+      const entry = parseEntry(line) as BuilderEntry & { _draftReplacesPublishedId?: unknown };
+      draftCounts[model.name] = (draftCounts[model.name] ?? 0) + 1;
+      const named = typeof entry._draftReplacesPublishedId === "string" && entry._draftReplacesPublishedId !== "" ? entry._draftReplacesPublishedId : undefined;
+      const target = named !== undefined && known.has(named) && !draftIds.has(named) ? named : undefined;
+      const from = target ?? entry.id;
+      if (named !== undefined) rewrites.push({ id: entry.id, model: model.name, target: named, ...(entry.lastUpdated !== undefined ? { lastUpdated: entry.lastUpdated } : {}), ...(target ? {} : { alone: true as const }) });
+      if (!target) {
+        const given = model.kind === "page" ? urlPathOf(entry) : undefined;
+        const path = given === undefined ? undefined : normalizePath(given);
+        index.push({ id: entry.id, model: model.name, ...(path !== undefined ? { path } : {}), ...(entry.lastUpdated !== undefined ? { lastUpdated: entry.lastUpdated } : {}), draft: true });
+        known.add(entry.id);
+        draftIds.add(entry.id);
+        if (path !== undefined) (paths.get(path) ?? paths.set(path, []).get(path)!).push(entry.id);
+      }
+      for (const ref of referencesIn(entry.data ?? {})) if (typeof ref.id === "string" && ref.id !== entry.id) refs.push({ from, to: ref.id, model: typeof ref.model === "string" ? ref.model : "" });
+    }
+  }
+  if (Object.keys(draftCounts).length > 0) {
+    const symbolModel = options.symbolModel ?? "symbol";
+    const placed = new Set(symbolUses.map((use) => use.symbol));
+    analysis.drafts = { entries: draftCounts, rewrites, placedSymbols: index.filter((entry) => entry.draft && entry.model === symbolModel && placed.has(entry.id)).map((entry) => entry.id).sort() };
+  }
+
   const candidates = fieldGroupCandidates(models, (name) => analysis.models[name]?.entries ?? 0);
   if (candidates.length > 0) analysis.fieldGroupCandidates = candidates;
 
