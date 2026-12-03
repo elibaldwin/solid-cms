@@ -1,33 +1,16 @@
-import type { Db } from "../db/types";
-import { REFS } from "../schema/names";
-
 export interface InvalidationEvent {
   /** "delete" is the deletion of an entry that was published; "import" is a bulk load, which changes many. */
   reason: "publish" | "unpublish" | "delete" | "import";
   /** The entry that changed. Empty for an import: `tags` lists every entry it wrote or removed. */
   entry: string;
   /**
-   * What may have changed: the id of the entry and of everything that reaches it through references, and the query
-   * tags the entry answers to ("type:post", "type:post:category=news"), so pages that list such entries are found too.
+   * What may have changed (DEPS-1): the entry's own tag, its views that read what changed (`<id>~<view>`), the views of
+   * what refers to it when it comes or goes, and the query tags it answers to ("type:post", "type:post:category=news").
    */
   tags: string[];
 }
 
 export type InvalidationListener = (event: InvalidationEvent) => void | Promise<void>;
-
-/** The entry plus every entry that references it through published content, at any depth up to `maxDepth`. */
-export async function affectedBy(db: Db, id: string, maxDepth: number): Promise<string[]> {
-  const { rows } = await db.query<{ id: string }>(
-    `with recursive up(id, depth) as (
-       select $1::text, 0
-       union
-       select r.source_id, up.depth + 1 from ${REFS} r join up on r.target_id = up.id where r.stage = 'published' and up.depth < $2
-     )
-     select distinct id from up order by id`,
-    [id, maxDepth],
-  );
-  return rows.map((row) => row.id);
-}
 
 /**
  * A listener that posts each event to a URL as JSON, its tags with `all`, the tag of a page that reads more entries than

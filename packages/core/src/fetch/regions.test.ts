@@ -6,7 +6,7 @@ import { ConfigError, page, region, regionBlock, regionFragmentId } from "../sch
 import { f } from "../schema/fields";
 import { fragmentType, type } from "../schema/types";
 import { ensureRegions, RegionFragmentError } from "../server";
-import { comp, setup } from "../test/fixture";
+import { comp, entriesOf, setup } from "../test/fixture";
 import { PAGE_READ_STEPS } from "../db/instrument";
 
 const components = [
@@ -92,7 +92,7 @@ describe("LAYOUT-3 and LAYOUT-4: regions come with the page", () => {
     expect(result.regions.header).toMatchObject([{ id: "region-header__header", type: "Bar", props: { tagline: "Masthead", switch: false, links: [{ label: "About us", to: { href: "/about" } }, { label: "Elsewhere", to: { href: "https://example.com/" } }] } }]);
     expect(result.regions.footer).toEqual([{ id: "region-footer__f1", type: "Text", props: { body: "Footer" } }]);
     // The header's link to a page makes the page depend on that page's address.
-    expect(result.deps).toContain(about);
+    expect(entriesOf(result.deps)).toContain(about);
     expect(result.deps).toEqual(expect.arrayContaining(["region-header", "region-footer"]));
     // A page type that leaves the footer out doesn't get it; a missing page gets every region.
     expect(Object.keys((await cms.fetchPage("/bare/one")).regions)).toEqual(["header"]);

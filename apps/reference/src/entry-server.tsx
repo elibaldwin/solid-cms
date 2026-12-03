@@ -5,6 +5,7 @@ import { seoMeta } from "@cms/seo";
 import manifest from "virtual:solid-manifest";
 import config from "../cms.config";
 import App, { footerBlocks } from "./App";
+import { globals } from "./globals";
 import { islands } from "./islands";
 import { site } from "./server/cms";
 
@@ -13,11 +14,7 @@ export const render = createRenderer({
   islands,
   manifest,
   site,
-  globals: {
-    // The footer is a fragment: its blocks come back with the page, in `fragments`.
-    settings: { type: "siteSettings", select: { siteName: true, tagline: true, footerText: true, footer: { name: true } } },
-    nav: { type: "menu", where: { name: "main" }, select: { items: true } },
-  },
+  globals,
   App,
   // The footer is a fragment drawn by the layout: its styles and islands are the page's too.
   blocks: (result) => [...(result.page?.blocks ?? []), ...footerBlocks(result)],

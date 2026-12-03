@@ -6,6 +6,7 @@ import { ASSET_SITE, LINK_SITE } from "../content/refs";
 import { PAGE_BLOCK, pageComponent, querySites } from "../schema/queries";
 import { queriesSql } from "./queries";
 import { compileContext, type Compile } from "./where";
+import { VIEW_KEY, linkView, viewKey } from "../cache/deps";
 
 type Config = Pick<CmsConfig, "types" | "pages" | "components" | "maxDepth"> & Partial<Pick<CmsConfig, "regions" | "codePages">>;
 
@@ -58,6 +59,7 @@ export function projectionObject(cx: Compile, projection: Projection, alias: str
   const pairs: [string, string][] = [
     ["id", `${alias}.entry_id`],
     ["type", literal(projection.type)],
+    ...(cx.views ? [[VIEW_KEY, literal(viewKey(projection))] as [string, string]] : []),
     ...projection.fields.map((field): [string, string] => [field, rich.has(field) ? richColumn(cx, rich.get(field)!, alias, stage) : `${alias}.${quote(columnName(field))}`]),
   ];
   // How many references the entry has from blocks of some components (a guide's answer cards, say), to one type or any.
@@ -86,7 +88,7 @@ export function projectionObject(cx: Compile, projection: Projection, alias: str
 function linkTarget(cx: Compile, pages: Iterable<string>, idSql: string, stage: Stage): string {
   const lookups = [...pages].map((name) => {
     const alias = cx.alias();
-    return oneRow(name, alias, idSql, stage, jsonObject([["id", `${alias}.entry_id`], ["type", literal(name)], ["path", `${alias}.path`]]));
+    return oneRow(name, alias, idSql, stage, jsonObject([["id", `${alias}.entry_id`], ["type", literal(name)], ...(cx.views ? [[VIEW_KEY, literal(linkView(name))] as [string, string]] : []), ["path", `${alias}.path`]]));
   });
   return lookups.length > 0 ? `coalesce(${lookups.join(", ")})` : "null";
 }
@@ -301,6 +303,8 @@ export function planPageFetch(config: Config, stage: Stage, globals: Record<stri
     return [name, `(select ${projectionObject(cx, projection, alias, others)} ${globalFrom(global, name, config, alias, others)})`];
   });
   const roots = otherRoots(config, globals);
+  // Globals are read whole (their entries' own tags); everything the page reads through a reference, as a view.
+  cx.views = true;
   const plan = contentPlan(cx, config, others, {
     refs: `select ''::text as source_id, r.site, r.path, r.position, r.target_id from ${REFS} r join page_row p on r.source_id = p.entry_id and r.stage = p.stage`,
     roots,

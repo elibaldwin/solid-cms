@@ -7,7 +7,7 @@ import { planPageFetch } from "./plan";
 import { createPageFetcher } from "./page";
 import { type GlobalSelect } from "../server";
 import { type InvalidationEvent } from "../cache/invalidation";
-import { DEPTH, block, comp, config, input, setup } from "../test/fixture";
+import { DEPTH, block, comp, config, entriesOf, input, reaches, setup } from "../test/fixture";
 import { PAGE_READ_STEPS } from "../db/instrument";
 
 let ctx: Awaited<ReturnType<typeof setup>>;
@@ -113,7 +113,7 @@ describe("FETCH-3: only projected fields are selected", () => {
     expect(internal?.props.to).toEqual({ type: "internal", ref: home, href: "/fetch-home" });
     expect(external?.props.to).toEqual({ type: "external", url: "https://example.com", href: "https://example.com" });
     expect(JSON.stringify(page)).not.toContain("s3cret");
-    expect([...deps].sort()).toEqual([logo, cat, mug, cup, home, id].sort());
+    expect(entriesOf(deps)).toEqual([logo, cat, mug, cup, home, id].sort());
   });
 
   test("a draft read sees drafts and falls back to published; globals come in the same round trips", async () => {
@@ -164,7 +164,7 @@ describe("MODEL-3: references to more than one target type", () => {
       { item: { ...category, slug: "poly" } },
       { items: [category, { id: item, type: "product", name: "Poly product" }, category] },
     ]);
-    expect([...deps].sort()).toEqual([cat, item, id].sort());
+    expect(entriesOf(deps)).toEqual([cat, item, id].sort());
 
     const settings = (await cms.find("siteSettings", { stage: "draft" }))[0]?.id ?? (await cms.create("siteSettings", { siteName: "S" }));
     await expect(cms.create("landingPage", { title: "Bad", path: "/fetch-poly-bad", blocks: [block("Teaser", { item: settings })] })).rejects.toThrow(
@@ -223,29 +223,31 @@ describe("FETCH-4: cycles", () => {
 });
 
 describe("CACHE-1 and CACHE-3: dependencies and invalidation", () => {
-  test("publishing a category invalidates the page that shows it through a product, and nothing unrelated", async () => {
+  test("DEPS-1: publishing a category purges the page that shows it through a product, not one that shows the product without it, and nothing unrelated", async () => {
     const { cms } = ctx;
-    const cat = await cms.create("category", { name: "Shoes" });
+    const cat = await cms.create("category", { name: "Shoes", secret: "a" });
     const shoe = await cms.create("product", { name: "Shoe", category: cat });
-    const pageId = await cms.create("landingPage", { title: "Shoes", path: "/cache-shoes", blocks: [block("Carousel", { products: [shoe] })] });
+    const shown = await cms.create("landingPage", { title: "Shoes", path: "/cache-shoes", blocks: [block("Grid", {}, { cells: [block("ProductCard", { product: shoe })] })] });
+    const named = await cms.create("landingPage", { title: "Names", path: "/cache-names", blocks: [block("Carousel", { products: [shoe] })] });
     const otherCat = await cms.create("category", { name: "Other" });
     const otherPage = await cms.create("landingPage", { title: "Other", path: "/cache-other", blocks: [] });
-    for (const entry of [cat, shoe, pageId, otherCat, otherPage]) await cms.publish(entry);
+    for (const entry of [cat, shoe, shown, named, otherCat, otherPage]) await cms.publish(entry);
+    const pages = await Promise.all(["/cache-shoes", "/cache-names", "/cache-other"].map((path) => cms.fetchPage(path)));
+    expect(entriesOf(pages[0]!.deps)).toEqual([cat, shoe, shown].sort());
+    expect(entriesOf(pages[1]!.deps)).toEqual([shoe, named].sort());
 
     const events: InvalidationEvent[] = [];
     const stop = cms.onInvalidate((event) => void events.push(event));
-    await cms.save(cat, { name: "Footwear" });
+    await cms.save(cat, { name: "Footwear", secret: "a" });
+    await cms.publish(cat);
+    // A field no page reads.
+    await cms.save(cat, { name: "Footwear", secret: "b" });
     await cms.publish(cat);
     stop();
-    await cms.save(cat, { name: "Ignored" });
-    await cms.publish(cat);
 
-    expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({ reason: "publish", entry: cat });
-    expect([...events[0]!.tags].sort()).toEqual([cat, shoe, pageId].sort());
-
-    const { deps } = await cms.fetchPage("/cache-shoes");
-    expect([...deps].sort()).toEqual([shoe, pageId].sort());
+    expect(events.map((event) => event.entry)).toEqual([cat, cat]);
+    expect(pages.map(({ deps }) => reaches(deps, events[0]!.tags))).toEqual([true, false, false]);
+    expect(pages.map(({ deps }) => reaches(deps, events[1]!.tags))).toEqual([false, false, false]);
   });
 });
 

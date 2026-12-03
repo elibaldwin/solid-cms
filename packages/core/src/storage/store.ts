@@ -10,6 +10,7 @@ import { upgradeData } from "../migrate/versions";
 import type { Migration } from "../migrate/runner";
 import { ENTRIES, IMPORT_CHECKS, IMPORT_COLUMNS, IMPORT_REFS, MIGRATIONS, PROVENANCE, REDIRECTS, REFS, SCHEDULE, VERSIONS, decodeRow, encodeValue, literal, modelOf, placeholder, quote, tableName, type Stage } from "../schema/names";
 import { entryTags } from "../cache/tags";
+import { viewTags, type EntryChange } from "../cache/deps";
 import { cloneBlock } from "../content/ops";
 import { newBlockId } from "../content/templates";
 import { FRAGMENT_TYPE, walkBlocks, type Block } from "../schema/blocks";
@@ -604,6 +605,19 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     return sameAsPublished(config, def.name, published, data) ? undefined : { data };
   }
 
+  /** The published data of entries, by id: none for one that isn't published. */
+  async function publishedData(tx: Queryable, entries: readonly { id: string; type: string }[]): Promise<Map<string, Record<string, unknown>>> {
+    const out = new Map<string, Record<string, unknown>>();
+    const byType = new Map<string, string[]>();
+    for (const { id, type } of entries) if (config.types.has(type)) byType.set(type, [...(byType.get(type) ?? []), id]);
+    for (const [type, ids] of byType) {
+      const model = modelOf(typeOf(type));
+      const { rows } = await tx.query<{ id: string; row: Record<string, unknown> }>(`select t.entry_id as id, to_jsonb(t) - 'cms_search' as row from ${quote(tableName(type))} t where t.entry_id = any($1::text[]) and t.stage = 'published'`, [ids]);
+      for (const row of rows) out.set(row.id, decodeRow(model, row.row));
+    }
+    return out;
+  }
+
   async function importLocked(entries: Iterable<ImportEntry> | AsyncIterable<ImportEntry>, options: ImportOptions): Promise<ImportResult> {
     await stagingTables();
     const size = options.batchSize ?? 250;
@@ -620,6 +634,8 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
           [batch.map((entry) => entry.id)],
         );
         const existing = new Map(rows.map((row) => [row.id, row]));
+        const before = await publishedData(tx, rows);
+        const loaded: { id: string; type: string }[] = [];
         // Paths taken by other pages, already in or earlier in this batch.
         const paths = batch.filter((entry) => config.pages.has(entry.type) && typeof entry.data.path === "string").map((entry) => entry.data.path as string);
         await lockPaths(tx, paths);
@@ -653,10 +669,15 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
             if (draft && "issues" in draft) result.draftsRefused.push({ id: entry.id, type: def.name, issues: draft.issues });
             await writeImported(tx, def, entry, data, Boolean(was), { source, hash: hashes.get(entry)! }, draft && "data" in draft ? draft.data : undefined);
             result.loaded++;
-            tags.add(entry.id);
+            loaded.push({ id: entry.id, type: def.name });
             if (entry.published) for (const tag of entryTags(config, def.name, data)) tags.add(tag);
           }
         }
+        // DEPS-1: the views of each entry loaded that read what changed, and the lists it was in.
+        const after = await publishedData(tx, loaded);
+        const changes: EntryChange[] = loaded.map(({ id, type }) => ({ id, type, before: before.get(id) ?? null, after: after.get(id) ?? null }));
+        for (const change of changes) if (change.before) for (const tag of entryTags(config, change.type, change.before)) tags.add(tag);
+        for (const tag of await viewTags(config, tx, changes)) tags.add(tag);
       });
       options.onBatch?.({ loaded: result.loaded, unchanged: result.unchanged, skipped: result.skipped.length });
     };

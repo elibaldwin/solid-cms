@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { InvalidationEvent } from "../cache/invalidation";
 import { AccessDeniedError } from "../server";
-import { block, setup } from "../test/fixture";
+import { block, entriesOf, setup } from "../test/fixture";
 import type { ImportEntry } from "./store";
 
 let a: Awaited<ReturnType<typeof setup>>;
@@ -104,7 +104,8 @@ test("LOAD-2: a second run changes only what changed, removes what is gone, and 
     expect(result).toMatchObject({ loaded: 1, unchanged: 5, skipped: [] });
     expect((await a.cms.get("prod-blue", "published"))?.data.price).toBe(14);
     expect(await a.cms.versions("prod-blue")).toEqual([]);
-    expect(events).toEqual([{ reason: "import", entry: "", tags: ["prod-blue"] }]);
+    expect(events).toEqual([{ reason: "import", entry: "", tags: expect.arrayContaining(["prod-blue"]) }]);
+    expect(entriesOf(events[0]!.tags)).toEqual(["prod-blue"]);
     // Something still referenced can't go; once nothing does, it can.
     expect((await a.cms.removeEntries(["cat-pots"])).refused).toEqual([{ id: "cat-pots", message: expect.stringContaining('Cannot delete "cat-pots"') }]);
     expect((await a.cms.removeEntries(["prod-draft", "cat-pots", "good"])).removed.toSorted()).toEqual(["cat-pots", "good", "prod-draft"]);

@@ -27,8 +27,8 @@ test("FRAG-6: a fragment placed twice renders inline with each place's parameter
   await expect(second).toHaveAttribute("data-clicks", "1");
   await expect(first).toHaveAttribute("data-clicks", "1");
 
-  // The page depends on both fragments and on what each place's parameters point at.
-  const tags = ((await request.get("/fragments")).headers()["cache-tag"] ?? "").split(",");
+  // The page depends on both fragments and on what each place's parameters point at: an entry's own tag, or one of its views.
+  const tags = ((await request.get("/fragments")).headers()["cache-tag"] ?? "").split(",").map((tag) => tag.split("~")[0]);
   expect(tags).toEqual(expect.arrayContaining(["frag-promo", "frag-badge", "prod-mug", "prod-tote", "page-shop", "page-fragments"]));
 });
 

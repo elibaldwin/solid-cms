@@ -5,7 +5,7 @@ import { f } from "../schema/fields";
 import { menuType, type, type MenuItem } from "../schema/types";
 import { ReferencedError, type GlobalSelect } from "../server";
 import { type InvalidationEvent } from "../cache/invalidation";
-import { comp, setup } from "../test/fixture";
+import { comp, entriesOf, reaches, setup } from "../test/fixture";
 import { PAGE_READ_STEPS } from "../db/instrument";
 
 const menu = menuType();
@@ -84,20 +84,21 @@ describe("PLAT-7: menus", () => {
     // Each menu is picked by its name.
     expect(result.globals.footer).toMatchObject({ name: "footer", items: [{ label: "About", to: { href: "/about" } }] });
     // The page depends on its menus and on every page they name.
-    expect(result.deps).toEqual(expect.arrayContaining([ids.main, ids.footer, ids.home, ids.about, ids.team, ids.hidden]));
+    expect(entriesOf(result.deps)).toEqual(expect.arrayContaining([ids.main, ids.footer, ids.home, ids.about, ids.team, ids.hidden]));
     // A query gets the same.
     expect(((await cms.find(menu, { where: { name: "footer" } }))[0]!.items as MenuItem[])[0]!.to.href).toBe("/about");
   });
 
   test("a page that moves or goes changes every page that shows the menu", async () => {
     const { cms } = ctx;
+    const { deps } = await cms.fetchPage("/", { globals });
     const events: InvalidationEvent[] = [];
     const stop = cms.onInvalidate((event) => void events.push(event));
     await cms.save(ids.team, { title: "Team", path: "/about/people", blocks: [] });
     await cms.publish(ids.team);
     stop();
-    // The menu is among what the move reaches, and every page that read the menu depends on the menu.
-    expect(events[0]!.tags).toEqual(expect.arrayContaining([ids.team, ids.main]));
+    // A page that read the menu is purged by the move.
+    expect(reaches(deps, events[0]!.tags)).toBe(true);
     const nav = (await cms.fetchPage<{ nav: { items: MenuItem[] } }>("/", { globals })).globals.nav;
     expect(nav.items[1]!.children![0]!.to.href).toBe("/about/people");
 
@@ -134,7 +135,7 @@ describe("PLAT-7: menus", () => {
       cta: { type: "internal", ref: ids.about, href: "/about" },
       picks: [{ note: "Best seller", product: { id: mug, type: "product", name: "Mug" } }, { note: "No product" }],
     });
-    expect(deps).toEqual(expect.arrayContaining([entry, mug, ids.about]));
+    expect(entriesOf(deps)).toEqual(expect.arrayContaining([entry, mug, ids.about]));
   });
 
   test("a global is picked by fields its type has", async () => {

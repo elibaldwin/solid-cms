@@ -5,7 +5,7 @@ import { f, type RichTextDoc, type RichTextNode } from "../schema/fields";
 import { type } from "../schema/types";
 import { PublishBlockedError, ReferencedError } from "../server";
 import { type InvalidationEvent } from "../cache/invalidation";
-import { block, comp, setup } from "../test/fixture";
+import { block, comp, entriesOf, reaches, setup } from "../test/fixture";
 import { resolveRichText } from "./resolve";
 import { richPlainText } from "./richtext";
 import { PAGE_READ_STEPS } from "../db/instrument";
@@ -111,7 +111,7 @@ describe("PLAT-4: references inside rich text", () => {
     expect(inBlock[2]!.content![0]!.marks![0]!.attrs).toEqual({ ref: ids.about, href: "/about" });
 
     // Everything that was read is a dependency, wherever it was found.
-    expect([...deps].sort()).toEqual([ids.ada, ids.photo, ids.about, ids.article, ids.page].sort());
+    expect(entriesOf(deps)).toEqual([ids.ada, ids.photo, ids.about, ids.article, ids.page].sort());
     // A query sees the same.
     const found = await cms.find(article, { where: { id: ids.article }, select: { body: true, note: true } });
     expect(found[0]!.body!.content[1]).toEqual({ type: "image", attrs: { asset: photo() } });
@@ -150,12 +150,13 @@ describe("PLAT-4: references inside rich text", () => {
 
   test("publishing what an embedded block shows invalidates the pages built from that text", async () => {
     const { cms } = ctx;
+    const { deps } = await cms.fetchPage("/story");
     const events: InvalidationEvent[] = [];
     const stop = cms.onInvalidate((event) => void events.push(event));
     await cms.save(ids.ada, { name: "Ada L." });
     await cms.publish(ids.ada);
     stop();
-    expect(events[0]!.tags).toEqual(expect.arrayContaining([ids.ada, ids.article, ids.page]));
+    expect(reaches(deps, events[0]!.tags)).toBe(true);
   });
 
   test("unsaved content resolves the same way, for the editor", async () => {

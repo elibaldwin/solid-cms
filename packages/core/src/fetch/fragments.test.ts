@@ -8,7 +8,7 @@ import { f, type QueryList } from "../schema/fields";
 import { fragmentType, type } from "../schema/types";
 import { PublishBlockedError, ReferencedError, type GlobalSelect } from "../server";
 import { type InvalidationEvent } from "../cache/invalidation";
-import { comp, setup } from "../test/fixture";
+import { comp, entriesOf, setup } from "../test/fixture";
 import { PAGE_READ_STEPS } from "../db/instrument";
 
 const category = type("category", { name: f.text({ required: true }) });
@@ -120,7 +120,8 @@ describe("FRAG-6: fetching", () => {
     expect(plain).toEqual({ id: "x", type: "Text", props: { body: "plain" } });
 
     // The page depends on every fragment at every depth, on what they reference, and on what their queries list.
-    expect(result.deps).toEqual(expect.arrayContaining([ids.home, ids.a, ids.b, ids.c, ids.saw, ids.other, ids.toys, `type:product:category=${ids.toys}`, `type:product:category=${ids.tools}`]));
+    expect(entriesOf(result.deps)).toEqual(expect.arrayContaining([ids.home, ids.a, ids.b, ids.c, ids.saw, ids.other, ids.toys]));
+    expect(result.deps).toEqual(expect.arrayContaining([`type:product:category=${ids.toys}`, `type:product:category=${ids.tools}`]));
   });
 
   test("READ-1: fragments nested as deep as the config allows read in the same round trips as a page with none", async () => {
@@ -246,11 +247,12 @@ describe("FRAG-7: integrity", () => {
     stop();
     // Home places Promo, which places Row, which places Badge. The site settings' header places Badge too.
     expect(events).toHaveLength(1);
-    expect(events[0]!.tags).toEqual(expect.arrayContaining([ids.c, ids.b, ids.a, ids.home, ids.header, ids.settings]));
+    expect(events[0]!.tags).toContain(ids.c);
     const page = await cms.fetchPage("/", { globals });
     expect(page.fragments[ids.header]![2]!.slots!.content![0]!.props.label).toBe("Buy now");
-    // What the page read is among what the event names, which is all a cache needs to know.
-    expect(page.deps.filter((dep) => events[0]!.tags.includes(dep)).sort()).toEqual([ids.a, ids.b, ids.c, ids.header, ids.home, ids.settings].sort());
+    // A page names every fragment it places, at any depth, so the fragment's own tag reaches it.
+    expect(page.deps).toEqual(expect.arrayContaining([ids.a, ids.b, ids.c, ids.header]));
+    expect(page.deps.filter((dep) => events[0]!.tags.includes(dep))).toEqual([ids.c]);
   });
 
   test("a copy of a fragment keeps its parameters, pointed at the copy's own blocks", async () => {

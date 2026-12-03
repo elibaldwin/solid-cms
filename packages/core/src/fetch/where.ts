@@ -6,6 +6,8 @@ import { REFS, columnName, columnType, literal, quote, tableName, type ColumnTyp
 /** What compiling one statement shares: fresh table aliases, so no two subqueries clash (ONE-5). */
 export interface Compile {
   alias(): string;
+  /** Write each projected entry's view into it (DEPS-1): set for what a page reads through references. */
+  views?: boolean;
 }
 
 export function compileContext(): Compile {

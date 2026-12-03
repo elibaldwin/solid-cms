@@ -10,6 +10,7 @@ import { planContentUses, planPageFetch, planPageUses, planRefResolve, type Glob
 import { applyQueryRows, openQueryResult, urlParamsGiven, type QueryRow } from "./queries";
 import { PAGE_BLOCK, querySites } from "../schema/queries";
 import { queryTags } from "../cache/tags";
+import { collectViews } from "../cache/deps";
 import { isQuery, type QueryList } from "../schema/fields";
 import { codePageFor, type CodePageHead } from "../schema/code-pages";
 
@@ -64,17 +65,6 @@ interface RawFragment {
   params: FragmentParam[];
   standalone: boolean;
   refs: ResolvedRow[];
-}
-
-function collectIds(value: unknown, into: Set<string>): void {
-  if (Array.isArray(value)) for (const item of value) collectIds(item, into);
-  else if (typeof value === "object" && value !== null) {
-    const record = value as Record<string, unknown>;
-    // A rich text document holds blocks and nodes with ids and types of their own. Its entries are in its references.
-    if ("$rich" in record) return collectIds(record.refs, into);
-    if (typeof record.id === "string" && typeof record.type === "string") into.add(record.id);
-    for (const nested of Object.values(record)) collectIds(nested, into);
-  }
 }
 
 export interface PageFetcher {
@@ -173,7 +163,7 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
     const raw = rows[0]?.page ?? null;
     const globals = stripNulls(rows[0]?.globals ?? {}) as Globals;
     const deps = new Set<string>();
-    collectIds(globals, deps);
+    collectViews(globals, deps, true);
     // Dependencies are read before rich text is put together, while each reference is still there by itself.
     unwrapRich(config, globals);
 
@@ -182,9 +172,9 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
     const fragments: Record<string, FragmentContent> = {};
     for (const fragment of found) {
       const data: Record<string, unknown> = { blocks: fragment.blocks };
-      applyResolved(config, FRAGMENT_TYPE, data, groupResolved(fragment.refs));
       deps.add(fragment.id);
-      collectIds(fragment.refs, deps);
+      collectViews(fragment.refs, deps);
+      applyResolved(config, FRAGMENT_TYPE, data, groupResolved(fragment.refs));
       fragments[fragment.id] = { id: fragment.id, name: fragment.name, blocks: data.blocks as Block[], params: fragment.params ?? [] };
     }
     const standalone: Record<string, Block[]> = {};
@@ -192,13 +182,15 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
 
     const data: Record<string, unknown> = raw ? { ...stripNulls(raw.fields), blocks: raw.blocks } : { blocks: [] };
     if (raw && !code) {
-      applyResolved(config, raw.type, data, groupResolved(raw.refs));
       deps.add(raw.id);
-      collectIds(raw.refs, deps);
+      collectViews(raw.refs, deps);
+      applyResolved(config, raw.type, data, groupResolved(raw.refs));
       data.blocks = expandFragments(data.blocks as Block[], fragments);
     }
     // Queries are answered by the id a block has once fragments are filled in, so they are placed after that.
     const queries = rows[0]?.queries ?? [];
+    // A list's entries, each read whole, as before DEPS-2.
+    collectViews(queries, deps, true);
     // The page type's own queries: one result each, for the page and for the blocks that read them.
     const pageQueries = Object.fromEntries(
       queries
@@ -214,7 +206,6 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
       applyQueryRows(config, tree, queries, url, pageQueries);
     }
     if (raw) for (const tag of queryTags(config, [], { url, page: { ...raw.fields, id: raw.id } }, raw.type)) deps.add(tag);
-    collectIds(queries, deps);
     unwrapRich(config, data);
     unwrapRich(config, standalone);
     // Ids in other systems, everywhere in what was read: one call per source, after the one database round trip.

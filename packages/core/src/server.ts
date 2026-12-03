@@ -1,4 +1,5 @@
-import { affectedBy, type InvalidationEvent, type InvalidationListener } from "./cache/invalidation";
+import { type InvalidationEvent, type InvalidationListener } from "./cache/invalidation";
+import { viewTags } from "./cache/deps";
 import { codePageFor } from "./schema/code-pages";
 import type { Db } from "./db/types";
 import { quote, tableName } from "./schema/names";
@@ -173,6 +174,11 @@ export function createCms(options: {
     // A notification carries at most 8000 bytes, so a long list of tags goes in several.
     for (const tags of chunkTags(event.tags)) await db.query("select pg_notify($1, $2)", [INVALIDATION_CHANNEL, JSON.stringify({ origin, event: { ...event, tags } })]);
   }
+  /** What a change to one entry purges (DEPS-1): its views that read what changed, and the lists it was in or is in now. */
+  async function changeTags(id: string, type: string, before: Record<string, unknown> | null, after: Record<string, unknown> | null): Promise<string[]> {
+    const tags = await viewTags(config, db, [{ id, type, before, after }]);
+    return [...new Set([...tags, ...entryTags(config, type, before ?? undefined), ...entryTags(config, type, after ?? undefined)])];
+  }
   async function after<K extends "afterSave" | "afterPublish" | "afterUnpublish">(hook: K, type: string, context: Parameters<NonNullable<TypeHooks[K]>>[0]) {
     for (const hooks of config.hooksFor(type)) await (hooks[hook] as ((context: unknown) => unknown) | undefined)?.(context);
   }
@@ -284,19 +290,18 @@ export function createCms(options: {
       },
       async publish(id) {
         const entry = await allowEntry("publish", id);
-        // Queries that matched the entry as it was published before, or match it as it is now, both change.
-        const before = entry ? entryTags(config, entry.type, (await store.get(id, "published"))?.data) : [];
+        const before = entry ? ((await store.get(id, "published"))?.data ?? null) : null;
         const changed = await store.publish(id);
         if (changed) {
-          const now = entry ? entryTags(config, entry.type, (await store.get(id, "published"))?.data) : [];
-          await emit({ reason: "publish", entry: id, tags: [...new Set([...(await affectedBy(db, id, config.maxDepth)), ...before, ...now])] });
+          const now = entry ? ((await store.get(id, "published"))?.data ?? null) : null;
+          if (entry) await emit({ reason: "publish", entry: id, tags: await changeTags(id, entry.type, before, now) });
           if (entry) await after("afterPublish", entry.type, { type: entry.type, id, user });
         }
         return changed;
       },
       async unpublish(id) {
         const entry = await allowEntry("publish", id);
-        const tags = [...(await affectedBy(db, id, config.maxDepth)), ...(entry ? entryTags(config, entry.type, (await store.get(id, "published"))?.data) : [])];
+        const tags = entry ? await changeTags(id, entry.type, (await store.get(id, "published"))?.data ?? null, null) : [id];
         await store.unpublish(id);
         await emit({ reason: "unpublish", entry: id, tags });
         if (entry) await after("afterUnpublish", entry.type, { type: entry.type, id, user });
@@ -307,8 +312,9 @@ export function createCms(options: {
         const entry = await allowEntry("update", id);
         // Nothing references an entry that can be deleted, but its own page and the lists it was in were built from it.
         const published = entry ? await store.get(id, "published") : null;
+        const tags = published ? await changeTags(id, published.type, published.data, null) : [];
         await store.delete(id);
-        if (published) await emit({ reason: "delete", entry: id, tags: [id, ...entryTags(config, published.type, published.data)] });
+        if (published) await emit({ reason: "delete", entry: id, tags });
       },
       async duplicate(id, duplicateOptions = {}) {
         const entry = await allowEntry("read", id);
@@ -523,6 +529,7 @@ export function createCms(options: {
 }
 
 export { cacheTagHeaders, createTaggedCache, type TaggedCache } from "./cache/tags";
+export { type InvalidationEvent } from "./cache/invalidation";
 export { createRedirectMap, type RedirectMap } from "./cache/redirect-map";
 export { type GlobalSelect } from "./fetch/plan";
 export { type Where } from "./fetch/find";

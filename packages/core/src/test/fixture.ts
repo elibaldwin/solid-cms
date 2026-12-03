@@ -79,3 +79,8 @@ export const block = (type: string, props: Record<string, unknown> = {}, slots?:
   props,
   ...(slots ? { slots } : {}),
 });
+
+/** The entries a page's tags name: an entry's own tag, or one of its views (`<id>~<view>`). */
+export const entriesOf = (deps: readonly string[]) => [...new Set(deps.map((tag) => tag.split("~")[0]!))].sort();
+/** Whether a purge of these tags reaches a page that carries these. */
+export const reaches = (deps: readonly string[], tags: readonly string[]) => deps.some((tag) => tags.includes(tag));
