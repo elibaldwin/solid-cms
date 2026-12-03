@@ -17,7 +17,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0009 — M1 content is an in-memory seed](#0009--m1-content-is-an-in-memory-seed) | superseded by 0011: content is in the database since M2 |
 | [0010 — Drizzle for schema objects and diffing; hand-written SQL for queries](#0010--drizzle-for-schema-objects-and-diffing-hand-written-sql-for-queries) | narrowed by 0019: drizzle-kit only writes the additive DDL |
 | [0011 — Storage model](#0011--storage-model) | active |
-| [0012 — Fetching is compiled from projections, not traversed](#0012--fetching-is-compiled-from-projections-not-traversed) | narrowed by 0058: one recursive query reads a page's nested fragments |
+| [0012 — Fetching is compiled from projections, not traversed](#0012--fetching-is-compiled-from-projections-not-traversed) | narrowed by 0058: one recursive query reads a page's nested fragments; replaced in part by 0201: a page is read in two statements, the second compiled for what the page holds |
 | [0013 — How fragments would plug in (FRAG-1)](#0013--how-fragments-would-plug-in-frag-1) | active |
 | [0014 — Schema tooling stays out of the server bundle](#0014--schema-tooling-stays-out-of-the-server-bundle) | narrowed by 0020: no app loads drizzle-kit at run time, so the externals it needed are gone |
 | [0015 — The editor and preview are a separate bundle](#0015--the-editor-and-preview-are-a-separate-bundle) | active |
@@ -61,7 +61,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0053 — Starter blocks: props choose tokens, a stylesheet with no specificity lays them out](#0053--starter-blocks-props-choose-tokens-a-stylesheet-with-no-specificity-lays-them-out) | active |
 | [0054 — Pages: templates in code, one address each, redirects that follow the page](#0054--pages-templates-in-code-one-address-each-redirects-that-follow-the-page) | active |
 | [0055 — Menus are a type; nested references resolve wherever they are](#0055--menus-are-a-type-nested-references-resolve-wherever-they-are) | active |
-| [0056 — No just-in-time compilation, and one copy of the page statement's body](#0056--no-just-in-time-compilation-and-one-copy-of-the-page-statements-body) | active |
+| [0056 — No just-in-time compilation, and one copy of the page statement's body](#0056--no-just-in-time-compilation-and-one-copy-of-the-page-statements-body) | replaced in part by 0201: its "still true" is done; a page's statement names only what the page holds |
 | [0057 — Deferred from M14: SEO and feeds, accounts in the database, scheduled publishing](#0057--deferred-from-m14-seo-and-feeds-accounts-in-the-database-scheduled-publishing) | narrowed by 0067: PLAT-11 is not built |
 | [0058 — Fragments: the model, the statement and the renderers (M15)](#0058--fragments-the-model-the-statement-and-the-renderers-m15) | active |
 | [0059 — Fragments in the editor (M15)](#0059--fragments-in-the-editor-m15) | active |
@@ -206,6 +206,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0198 — A fetched page carries its entry's dates; structured data is the site's, beside the SEO field's](#0198--a-fetched-page-carries-its-entrys-dates-structured-data-is-the-sites-beside-the-seo-fields) | active. 2026-12-03. LD-1, LD-2 (v10's M66) |
 | [0199 — The import merges entries that stand for one thing, and leaves out ones nothing refers to, by rules in the app's config](#0199--the-import-merges-entries-that-stand-for-one-thing-and-leaves-out-ones-nothing-refers-to-by-rules-in-the-apps-config) | active. 2026-12-03. IMP-7, IMP-8 (v10's M67) |
 | [0200 — A unique field is held by a lock on its value, not by a database constraint](#0200--a-unique-field-is-held-by-a-lock-on-its-value-not-by-a-database-constraint) | active. 2026-12-03. UNIQUE-1, UNIQUE-2 (v10's M67) |
+| [0201 — A page is read in two round trips: what it holds, then a statement for only that](#0201--a-page-is-read-in-two-round-trips-what-it-holds-then-a-statement-for-only-that) | active. 2026-12-03. READ-1, READ-2 (v10's M70) |
 
 <!-- /index -->
 
@@ -307,7 +308,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0012 — Fetching is compiled from projections, not traversed
 
-**Status:** narrowed by 0058: one recursive query reads a page's nested fragments.
+**Status:** narrowed by 0058: one recursive query reads a page's nested fragments; replaced in part by 0201: a page is read in two statements, the second compiled for what the page holds.
 
 - **Decision:** see FINDINGS Q2. One static statement per stage, built from the config's reference sites. No recursive CTE on the read path.
 - **Alternatives:** a recursive CTE over `cms_refs` (reads entries no projection asked for, and needs a depth guard); one query per depth level.
@@ -791,14 +792,14 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0056 — No just-in-time compilation, and one copy of the page statement's body
 
-**Status:** active.
+**Status:** replaced in part by 0201: its "still true" is done; a page's statement names only what the page holds.
 
 - **Context:** after M14's features the page statement's estimated cost on the large dataset passed PostgreSQL's `jit_above_cost`. JIT then compiled the statement on every execution: 4.3 s to compile, 4 ms to run. Nothing in `verify` saw it, because on the small e2e dataset the estimate stays below the threshold.
 - **Decision:**
   - The Postgres adapter connects with `jit = off`. The statement is hundreds of small index lookups, which compilation can't speed up, and no other statement the CMS issues is the kind JIT is for. A test asserts the setting on a connection and inside a transaction.
   - `planPageFetch` reads the page row through a `UNION ALL` of one small branch per page type (each gathers that type's own columns into a `fields` JSON value), and writes the references, queries and block handling once over the result. Before, the whole body was repeated in every branch.
 - **Consequences:** the reference app's statement went from 41 kB to 15.6 kB and from 536 plan nodes to 207. A typical page fetch is 1.0 ms and the 500-block page 7.0 ms, against 0.65 ms and 5.3 ms before M14 added query props, rich text references and menus. A host that points the CMS at a pooler which strips startup parameters should set `jit = off` on the role or database instead.
-- **Still true:** the statement grows with the config (one `CASE` arm per reference site). Restricting the arms to what a page type can contain is the next step if a demo's config makes it matter.
+- **Still true** (replaced by 0201, M70): the statement grows with the config (one `CASE` arm per reference site). Restricting the arms to what a page type can contain is the next step if a demo's config makes it matter.
 
 ## 0057 — Deferred from M14: SEO and feeds, accounts in the database, scheduled publishing
 
@@ -2669,3 +2670,20 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Context:** the owner asked for fields that no two entries share (the Pyrite IDs first). The content comes from Builder, which holds some values twice, and the import loads what Builder has.
 - **Decision:** `unique: true` on a text, number or date field at the top of a type. Every write here checks it inside its transaction after a transaction lock on the type, field and value, as page addresses are held (SAFE-8): any stage of another entry counts, empty values don't, and values are compared as written. The refusal names the other entry, and the form links to it. Duplicate leaves the value out of the copy, asking for it when it is required; a restore to a value taken since is refused. The import loads both and lists each clash in its report. usafacts marks the agency's Pyrite ID; the others held twice wait until settled.
 - **Alternatives:** a unique index, which would make the import refuse Builder's own content and needs a migration per field; a check in the form only, which two saves at once could both pass.
+
+## 0201 — A page is read in two round trips: what it holds, then a statement for only that
+
+**Status:** active. 2026-12-03. READ-1, READ-2 (v10's M70).
+
+- **Context:** on the full import every page was read by one statement naming the whole config: 562 kB and 3,171 plan nodes, of which 375 to 670 ran. A page read took 29 to 85 ms, and an address with no page 29 ms (FINDINGS' "v10 — M70"). 0012 and 0056 held a page to one statement. The owner, on v10.28: "yeah i think maybe a better requirement than "single round trip" is just to make sure there's not a waterfall that scales up based on number of references or complexity of the page. i.e. pages that have lots of references or add more references over time shouldn't end up sending more requests or waterfalling. if 2 db requests (or 3, or 4) ends up being faster than 1 and is consistent and scales nicely then it's obviously better than 1 big slow request". And on v10.29: "but i guess also worth noting that we're testing in an environment where the server is right next to the db, which may not always be realistic. so obviously the total number of round trips does have some impact".
+- **Decision:**
+  - The first statement is the same for every page. It returns the page's type, the reference sites of the page and of every fragment it reaches, and the components named in their blocks. The second is `planPageFetch` with those, so it names only the sites, queries and fragments that page holds. That's two round trips for every page and address, whatever it references, nests or lists. `PAGE_READ_STEPS` says so, and FETCH-2's harness and fragments nested to `maxDepth` are tested against it. The editor's read of unsaved content works the same way (`planContentUses`, then `planRefResolve` with what it found).
+  - The second statements are kept in a store of 200, the least recently read going first. The first 8 that are read a second time keep their plan on the page connections; the rest are planned on every read and sent unprepared. A kept plan of a large page's statement holds megabytes on each connection and isn't given back: with 8 kept a connection holds 79 MB, with 16 148 MB and with 32 159 MB, and 16 or 32 read no faster.
+  - The one statement for every page stays behind `createPageFetcher(..., { whole: true })`, and a test reads the same pages both ways.
+  - READ-2: a list filtered by a list field from the page and given nothing (`[]` or no value) is said apart from the row (`list is not null and …`), so the table isn't read at all. And built-in tables version 16 gives every plain list column a GIN index on `coalesce(col, '[]')`, the expression the filter uses (usafacts migration 0031, and one per app).
+- **Alternatives:**
+  - One statement, as before: 78.9 ms a page over a mix of 1,500 pages, against 60.8.
+  - Two statements with every second statement planned on each read: 73.5 ms, and a tie with one statement at 5 ms a step.
+  - Every plan kept: as fast, but each connection's memory grows with every kind of page.
+  - Not tried: three or four steps. With two, the statement already names nothing the page doesn't hold, and each further step adds the latency the owner named.
+- **Consequences:** the 37,299 published pages make 598 kinds of second statement; the 16 most common cover 90.6% of pages and the 64 most common 98%. A server's first reads of a kind plan its statement: 7 to 14 ms more for the largest.

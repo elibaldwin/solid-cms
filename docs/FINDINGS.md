@@ -711,7 +711,7 @@ M30 worked through `docs/REVIEW-v3.md` in six parts: safety and access, the owne
 - **Neither obvious fix works alone:**
   - an index on `(stage, question)` takes the statement from 47 ms to 43 ms, since only one of the four scans can use it;
   - a custom plan gives 45 ms, because the values come from the page's own row inside the statement, not from parameters the planner sees.
-- **Per-type statements wouldn't help either.** The filter's shape, not the statement's size, is the cost, so they stay FUTURE.
+- **Per-type statements wouldn't help either.** The filter's shape, not the statement's size, is the cost, so they stay FUTURE. *(Replaced in part by M70, DECISIONS 0201: a page's statement now names only what the page holds, and the owner's word, on v10.28, is that a few round trips that don't grow with the page are better than one slow one. The numbers are in "v10 — M70".)*
 - **What would work:** compiling an optional filter as two branches, each gated by a one-time filter (`value is null`, `value is not null and question = value`), plus an index on the reference column. On the same data, one such query takes 0.5 ms instead of a full scan. It changes how every optional filter is compiled, so it is FUTURE too, with this measurement as its case.
 
 ## v5 — After QA round 1 (M32, M33)
@@ -1484,3 +1484,39 @@ At 1440 they were 160–1280 against the grid's 80–1360, and at 1600 240–136
 - **The end of the between-blocks list (FID-20, FID-21, v8.37 to v8.39).** The list now reads where a height first differs (through a Columns block's columns, whose boxes have no id on live), leaves out a step under 8 px, and reads the space between a page's blocks and its shell: from the part above to the first thing drawn and from the last to the part below, counting what the shell draws outside the blocks (live's answer shell draws its Keep exploring list itself). At the M48 save: 191 entries on 49 pages, every one fixed, given its cause, or marked not looked into (30). What the causes come to: live's own scripts sizing Flourish and Datawrapper frames, REL-1's lists, PostHog's PCMEntry flag, outside widgets this build doesn't load (Typeform, Common Ninja), content newer on live than the export, carousels caught on another slide, and the build's own choices (PROSE-3, PROSE-5, text sizes kept consistent). What it found that was ours, and fixed: the answer and explainer grid's padding (live's pb-mXXL pt-M md:py-dXL; the last cards touched the sources band) and an answer page's closing Spacer, blocks the import hid at one size showing at xl, the video series' heading missing on a phone, the basic newsletter's heading width, an 8 px line under embeds in raw HTML, a sized paragraph's line, and the sideways guide tiles' width. Every shell's padding around its blocks matches live's source at md and lg.
 - **Live's Text and its sizes.** Live's Text puts the block's stored styles on an outer element and makes every `<p>` and list item body-lg inside it, so a stored size reaches only bare text and headings. Counted over the export: 28 blocks store a size and hold a real paragraph (5 entries); bare text with no stored size sits almost entirely in referenced answers' copies, which no page draws, leaving Builder's placeholder text and one block on /data-sources. The import gives the 28 blocks' paragraphs Quill's Huge (live's .ql-size-huge is body-lg) rather than adding a flag to the document.
 - **The save.** M48 (908 s): All at 1280 99.9 / 97 / 99.2 / 95.2 / 99.1, at 390 99.9 / 97.2 / 99.2 / 95; meeting FID-10 98 of 130 at 1280 and 103 at 390. Against M47 rescored by today's rules, what fell is carousel timing and, by about a point, RichText's interaction and state:collapsible's color and presence (not looked into).
+
+## v10 — M70: reading a page at the site's size (2026-12-03)
+
+READ-4's reads (`apps/usafacts/scripts/reads.ts`), on a copy of `cms_usafacts_measure` (37,299 published pages), vacuumed and analyzed, the server beside the database. Each was run alone. The p50 of each page type reads 50 of its pages once each, or every page where there are fewer. "+1 ms" and "+5 ms" add that much for each statement a read waits on (READ-4, v10.29). DECISIONS 0201 has what was kept.
+
+| Page type | Before | READ-2's empty list | and its index | READ-1, two steps | Before, +1 / +5 ms | READ-1, +1 / +5 ms |
+|---|--:|--:|--:|--:|--:|--:|
+| answer | 85.0 | 77.2 | 77.1 | 60.8 | 86.0 / 90.0 | 62.8 / 70.8 |
+| article | 33.9 | 25.8 | 25.7 | 13.8 | 34.9 / 38.9 | 15.8 / 23.8 |
+| basic | 34.6 | 25.4 | 25.7 | 7.7 | 35.6 / 39.6 | 9.7 / 17.7 |
+| explainer | 39.4 | 30.9 | 30.5 | 25.0 | 40.4 / 44.4 | 27.0 / 35.0 |
+| guide | 34.5 | 23.9 | 23.6 | 4.6 | 35.5 / 39.5 | 6.6 / 14.6 |
+| snapshot guide | 35.9 | — | 25.1 | 9.8 | 36.9 / 40.9 | 11.8 / 19.8 |
+| tag index | 32.6 | 35.0 | 24.0 | 9.5 | 33.6 / 37.6 | 11.5 / 19.5 |
+| no page | 28.7 | 20.6 | 20.3 | 2.4 | 29.7 / 33.7 | 4.4 / 12.4 |
+
+- **Before:** one statement for every page, 562 kB, 3,171 plan nodes, of which 375 (no page) to 670 ran.
+- **READ-2's empty list** saves 8 to 11 ms on every page: the lists by the page's tags no longer scan their tables when the page has none. **Its index** matters only on tag index pages (35.0 to 24.0), which list by a tag; elsewhere it changes nothing. Both were kept. The statement grew to 571 kB and 3,265 nodes.
+- **READ-1:** the first statement is 8 kB and 143 nodes. The second is 10 to 108 kB and 149 to 811 nodes, of which 138 to 412 run. Every sample page and address was read both ways and gave the same result (242 pages: the sample, 50 of each type and an address with no page).
+- **READ-1's ways, over a mix of 1,500 pages** (mean ms a page; +1 / +5 ms a step; one connection's memory after):
+
+| Way | Steps | Measured | +1 ms | +5 ms | Memory |
+|---|--:|--:|--:|--:|--:|
+| One statement for every page (before) | 1 | 78.9 | 79.9 | 83.9 | 55 MB |
+| Two, the second planned on every read | 2 | 73.5 | 75.5 | 83.5 | 4 MB |
+| Two, the first 8 read twice keep their plan (kept) | 2 | 60.8 | 62.8 | 70.8 | 79 MB |
+| Two, 16 plans kept | 2 | 60.2 | 62.2 | 70.2 | 148 MB |
+| Two, 32 plans kept | 2 | 60.4 | 62.4 | 70.4 | 159 MB |
+
+  The way kept loses on none of the three. Without kept plans, two steps tie with one at 5 ms a step. In the table by type, explainers come closest (35.0 against 44.4 at +5 ms): in that run none of their statements was among the 8 planned. Read with a kept plan, an explainer takes 11.6 ms.
+- **The kinds of page:** the 37,299 pages make 598 kinds of second statement; the 16 most common cover 90.6% of pages, the 64 most common 98%.
+- **Where an answer page's time still goes:** a county or state answer reads in 40 to 50 ms of database time. About 26 ms of it is one page query listing every answer page for the same question (3,582 rows on one page), each with its place: the location picker, which reads them all.
+- **READ-3, measured and not built:**
+  - Leaving out the totals saves 3 to 6 ms on answer pages (48.8 to 44.4, 20.0 to 14.4), and nothing on other page types.
+  - The `cms_entries` lookups for an order by publishing time take at most 1.8 ms on a page, under 1 ms on most. A join would cost something too.
+  - Neither is built. The first needs a way to say which lists show a total, which is the owner's call.
