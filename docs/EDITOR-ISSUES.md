@@ -825,3 +825,13 @@ The owner, of `/articles/us-trade-with-asia-a-snapshot`, with the chart "Share o
 Not the charts and not the content: the dev server on :4600 was answering 504 (Outdated Optimize Dep) for the Flourish library, so every chart drawn by script failed, on any page; the two charts in plain frames on the same page drew. A single spec run in the app (the build session's BRAND-1 test, at 09:00) had rewritten `node_modules/.vite`, which the dev server serves from. After a restart of :4600 all four charts on the page draw. A built site has no such cache, so this can't happen there.
 
 Now DEV-1, in M69: a spec run or a second server keeps its own cache folder.
+
+## 73. Reading a page at the site's size (2026-12-03)
+
+The owner, reviewing the database's architecture ("partly because i'm interested to understand better how it's been built, but also as a bit of a retro on how some of the initial requirements led us to where we are"), after the page statement was shown to be 575 kB and a read about 30 ms: "are there any ways you see this could be done more efficiently to handle the scale of the site?"
+
+Measured: about 17 ms of every read is setting up a plan most of which never runs, and about 10 ms is tag lists scanning every answer page. Offered: an index for list filters, and statements that hold only what a page uses, in two round trips.
+
+The owner: "so to be clear i'm totally fine with migrating all the apps if it makes a meaningful perf difference. also i don't remember deciding on needing to stick with a single statement myself, per-type statements (if i'm understanding what you mean by that correctly) sounds like a very reasonable way to go forward. I want to talk about caching as well shortly but whatever temporary caching layer exists right now seems kind of irrelevant to me. building a system that supports some kind of cdn cache is important for sure but what exists right now is really just a placeholder".
+
+Now READ-1 to READ-4, as M70. One round trip came from the first spec (FETCH-2, "Q2"), not from a decision of the owner's in conversation. Caching is not in M70: it waits for the owner's talk about it.
