@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import type { Page, Route } from "@playwright/test";
-import { e2eDatabase, expect, openEditor, outlineRow, test } from "@cms/e2e";
+import { e2eDatabase, expect, openEditor, outlineRow, showInsert, test } from "@cms/e2e";
 import { pageHosts } from "../src/hosts";
 
 // The sheet, the peekaboo, the video banner and the story in steps, on invented content (COMP-2, QUIET-1, QUIET-3,
@@ -239,3 +239,52 @@ test("SHEET-1: in the editor a sheet opens while it or a block in it is selected
   await outlineRow(page, "Rich text").first().click();
   await expect(pledge).toBeHidden();
 });
+
+test("RAW-1: in the editor a Raw HTML block draws its markup as the page does, and what the page would run runs only in a sandboxed frame", async ({ page }) => {
+  // Nothing leaves the machine: a listed host's script is answered here, and any other request is refused and noted.
+  const asked: string[] = [];
+  await page.context().route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/, (route) => {
+    const url = new URL(route.request().url());
+    asked.push(url.host);
+    if (url.host !== "datawrapper.dwcdn.net") return route.abort();
+    return route.fulfill({
+      contentType: "text/javascript",
+      body: `document.body.insertAdjacentHTML("beforeend", "<p id='ran'>Ran</p>");
+        let reached = "no"; try { reached = String(parent.document.title); } catch {}
+        let stored = "no"; try { localStorage.getItem("x"); stored = "yes"; } catch {}
+        document.body.insertAdjacentHTML("beforeend", "<p id='reach'>" + reached + "</p><p id='store'>" + stored + "</p>");`,
+    });
+  });
+  const frame = await openEditor(page, `q${"2".padStart(31, "0")}`, { fresh: true });
+  const properties = page.getByRole("complementary", { name: "Properties" });
+  const add = async (html: string) => {
+    await (await showInsert(page)).getByRole("button", { name: "Add Raw HTML", exact: true }).click();
+    await properties.getByLabel("HTML", { exact: true }).fill(html);
+  };
+
+  // Nothing in it would run on the page: it is written in place, as the page writes it, and its scripts don't run.
+  await add('<p class="raw-inline">Hi <b>there</b></p><img src="javascript:void 0"><script>window.rawRan = true</script><script src="https://embed.typeform.com/next/embed.js"></script>');
+  const inline = frame.locator("[data-raw-html]", { has: frame.locator("p.raw-inline") });
+  await expect(inline.locator("p.raw-inline")).toHaveText("Hi there");
+  // As on the page: the scripts go, and the image loses its address.
+  await expect(inline.locator("script, iframe, img[src]")).toHaveCount(0);
+  await expect(frame.getByText(/shown as its source/)).toHaveCount(0);
+  expect(await frame.evaluate(() => (window as { rawRan?: boolean }).rawRan)).toBeUndefined();
+
+  // A script from a host the site lists for code runs, in a frame that can't reach the editor's page or storage.
+  await add('<p class="raw-framed">Framed</p><script src="https://datawrapper.dwcdn.net/cms-test/embed.js"></script>');
+  const sandboxed = frame.locator("iframe.cms-raw-html-frame");
+  await expect(sandboxed).toHaveAttribute("sandbox", "allow-scripts allow-popups allow-popups-to-escape-sandbox");
+  const inside = frame.frameLocator("iframe.cms-raw-html-frame");
+  await expect(inside.locator("p.raw-framed")).toHaveText("Framed");
+  await expect(inside.locator("#ran")).toHaveText("Ran");
+  await expect(inside.locator("#reach")).toHaveText("no");
+  await expect(inside.locator("#store")).toHaveText("no");
+  await expect.poll(async () => (await sandboxed.boundingBox())?.height ?? 0).toBeGreaterThan(20);
+  expect([...new Set(asked)]).toEqual(["datawrapper.dwcdn.net"]);
+
+  // It is a block as any other: selected on the canvas, its source in the inspector.
+  await frame.locator("p.raw-inline").click();
+  await expect(properties.getByLabel("HTML", { exact: true })).toHaveValue(/raw-inline/);
+});
+

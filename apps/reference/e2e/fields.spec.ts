@@ -49,10 +49,10 @@ test("the M22 SHOULDs: a multi-select, hosts an image may come from, a file from
   await expect(choosing).toBeHidden();
   await expect(frame().locator("main a:not([data-remote])")).toHaveText(`rain-${testInfo.project.name}.csv`, { timeout: 30_000 });
 
-  // FIELD-4: raw HTML is shown as its source, and its script doesn't run in the preview.
+  // FIELD-4 and RAW-1: this site doesn't allow raw HTML, so the preview says it isn't drawn, and its script doesn't run.
   await (await showInsert(page)).getByRole("button", { name: "Add Raw HTML", exact: true }).click();
   await panel(page).getByLabel("HTML", { exact: true }).fill('<b class="raw">Hi</b><script>window.rawRan = true</script>');
-  await expect(frame().locator("[data-cms-raw-html] code")).toHaveText('<b class="raw">Hi</b><script>window.rawRan = true</script>');
+  await expect(frame().locator("[data-cms-raw-html]")).toHaveText("Raw HTML isn't shown on this site's pages, so it isn't drawn here.");
   await expect(frame().locator("b.raw")).toHaveCount(0);
   expect(await frame().evaluate(() => (window as { rawRan?: boolean }).rawRan)).toBeUndefined();
 
