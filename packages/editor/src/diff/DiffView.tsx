@@ -14,7 +14,7 @@ const sideValue = (side: VersionSide) => (typeof side === "number" ? `v${side}` 
 const parseSide = (value: string): VersionSide => (value.startsWith("v") ? Number(value.slice(1)) : (value as VersionSide));
 const sideLabel = (side: VersionSide) => (side === "published" ? "Published" : side === "draft" ? "Draft" : `Version ${side}`);
 const sideWords = (side: VersionSide) => (side === "published" ? "what is published" : side === "draft" ? "the draft" : `version ${side}`);
-const KIND_WORDS = { published: "published", discarded: "discarded draft", replaced: "replaced draft" } as const;
+const KIND_WORDS = { published: "published", discarded: "discarded draft", replaced: "replaced draft", imported: "imported" } as const;
 const VERBS: Record<Exclude<Change["kind"], "field">, { word: string; tone: Tone }> = {
   added: { word: "Added", tone: "success" },
   removed: { word: "Removed", tone: "danger" },

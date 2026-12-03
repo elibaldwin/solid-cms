@@ -133,8 +133,10 @@ export interface LoadedEntry {
   revision?: string;
   /** What uses this entry (USED-1, USED-3). */
   usage: UsageSummary;
-  /** Every version, oldest first: those published, and the drafts a discard or a restore replaced. */
-  versions: { version: number; createdAt: string; kind: "published" | "discarded" | "replaced" }[];
+  /** Every version, oldest first: what the import published (version 0), those published, and the drafts a discard or a restore replaced. */
+  versions: { version: number; createdAt: string; kind: "published" | "discarded" | "replaced" | "imported"; importedAt?: string }[];
+  /** For an entry the import made (HIST-3): when its published content last changed, when it was imported, and whether no version holds it yet. */
+  imported?: { changedAt: string; importedAt: string; unrecorded: boolean };
 }
 
 /** Which version a comparison reads: what is published, the draft, or one from the history (DIFF-7). */

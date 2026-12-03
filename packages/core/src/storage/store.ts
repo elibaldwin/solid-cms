@@ -77,13 +77,27 @@ export class ConflictError extends Error {
   }
 }
 
-/** What a version is: one that was published, a draft thrown away by a discard, or a draft a restore replaced. */
-export type VersionKind = "published" | "discarded" | "replaced";
+/**
+ * What a version is: one that was published, a draft thrown away by a discard, a draft a restore replaced, or what the
+ * import published, kept as version 0 when something first replaces it (HIST-3).
+ */
+export type VersionKind = "published" | "discarded" | "replaced" | "imported";
 
 export interface VersionInfo {
   version: number;
+  /** When its content was made: for an imported version, when it last changed where it came from. */
   createdAt: string;
   kind: VersionKind;
+  /** An imported version's import. */
+  importedAt?: string;
+}
+
+/** An entry the import made: when its published content last changed, and when it was imported. */
+export interface ImportedInfo {
+  changedAt: string;
+  importedAt: string;
+  /** Whether what the import published is still the published content, kept in no version yet (HIST-3). */
+  unrecorded: boolean;
 }
 
 /** What a discard took away: the draft, kept as a version, and the scheduled publishes removed with it. */
@@ -212,6 +226,8 @@ export interface Store {
   hasDraft(id: string): Promise<boolean>;
   /** The versions of an entry, oldest first: one on every publish, and one for each draft a discard or a restore replaced. */
   versions(id: string): Promise<VersionInfo[]>;
+  /** For an entry the import made, when its content and its import were (HIST-3, SMALL-17); null for any other. */
+  imported(id: string): Promise<ImportedInfo | null>;
   /** One version's data, upgraded to the current schema. Null if there is no such version. */
   version(id: string, version: number): Promise<Record<string, unknown> | null>;
   /**
@@ -624,6 +640,30 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     return rows[0]!.version;
   }
 
+  /**
+   * HIST-3: before anything replaces what the import published, that content is kept as version 0, of the kind
+   * "imported", timed when it last changed. Only once, and only for an entry the import made and published.
+   */
+  async function keepImported(tx: Queryable, def: TypeDef, id: string): Promise<void> {
+    // Asked first, so a database no import has touched, maybe from before versions had kinds, is read no further.
+    const { rows: made } = await tx.query(`select 1 from ${PROVENANCE} where entry_id = $1`, [id]);
+    if (made.length === 0) return;
+    const { rows } = await tx.query<{ at: Date | string }>(
+      `select coalesce(e.draft_base, e.updated_at) as at from ${ENTRIES} e join ${PROVENANCE} p on p.entry_id = e.id
+       where e.id = $1 and e.published_at is not null
+         and not exists (select 1 from ${VERSIONS} v where v.entry_id = e.id and (v.kind is null or v.kind = 'imported'))`,
+      [id],
+    );
+    if (!rows[0]) return;
+    const published = await readRow(tx, def, id, "published");
+    if (!published) return;
+    await tx.query(
+      `insert into ${VERSIONS} (entry_id, version, migration, data, kind, created_at)
+       values ($1, 0, (select max(id) from ${MIGRATIONS}), $2::jsonb, 'imported', $3) on conflict do nothing`,
+      [id, JSON.stringify(decodeRow(modelOf(def), published.row)), new Date(rows[0].at).toISOString()],
+    );
+  }
+
   async function usages(tx: Queryable, id: string, stage?: Stage): Promise<Usage[]> {
     const { rows } = await tx.query<Usage>(
       `select r.source_id as id, e.type, r.stage, r.path from ${REFS} r join ${ENTRIES} e on e.id = r.source_id
@@ -676,6 +716,7 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         );
         if (unpublished.length > 0) throw new PublishBlockedError(id, unpublished);
 
+        await keepImported(tx, def, id);
         const table = quote(tableName(def.name));
         if (config.pages.has(def.name)) {
           // A page that moves leaves a redirect where it was. A page that arrives somewhere takes the place of any redirect there.
@@ -710,6 +751,7 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         const def = await entryType(tx, id);
         const used = await usages(tx, id, "published");
         if (used.length > 0) throw new ReferencedError("unpublish", id, used);
+        await keepImported(tx, def, id);
         const table = quote(tableName(def.name));
         const { rows } = await tx.query(`select 1 from ${table} where entry_id = $1 and stage = 'draft'`, [id]);
         if (rows.length > 0) {
@@ -912,11 +954,28 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     },
 
     async versions(id) {
-      const { rows } = await db.query<{ version: number; createdAt: Date | string; kind: string | null }>(
-        `select version, created_at as "createdAt", kind from ${VERSIONS} where entry_id = $1 order by version`,
+      const { rows } = await db.query<{ version: number; createdAt: Date | string; kind: string | null; importedAt: Date | string | null }>(
+        `select v.version, v.created_at as "createdAt", v.kind, case when v.kind = 'imported' then p.imported_at end as "importedAt"
+         from ${VERSIONS} v left join ${PROVENANCE} p on p.entry_id = v.entry_id where v.entry_id = $1 order by v.version`,
         [id],
       );
-      return rows.map((row) => ({ version: row.version, createdAt: row.createdAt as string, kind: row.kind === "discarded" || row.kind === "replaced" ? row.kind : "published" }));
+      return rows.map((row) => ({
+        version: row.version,
+        createdAt: new Date(row.createdAt).toISOString(),
+        kind: row.kind === "discarded" || row.kind === "replaced" || row.kind === "imported" ? row.kind : "published",
+        ...(row.importedAt ? { importedAt: new Date(row.importedAt).toISOString() } : {}),
+      }));
+    },
+
+    async imported(id) {
+      const { rows } = await db.query<{ changedAt: Date | string; importedAt: Date | string; unrecorded: boolean }>(
+        `select coalesce(e.draft_base, e.updated_at) as "changedAt", p.imported_at as "importedAt",
+                e.published_at is not null and not exists (select 1 from ${VERSIONS} v where v.entry_id = e.id and (v.kind is null or v.kind = 'imported')) as unrecorded
+         from ${ENTRIES} e join ${PROVENANCE} p on p.entry_id = e.id where e.id = $1`,
+        [id],
+      );
+      const row = rows[0];
+      return row ? { changedAt: new Date(row.changedAt).toISOString(), importedAt: new Date(row.importedAt).toISOString(), unrecorded: row.unrecorded } : null;
     },
 
     importEntries(entries, options = {}) {
@@ -972,6 +1031,7 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
           [id, version],
         );
         if (!rows[0]) throw new NotFoundError(`Entry "${id}" has no version ${version}.`);
+        await keepImported(tx, def, id);
         const data = upgradeData(config, migrations, def.name, rows[0].data, rows[0].migration);
         // The draft this replaces is kept first, so a restore never loses one (UNDO-3).
         const current = await readRow(tx, def, id, "draft");

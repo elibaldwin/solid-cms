@@ -388,6 +388,10 @@ export function createCms(options: {
         await allowEntry("read", id);
         return store.versions(id);
       },
+      async imported(id) {
+        await allowEntry("read", id);
+        return store.imported(id);
+      },
       async version(id, version) {
         await allowEntry("read", id);
         return store.version(id, version);

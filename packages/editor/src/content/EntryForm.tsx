@@ -24,6 +24,7 @@ interface State extends DraftFields {
   data: Record<string, unknown>;
   usage: LoadedEntry["usage"];
   versions: LoadedEntry["versions"];
+  imported: LoadedEntry["imported"] | null;
   /** What is scheduled for it, soonest first (SCHED-2). */
   schedules: ScheduledChange[];
 }
@@ -38,6 +39,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
     draft: false,
     usage: { total: 0, byType: [], usages: [] },
     versions: [],
+    imported: null,
     schedules: [],
     issues: [],
     save: "clean",
@@ -95,6 +97,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
       draft.data = entry.data;
       draft.usage = entry.usage;
       draft.versions = entry.versions;
+      draft.imported = entry.imported ?? null;
       draft.status = "ready";
     });
   }

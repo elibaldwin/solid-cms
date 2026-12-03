@@ -350,8 +350,8 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     const store = await editorCms();
     const entry = await store.get(id, "draft");
     if (!entry) return null;
-    const [usage, versions] = await Promise.all([usageOf(config.types, store, id), store.versions(id)]);
-    return { id, type: entry.type, published: entry.published, draft: entry.stage === "draft", ...(entry.publishedAt ? { publishedAt: entry.publishedAt } : {}), data: entry.data, revision: entry.revision, ...(entry.updatedAt ? { updatedAt: entry.updatedAt } : {}), usage, versions };
+    const [usage, versions, imported] = await Promise.all([usageOf(config.types, store, id), store.versions(id), store.imported(id)]);
+    return { id, type: entry.type, published: entry.published, draft: entry.stage === "draft", ...(entry.publishedAt ? { publishedAt: entry.publishedAt } : {}), data: entry.data, revision: entry.revision, ...(entry.updatedAt ? { updatedAt: entry.updatedAt } : {}), usage, versions, ...(imported ? { imported } : {}) };
   }
 
   async function createEntry(type: string, data: Record<string, unknown>): Promise<CreateResult> {
