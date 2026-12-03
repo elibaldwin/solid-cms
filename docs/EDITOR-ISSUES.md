@@ -899,3 +899,10 @@ The owner, after asking "progress?" and being told the build session's measureme
 What led to this one: DEPS-4 as first written asked for every page of the full import to be read three times, and nobody had worked out that one read takes 45 minutes; the rerun then kept every page's dependency list. Earlier ones: the fidelity run growing from 5 to 16 minutes and being asked for eight times in a day (2026-11-25, FID-17), and a bun process at 16 GB (2026-12-02, MEM-1).
 
 Now GUARD-1 (a long run stops itself on time, memory or silence) and GUARD-2 (a new kind of run is costed on a small part first), first in M71. The spec's owner also estimates what a check costs before asking for it, and keeps a watch of its own on the build session's runs.
+
+## 77. Sign-up's older archives are open in the preview and closed on the page (2026-12-03)
+
+Found at the look at M71's end, not by the owner. On `/signup` the archives for 2024 back to 2020 are folds that start closed; in the page editor's preview all seven are open (352 links drawn against the page's 91). By design since M68: `Archive` opens every fold while editing so its text can be reached. It is against the owner's standard that a page in the editor looks as it will when rendered by itself, and the A/B test's variant was settled the other way at M70 (f21051c): drawn as the page draws it, shown while a block in it is selected.
+
+Now SAME-4, in M73, which changes the archives anyway (ISLAND-5).
+
