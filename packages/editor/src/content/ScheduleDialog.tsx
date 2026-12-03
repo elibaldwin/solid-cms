@@ -78,6 +78,8 @@ export function ScheduleDialog(props: { open: boolean; entry: string; title: str
   const schedule = async () => {
     const time = new Date(at());
     if (Number.isNaN(time.getTime())) return setProblem("Choose a date and time.");
+    // SCHED-6: nothing is scheduled for a time that has passed.
+    if (time.getTime() < Date.now()) return setProblem("Pick a time in the future.");
     setBusy(true);
     const moving = changing();
     const result = moving ? await env.api.rescheduleChange(moving, action(), time.toISOString()) : await env.api.scheduleChange(props.entry, action(), time.toISOString());
@@ -140,6 +142,14 @@ export function ScheduleDialog(props: { open: boolean; entry: string; title: str
         <Field label="When" required error={problem()}>
           <Input type="datetime-local" value={at()} onInput={(event) => setAt(event.currentTarget.value)} />
         </Field>
+        {/* SCHED-7: an entry has one publish and one unpublish scheduled at most. */}
+        <Show when={items().find((item) => item.action === action() && item.id !== changing())}>
+          {(standing) => (
+            <p class="cms-muted" role="note">
+              This replaces the {standing().action} scheduled for {showWhen(standing().at)}.
+            </p>
+          )}
+        </Show>
         <div class="cms-dialog-actions">
           <Show when={changing()} fallback={<Button variant="ghost" onClick={() => props.onClose()}>Done</Button>}>
             <Button variant="ghost" onClick={() => fill(null)}>

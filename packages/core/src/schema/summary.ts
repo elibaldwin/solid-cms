@@ -9,7 +9,8 @@ export interface SummaryFields {
 
 const NAMING = ["title", "name", "label", "headline", "question"];
 const NEVER = new Set(["url", "mime", "path"]);
-const TAG = /<\/?[a-z][^>]*>/i;
+// HTML's own elements only, so a title that mentions <tags> is still text (SCHED-8).
+const TAG = /<\/?(a|abbr|b|blockquote|br|cite|code|del|div|em|h[1-6]|hr|i|img|ins|li|mark|ol|p|pre|q|s|small|span|strong|sub|sup|table|tbody|td|th|thead|tr|u|ul)(\s[^>]*)?\/?>/i;
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
 export const holdsMarkup = (value: string): boolean => TAG.test(value);
@@ -18,7 +19,7 @@ export const holdsMarkup = (value: string): boolean => TAG.test(value);
 export function plainText(value: string): string {
   if (!holdsMarkup(value) && !value.includes("&")) return value;
   return value
-    .replace(/<[^>]*>/g, " ")
+    .replace(new RegExp(TAG.source, "gi"), " ")
     .replace(/&(#\d+|#x[\da-f]+|[a-z]+);/gi, (whole, code: string) =>
       code.startsWith("#x") || code.startsWith("#X") ? String.fromCodePoint(parseInt(code.slice(2), 16)) : code.startsWith("#") ? String.fromCodePoint(Number(code.slice(1))) : (ENTITIES[code.toLowerCase()] ?? whole),
     )
@@ -57,8 +58,10 @@ export function summaryOf(def: TypeDef | undefined, data: Readonly<Record<string
   }
   const texts = textFields(def);
   const declared = def.summary;
-  const named = declared ? declared.label : (NAMING.find((name) => texts.includes(name) && plain(name)) ?? texts.find((name) => !NEVER.has(name) && plain(name)));
-  const label = (declared ? text(named) : named && plain(named)) ?? "Untitled";
+  // A field named for naming (a title) names the entry even when it holds markup, shown as its words.
+  const titled = NAMING.find((name) => texts.includes(name) && text(name));
+  const named = declared ? declared.label : (NAMING.find((name) => texts.includes(name) && plain(name)) ?? titled ?? texts.find((name) => !NEVER.has(name) && plain(name)));
+  const label = (declared || named === titled ? text(named) : named && plain(named)) ?? "Untitled";
   const detail = declared?.detail
     ? text(declared.detail)
     : declared

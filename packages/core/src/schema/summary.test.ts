@@ -36,3 +36,10 @@ test("CHOOSE-4: a summary field is a text field the type has", () => {
   expect(() => defineConfig({ types: [type("thing", { name: f.text() }, { summary: { label: "title" } })] })).toThrow(/names its entries' label by field "title", which it doesn't have/);
   expect(() => defineConfig({ types: [type("thing", { name: f.text(), size: f.number() }, { summary: { label: "name", detail: "size" } })] })).toThrow(/which isn't a text field/);
 });
+
+test("SCHED-8: a title that mentions <tags> is text, and a title with markup still names the entry, as its words", () => {
+  const basic = page("basic", { route: "/*path", allow: [], fields: { title: f.text() } });
+  expect(summaryOf(basic, { title: "QA page: “quotes” & <tags>", path: "/qa" })).toEqual({ label: "QA page: “quotes” & <tags>", detail: "/qa" });
+  expect(holdsMarkup("Use <tags> & <b>bold</b>")).toBe(true);
+  expect(summaryOf(basic, { title: "<em>Rates</em> rise", path: "/rates" })).toEqual({ label: "Rates rise", detail: "/rates" });
+});

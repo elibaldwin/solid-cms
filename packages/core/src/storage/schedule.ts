@@ -53,9 +53,18 @@ export function createScheduleStore(db: Db) {
     async add(entry: string, action: ScheduledAction, at: Date, user: string | null): Promise<string> {
       if (action !== "publish" && action !== "unpublish") throw new Error(`Can't schedule "${String(action)}".`);
       if (Number.isNaN(at.getTime())) throw new Error("A scheduled change needs a valid time.");
-      const id = `sched-${crypto.randomUUID()}`;
-      await db.query(`insert into ${SCHEDULE} (id, entry_id, action, at, created_by) values ($1, $2, $3, $4, $5)`, [id, entry, action, at.toISOString(), user]);
-      return id;
+      // SCHED-7: one publish and one unpublish an entry: another replaces the one that stands.
+      return db.transaction(async (tx) => {
+        await tx.query(`select 1 from ${ENTRIES} where id = $1 for update`, [entry]);
+        const { rows } = await tx.query<{ id: string }>(`select id from ${SCHEDULE} where entry_id = $1 and action = $2 order by at, id limit 1`, [entry, action]);
+        if (rows[0]) {
+          await tx.query(`update ${SCHEDULE} set at = $2, created_by = $3, error = null, claimed_at = null where id = $1`, [rows[0].id, at.toISOString(), user]);
+          return rows[0].id;
+        }
+        const id = `sched-${crypto.randomUUID()}`;
+        await tx.query(`insert into ${SCHEDULE} (id, entry_id, action, at, created_by) values ($1, $2, $3, $4, $5)`, [id, entry, action, at.toISOString(), user]);
+        return id;
+      });
     },
     async get(id: string): Promise<Scheduled | null> {
       const { rows } = await db.query<Row>(`${SELECT} where s.id = $1`, [id]);
@@ -64,7 +73,11 @@ export function createScheduleStore(db: Db) {
     async move(id: string, action: ScheduledAction, at: Date): Promise<void> {
       if (action !== "publish" && action !== "unpublish") throw new Error(`Can't schedule "${String(action)}".`);
       if (Number.isNaN(at.getTime())) throw new Error("A scheduled change needs a valid time.");
-      await db.query(`update ${SCHEDULE} set action = $2, at = $3, error = null, claimed_at = null where id = $1`, [id, action, at.toISOString()]);
+      await db.transaction(async (tx) => {
+        // Moved to the other action, it replaces the one of that action that stood (SCHED-7).
+        await tx.query(`delete from ${SCHEDULE} where action = $2 and id <> $1 and entry_id = (select entry_id from ${SCHEDULE} where id = $1)`, [id, action]);
+        await tx.query(`update ${SCHEDULE} set action = $2, at = $3, error = null, claimed_at = null where id = $1`, [id, action, at.toISOString()]);
+      });
     },
     /** Clears a failure, so the change can be claimed again. */
     async retry(id: string): Promise<void> {

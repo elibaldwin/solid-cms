@@ -26,9 +26,10 @@ async function scheduleFromMenu(page: Page, change: "publish" | "unpublish", whe
 }
 
 // PLAT-12: publishing and unpublishing at a set time, done by the server's scheduler (every second in these tests).
-test("PLAT-12: a page is scheduled from its menu, listed on the Scheduled screen, cancelled there, and published when due", async ({ page, request }) => {
+test("PLAT-12, SCHED-6 to SCHED-8: a page is scheduled from its menu, never for a past time and one publish at most, listed by its title on the Scheduled screen, cancelled there, and published when due", async ({ page, request }) => {
   const stamp = Date.now().toString(36);
-  const title = `Equinox launch ${stamp}`;
+  // SCHED-8: quotes, an ampersand and angle brackets, as the QA's title had.
+  const title = `Equinox “launch” & <tags> ${stamp}`;
   await page.goto("/admin");
   await page.getByRole("button", { name: "New page" }).click();
   const dialog = page.getByRole("dialog", { name: "New page" });
@@ -55,7 +56,8 @@ test("PLAT-12: a page is scheduled from its menu, listed on the Scheduled screen
   await expect(scheduling.getByRole("list", { name: "Scheduled" }).getByRole("listitem")).toHaveText([/^Publish .*Mar.*2030/, /^Unpublish .*Jun.*2030/]);
   await scheduling.getByRole("button", { name: "Done" }).click();
 
-  // Everything scheduled, in one place, soonest first. The unpublish is cancelled there.
+  // Everything scheduled, in one place, soonest first, a page never published named by its draft's title (SCHED-8). The
+  // unpublish is cancelled there.
   await page.goto("/admin/scheduled");
   const rows = page.locator("tbody tr").filter({ hasText: title });
   await expect(rows).toHaveCount(2);
@@ -66,13 +68,26 @@ test("PLAT-12: a page is scheduled from its menu, listed on the Scheduled screen
   await rows.first().getByRole("link", { name: title }).click();
   await expect(page).toHaveURL(/\/admin\/pages\//);
 
-  // A time already past is due at once: the server publishes the page by itself, and it is gone from the list.
+  // SCHED-6: a time that has passed isn't scheduled.
   scheduling = await schedule("publish", "2020-01-01T00:00");
-  await expect.poll(async () => (await request.get(`/equinox-launch-${stamp}`)).status(), { timeout: 15_000 }).toBe(200);
+  await expect(scheduling.getByText("Pick a time in the future.")).toBeVisible();
+  const listed = scheduling.getByRole("list", { name: "Scheduled" }).getByRole("listitem");
+  await expect(listed).toHaveText([/^Publish .*Mar.*2030/]);
+  // SCHED-7: another publish replaces the one that stands, and the dialog says so first.
+  await scheduling.getByLabel("When").fill("2030-04-01T09:00");
+  await expect(scheduling.getByText(/^This replaces the publish scheduled for .*Mar.*2030/)).toBeVisible();
+  await scheduling.getByRole("button", { name: "Schedule", exact: true }).click();
+  await expect(listed).toHaveText([/^Publish .*Apr.*2030/]);
   await scheduling.getByRole("button", { name: "Done" }).click();
+
+  // When its time comes, the server publishes the page by itself, and it is gone from the list.
+  const id = decodeURIComponent(new URL(page.url()).pathname.split("/").pop()!);
+  const soon = await page.request.post("/admin/api/scheduleChange", { headers: { "x-cms-editor": "1" }, data: { args: [id, "publish", new Date(Date.now() + 2_000).toISOString()] } });
+  expect(await soon.json()).toEqual({ value: { ok: true } });
+  await expect.poll(async () => (await request.get(`/equinox-launch-${stamp}`)).status(), { timeout: 15_000 }).toBe(200);
   await page.goto("/admin/scheduled");
-  await expect(page.locator("tbody tr").filter({ hasText: title })).toHaveText([/Publish/]);
-  await expect(page.locator("tbody tr").filter({ hasText: title })).toContainText("2030");
+  await expect(page.getByRole("heading", { name: "Scheduled", level: 1 })).toBeVisible();
+  await expect(page.locator("tbody tr").filter({ hasText: title })).toHaveCount(0);
 });
 
 test("SCHED-1, SCHED-2: a scheduled page says so, its status opens its schedule, and the Scheduled screen moves, removes and publishes it now", async ({ page, request }) => {

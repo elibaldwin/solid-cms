@@ -88,3 +88,33 @@ test("SAFE-7: a run that dies partway through a scheduled publish leaves it sche
   expect((await cms.get(id))!.published).toBe(true);
   expect(await cms.scheduled({ entry: id })).toEqual([]);
 });
+
+test("SCHED-6: a time that has passed isn't scheduled, nor moved to; a minute's grace allows for clocks", async () => {
+  const { cms } = ctx;
+  const id = await cms.create("category", { name: "Past", slug: "past-sched6" });
+  await expect(cms.schedule(id, "publish", new Date(Date.now() - 5 * 60_000))).rejects.toMatchObject({ issues: [{ path: "at", message: "Pick a time in the future." }] });
+  expect(await cms.scheduled({ entry: id })).toEqual([]);
+  await cms.schedule(id, "publish", new Date(Date.now() - 30_000));
+  const [item] = await cms.scheduled({ entry: id });
+  await expect(cms.reschedule(item!.id, new Date("2020-01-01T00:00:00Z"))).rejects.toMatchObject({ issues: [{ message: "Pick a time in the future." }] });
+  await cms.unschedule(item!.id);
+});
+
+test("SCHED-7: an entry has one scheduled publish and one unpublish; scheduling another replaces the one that stands", async () => {
+  const { cms } = ctx;
+  const id = await cms.create("category", { name: "Once", slug: "once-sched7" });
+  const first = await cms.schedule(id, "publish", "2030-03-20T09:00:00Z");
+  const again = await cms.schedule(id, "publish", "2030-04-01T09:00:00Z");
+  const off = await cms.schedule(id, "unpublish", "2030-06-21T09:00:00Z");
+  expect(again).toBe(first);
+  expect((await cms.scheduled({ entry: id })).map((item) => [item.id, item.action, item.at])).toEqual([
+    [first, "publish", "2030-04-01T09:00:00.000Z"],
+    [off, "unpublish", "2030-06-21T09:00:00.000Z"],
+  ]);
+  // Moved to the other action, it replaces that one too.
+  await cms.reschedule(off, "2030-05-01T09:00:00Z", "publish");
+  expect((await cms.scheduled({ entry: id })).map((item) => [item.id, item.action])).toEqual([[off, "publish"]]);
+  // Two at once still leave one.
+  await Promise.all([cms.schedule(id, "unpublish", "2030-07-01T09:00:00Z"), cms.schedule(id, "unpublish", "2030-08-01T09:00:00Z")]);
+  expect((await cms.scheduled({ entry: id })).filter((item) => item.action === "unpublish")).toHaveLength(1);
+});

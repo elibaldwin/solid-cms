@@ -114,6 +114,11 @@ export class AccessDeniedError extends Error {
 }
 
 /** The server-side API of the CMS: storage, fetching and invalidation over one database. */
+/** SCHED-6: a time that has passed isn't scheduled. A minute's grace, for a clock a little behind the server's. */
+const notPast = (at: Date) => {
+  if (!Number.isNaN(at.getTime()) && at.getTime() < Date.now() - 60_000) throw new ValidationError([{ path: "at", message: "Pick a time in the future." }]);
+};
+
 export function createCms(options: {
   config: CmsConfig;
   db: Db;
@@ -399,7 +404,9 @@ export function createCms(options: {
       async schedule(id, action, at) {
         const entry = await allowEntry("publish", id);
         if (!entry) throw new Error(`No entry "${id}" to schedule.`);
-        return schedule.add(id, action, at instanceof Date ? at : new Date(at), user?.id ?? null);
+        const when = at instanceof Date ? at : new Date(at);
+        notPast(when);
+        return schedule.add(id, action, when, user?.id ?? null);
       },
       async unschedule(scheduleId) {
         const item = await schedule.get(scheduleId);
@@ -411,7 +418,9 @@ export function createCms(options: {
         const item = await schedule.get(scheduleId);
         if (!item) throw new NotFoundError(`No scheduled change "${scheduleId}".`);
         await allowEntry("publish", item.entry);
-        await schedule.move(scheduleId, action ?? item.action, at instanceof Date ? at : new Date(at));
+        const when = at instanceof Date ? at : new Date(at);
+        notPast(when);
+        await schedule.move(scheduleId, action ?? item.action, when);
       },
       async runNow(scheduleId) {
         const item = await schedule.get(scheduleId);
