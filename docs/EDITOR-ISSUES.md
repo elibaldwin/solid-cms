@@ -691,6 +691,15 @@ Needs an export that includes drafts and unpublished changes; then the import br
 
 **2026-12-02, the owner:** "I just re-ran the export and included some drafts (not all of them, because some were obviously old and not useful)." The zips are over the remote session's 30 MB limit, so they aren't on this machine yet; the import of drafts waits for them.
 
+**2026-12-02, later:** the owner put the export of 2026-12-02 in iCloud Drive ("synced the new builder export files there for you to take a look"). It is kept outside git in `apps/usafacts/.data/export-2026-12-02/`, not in the repository's root, because `import:full` takes the newest archive there and M67's re-import should read the same export as before. What it holds:
+
+- `content/`: 55,908 published entries (56,165 before). Since 2026-11-19: 42 explainers added (a "languages spoken at home" series), 2 articles, 2 basic pages, 42 places, 3 datasets, 1 template and 1 gold CPI row added; 349 item CPI rows gone (re-saved as drafts in Builder, the README says); about 150 entries edited, the home page and five symbols among them. Of the 36,148 answers one is gone (the Spanish one of the languages series, now an explainer) and 213 were edited.
+- `drafts/`: 145 entries that were never published, in 10 models: 116 answers (70 last saved in May 2026, 41 in November 2026, the languages series), 11 articles, 7 templates, 2 basic pages, 2 agencies, 2 datasets, 2 questions, 1 place, 1 tag index page and 1 symbol, which is issue 57's "DOGE inline collapsible". Each is in the published entries' format with `published: "draft"`.
+- Five drafts are rewrites of a live page: they have the address of a published entry and name it (`_draftReplacesPublishedId`): 2 articles and 3 templates, two of the templates naming the same published one.
+- A draft can refer to another draft (a question to a draft answer and a draft question; an answer to a draft question).
+- Left out by the export, with counts in `drafts/drafts-summary.json`: entries once published and since unpublished (80 answers, 59 articles, 13 basic pages, the 349 CPI rows and a few others), and drafts named as tests or copies (12). Not in Builder's API at all: unpublished edits on top of a published entry, archived entries, history.
+- The assets archive has 101 more files and none fewer.
+
 ## 61. The QA pass of 2026-12-02, and the owner's answers
 
 The owner asked for "some open-ended qa browsing in the editor to look for potential issues"; the findings are in `docs/PLAN-v10.md` section 8.6. Put as a list of decisions, the owner answered each (2026-12-02):

@@ -292,3 +292,14 @@ Smaller:
 Held up well: spacing tokens and custom values (a negative becomes 0) reach the preview; a value set at a breakpoint or for Hover applies only there; the colour picker takes only colours; every style is checked again on the server. Outline drags reorder, move between parents, refuse a block into itself, and undo; Insert items drop into the preview where pointed; the device handle resizes. Uploads refuse other file types, a file that isn't what its name says, and anything over 25 MB, each with the reason; an SVG with a script in it is served sandboxed and the script doesn't run; addresses that climb out of the media folder are 404. An asset in use can't be deleted, and the dialog lists where it is used; deleting an unused one removes its file.
 
 After the owner's answers (issue 62): replacing an asset's file in place is a future asset feature, not specified yet ("can we note down replace-in-place as a future asset feature?"); metro areas held twice are merged by the import (IMP-7, in M67); the other defaults stand.
+
+### 8.8 Drafts from the export of 2026-12-02 (proposed, after M67; not specified yet)
+
+Issue 60 has what the export holds. The import already loads an entry that isn't `published` as a draft; it reads `content/` only. Proposed, each a default for the owner:
+
+1. **A never-published draft is imported as a draft** (DRAFT-1): the 145 entries of `drafts/`, shown as drafts in the lists, with their addresses held as a draft's, and publishable. References between drafts resolve.
+2. **A rewrite becomes the draft of the page it rewrites** (DRAFT-2): the five drafts that name a published entry are loaded as that entry's unpublished changes, so the page reads "Published · unpublished changes" and Review changes shows the rewrite. Where two name the same entry, the one saved last is the draft and the report names the other.
+3. **A draft symbol that a published page places is imported published** (DRAFT-3, issue 57): Builder serves it to the page, so live draws it. Today that is the one symbol, "DOGE inline collapsible", on the Medicare article.
+4. **The import reads the new export** from then on: the archives move to the repository's root after M67's re-import, and the next re-import brings the published changes too (42 explainers, the 349 CPI rows gone, the edits).
+5. Not possible from this export: unpublished edits on top of a published page, and entries unpublished since (the export leaves them out).
+
