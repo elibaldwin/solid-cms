@@ -127,6 +127,8 @@ const changes: { name: string; id: string; change: (before: Data) => Data }[] = 
 ];
 
 /** The pages nearest an entry: its own, those that refer to it at any depth (300 of them at most), and up to 200 sharing its question. */
+/** Why a page is among the nearest: the entry's own page, one that refers to it at any depth, or one only sharing its question. */
+type Group = "own" | "refers" | "question";
 const nearest = async (id: string) => {
   const pageTypes = [...config.pages.keys()];
   const referring = (await db.query<{ id: string }>(
@@ -137,10 +139,20 @@ const nearest = async (id: string) => {
   const own = referring.includes(id) ? [id] : [];
   const others = referring.filter((each) => each !== id);
   const question = (await db.query<{ id: string }>(`select a.entry_id as id from ${table("answer-page")} a join ${table("answer-page")} b on b.question = a.question and b.stage = 'published' where a.stage = 'published' and b.entry_id = $1 and a.entry_id <> $1 order by a.entry_id`, [id])).rows.map((row) => row.id);
-  const ids = [...new Set([...own, ...shuffled(others).slice(0, 300), ...shuffled(question).slice(0, 200)])];
+  const referrers = shuffled(others).slice(0, 300);
+  const group = new Map<string, Group>();
+  for (const each of own) group.set(each, "own");
+  for (const each of referrers) group.set(each, "refers");
+  for (const each of shuffled(question).slice(0, 200)) if (!group.has(each)) group.set(each, "question");
   const paths: string[] = [];
-  for (const type of pageTypes) paths.push(...(await db.query<{ path: string }>(`select path from ${table(type)} where stage = 'published' and entry_id = any($1::text[])`, [ids])).rows.map((row) => row.path));
-  return { paths, referring: others.length, question: question.length };
+  const groups: Group[] = [];
+  for (const type of pageTypes) {
+    for (const row of (await db.query<{ id: string; path: string }>(`select entry_id as id, path from ${table(type)} where stage = 'published' and entry_id = any($1::text[])`, [[...group.keys()]])).rows) {
+      paths.push(row.path);
+      groups.push(group.get(row.id)!);
+    }
+  }
+  return { paths, groups, referring: others.length, question: question.length };
 };
 
 /** Reads pages four at a time, handing each one's tags as its response sends them to `count`, then letting them go. */
@@ -162,7 +174,8 @@ const readAll = async (paths: readonly string[], count: (index: number, deps: st
 };
 
 const purgedBy = (sent: Set<string>, tags: Set<string>) => [...sent].some((tag) => tags.has(tag));
-const publishes: { change: string; tags: Set<string>; ms: number; near: { read: number; purged: number; referring: number; question: number } }[] = [];
+type Near = { read: number; purged: number; refersRead: number; refersPurged: number; questionRead: number; questionPurged: number; referring: number; question: number };
+const publishes: { change: string; tags: Set<string>; ms: number; near: Near }[] = [];
 const measure = async (name: string, id: string | undefined, work: () => Promise<unknown>, undo: () => Promise<unknown>) => {
   events.length = 0;
   const started = performance.now();
@@ -171,10 +184,20 @@ const measure = async (name: string, id: string | undefined, work: () => Promise
   const tags = new Set([...events.flatMap((event) => event.tags), "all"]);
   await undo();
   // A new entry is gone once it is put back, and nothing referred to it: its share of the sample is its count.
-  const near = id ? await nearest(id) : { paths: [], referring: 0, question: 0 };
-  let purged = 0;
-  await readAll(near.paths, (_, __, sent) => void (purged += purgedBy(sent, tags) ? 1 : 0), `nearest pages: ${name}`);
-  publishes.push({ change: name, tags, ms, near: { read: near.paths.length, purged, referring: near.referring, question: near.question } });
+  const near = id ? await nearest(id) : { paths: [], groups: [] as Group[], referring: 0, question: 0 };
+  const counts = { own: [0, 0], refers: [0, 0], question: [0, 0] };
+  await readAll(
+    near.paths,
+    (index, __, sent) => {
+      const kind = counts[near.groups[index]!];
+      kind[0]!++;
+      if (purgedBy(sent, tags)) kind[1]!++;
+    },
+    `nearest pages: ${name}`,
+  );
+  const read = near.paths.length;
+  const purged = counts.own[1]! + counts.refers[1]! + counts.question[1]!;
+  publishes.push({ change: name, tags, ms, near: { read, purged, refersRead: counts.refers[0]!, refersPurged: counts.refers[1]!, questionRead: counts.question[0]!, questionPurged: counts.question[1]!, referring: near.referring, question: near.question } });
 };
 for (const [index, each] of changes.entries()) {
   await progress(`publishing: ${each.name}`, index, changes.length + 1);
@@ -270,7 +293,10 @@ const tags = result.tags as { count: ReturnType<typeof weighted>; bytes: ReturnT
 console.log(`${site} pages; ${sampled} read, from seed ${result.seed}, in ${readSeconds} s; the most memory held ${mostMb} MB`);
 console.log(`Tags a page depends on: count median ${tags.count.median}, p95 ${tags.count.p95}, most ${tags.count.most}; bytes median ${tags.bytes.median}, p95 ${tags.bytes.p95}, most ${tags.bytes.most}`);
 console.log(`Over 16 KB: ${pct(tags.overBytes)}; over 50 tags sent: ${pct(tags.overCount)}; carrying all: ${pct(tags.carryAll)}`);
-console.log("| Change | Share of the site purged | Nearest pages purged | Tags | Publish ms |\n|---|--:|--:|--:|--:|");
-for (const each of result.publishes as { change: string; tags: number; ms: number; site: ReturnType<typeof share>; near: { read: number; purged: number } }[]) console.log(`| ${each.change} | ${pct(each.site)} | ${each.near.purged} of ${each.near.read} | ${each.tags} | ${each.ms} |`);
+console.log("| Change | Share of the site purged | Nearest pages purged | Referring pages purged | Sharing its question, purged | Tags | Publish ms |\n|---|--:|--:|--:|--:|--:|--:|");
+for (const each of result.publishes as { change: string; tags: number; ms: number; site: ReturnType<typeof share>; near: Near }[]) {
+  const n = each.near;
+  console.log(`| ${each.change} | ${pct(each.site)} | ${n.purged} of ${n.read} | ${n.refersPurged} of ${n.refersRead} (of ${n.referring}) | ${n.questionPurged} of ${n.questionRead} (of ${n.question}) | ${each.tags} | ${each.ms} |`);
+}
 await db.close();
 process.exit(0);

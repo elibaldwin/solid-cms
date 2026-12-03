@@ -11,6 +11,7 @@ import type { Migration } from "../migrate/runner";
 import { ENTRIES, IMPORT_CHECKS, IMPORT_COLUMNS, IMPORT_REFS, MIGRATIONS, PROVENANCE, REDIRECTS, REFS, SCHEDULE, VERSIONS, decodeRow, encodeValue, literal, modelOf, placeholder, quote, tableName, type Stage } from "../schema/names";
 import { viewTags, type EntryChange } from "../cache/deps";
 import { changedListTags, keysBefore } from "../cache/lists";
+import { PUBLISHED_AT } from "../schema/queries";
 import { cloneBlock } from "../content/ops";
 import { newBlockId } from "../content/templates";
 import { FRAGMENT_TYPE, walkBlocks, type Block } from "../schema/blocks";
@@ -605,15 +606,15 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     return sameAsPublished(config, def.name, published, data) ? undefined : { data };
   }
 
-  /** The published data of entries, by id: none for one that isn't published. */
+  /** The published data of entries, by id, with when each was first published as `$publishedAt`: none for one that isn't published. */
   async function publishedData(tx: Queryable, entries: readonly { id: string; type: string }[]): Promise<Map<string, Record<string, unknown>>> {
     const out = new Map<string, Record<string, unknown>>();
     const byType = new Map<string, string[]>();
     for (const { id, type } of entries) if (config.types.has(type)) byType.set(type, [...(byType.get(type) ?? []), id]);
     for (const [type, ids] of byType) {
       const model = modelOf(typeOf(type));
-      const { rows } = await tx.query<{ id: string; row: Record<string, unknown> }>(`select t.entry_id as id, to_jsonb(t) - 'cms_search' as row from ${quote(tableName(type))} t where t.entry_id = any($1::text[]) and t.stage = 'published'`, [ids]);
-      for (const row of rows) out.set(row.id, decodeRow(model, row.row));
+      const { rows } = await tx.query<{ id: string; row: Record<string, unknown>; publishedAt: string | null }>(`select t.entry_id as id, to_jsonb(t) - 'cms_search' as row, e.published_at::text as "publishedAt" from ${quote(tableName(type))} t join ${ENTRIES} e on e.id = t.entry_id where t.entry_id = any($1::text[]) and t.stage = 'published'`, [ids]);
+      for (const row of rows) out.set(row.id, { ...decodeRow(model, row.row), [PUBLISHED_AT]: row.publishedAt });
     }
     return out;
   }
@@ -824,7 +825,8 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         await tx.query(`update ${table} set stage = 'published' where entry_id = $1 and stage = 'draft'`, [id]);
         await tx.query(`delete from ${REFS} where source_id = $1 and stage = 'published'`, [id]);
         await tx.query(`update ${REFS} set stage = 'published' where source_id = $1 and stage = 'draft'`, [id]);
-        await tx.query(`update ${ENTRIES} set published_at = now(), updated_at = now(), draft_base = null where id = $1`, [id]);
+        // When it was first published stays as it was: a newer version doesn't make it newer in a list (DECISIONS 0654).
+        await tx.query(`update ${ENTRIES} set published_at = coalesce(published_at, now()), updated_at = now(), draft_base = null where id = $1`, [id]);
         await recordVersion(tx, id, data, "published");
         return true;
       });

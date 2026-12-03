@@ -3,7 +3,7 @@ import { walkBlocks, type Block } from "../schema/blocks";
 import { expandProjection, type CmsConfig, type Projection } from "../schema/config";
 import { isRef, type AnyField, type QueryList_, type QueryValue } from "../schema/fields";
 import { ENTRIES, REFS, columnName, columnType, literal, quote, tableName } from "../schema/names";
-import { PUBLISHED_AT, pageComponent, querySites, selectOf, tiersOf, whereOf, type QuerySite } from "../schema/queries";
+import { pageComponent, querySites, selectOf, tiersOf, whereOf, type QuerySite } from "../schema/queries";
 import { isSource, parseWhere, type Cond } from "../schema/where";
 import { changedFields, shortHash, type EntryChange } from "./deps";
 
@@ -16,17 +16,26 @@ type Config = Pick<CmsConfig, "types" | "components" | "maxDepth"> & Partial<Pic
 const LIST_TAG = "l:";
 
 /** The condition a list is keyed by: a field of its entries (or, `via`, of the entries they reference) against a value. */
-interface Key {
+interface Test {
   field: string;
   value: QueryValue | QueryList_;
   /** Compared as a list (in, hasAny, hasAll), whose values are each a key. */
   list: boolean;
+}
+
+/**
+ * What a list is keyed by: one test, or, for a list with tiers, every test of its tiers, any of which an entry passes to
+ * be in it. A tier's value the page doesn't give matches nothing (`strict`), so it adds no key.
+ */
+interface Key {
+  tests: Test[];
+  strict: boolean;
   via?: { type: string; components: readonly string[] };
 }
 
 interface Read {
   fields: Set<string>;
-  /** Changed by any publish: sorted by when it was published, or searched. */
+  /** Changed by any publish: searched, or filtered by what it reaches through references in a way no key follows. */
   always: boolean;
 }
 
@@ -50,23 +59,35 @@ function keyOf(config: Config, site: QuerySite): Key | undefined {
     throw new Error(message);
   };
   const own = parseWhere(config, site.query.target, site.query.where, { fail });
-  const direct = (cond: Cond): Omit<Key, "via"> | undefined => {
+  const direct = (cond: Cond): Test | undefined => {
     if (cond.kind !== "test" || cond.path.length > 0 || !KEYED.has(cond.op) || !isGiven(cond.value)) return undefined;
     // A time's text isn't the same as the column's, so it isn't a key.
     if (cond.on && !isRef(cond.on) && columnType(cond.on) === "timestamptz") return undefined;
     return { field: cond.field, value: cond.value, list: cond.op === "in" || cond.op === "hasAny" || cond.op === "hasAll" };
   };
   for (const cond of conjuncts(own)) {
-    const key = direct(cond);
-    if (key) return key;
+    const test = direct(cond);
+    if (test) return { tests: [test], strict: false };
   }
   for (const cond of conjuncts(own)) {
     if (cond.kind !== "references") continue;
     for (const inner of conjuncts(cond.where)) {
-      const key = direct(inner);
-      if (key) return { ...key, via: { type: cond.type, components: cond.components } };
+      const test = direct(inner);
+      if (test) return { tests: [test], strict: false, via: { type: cond.type, components: cond.components } };
     }
   }
+  // Tests an entry passes one of to be in the list: one of an "and", every one of an "or".
+  const anyOf = (cond: Cond): Test[] | undefined => {
+    if (cond.kind === "all") return cond.items.map(anyOf).find((each) => each !== undefined);
+    if (cond.kind === "any") {
+      const each = cond.items.map(anyOf);
+      return each.length > 0 && each.every((tests) => tests !== undefined) ? (each.flat() as Test[]) : undefined;
+    }
+    const test = direct(cond);
+    return test && [test];
+  };
+  const tiers = site.query.tiers.map((tier) => anyOf(parseWhere(config, site.query.target, tier, { fail })));
+  if (tiers.length > 0 && tiers.every((tests) => tests !== undefined)) return { tests: tiers.flat() as Test[], strict: true };
   return undefined;
 }
 
@@ -129,10 +150,8 @@ export function listSites(config: Config): ListSite[] {
     for (const target of site.query.targets) {
       const read: Read = { fields: new Set(), always: Boolean(site.query.search) };
       for (const cond of [whereOf(config, site, target), ...tiersOf(config, site, target)]) read.always = filters(cond, 0, read.fields) || read.always;
-      for (const field of [...Object.keys(site.query.orderBy), ...Object.values(site.query.sort?.options ?? {}).flatMap((order) => Object.keys(order))]) {
-        if (field === PUBLISHED_AT) read.always = true;
-        else read.fields.add(field);
-      }
+      // When an entry was first published ($publishedAt) changes only as it comes or goes, or as an import sets it.
+      for (const field of [...Object.keys(site.query.orderBy), ...Object.values(site.query.sort?.options ?? {}).flatMap((order) => Object.keys(order))]) read.fields.add(field);
       shown(expandProjection(config, target, selectOf(site.query, target), `Query "${site.component}.${site.prop}"`), 0, read.fields);
       targets.set(target, read);
     }
@@ -174,8 +193,8 @@ function propList(value: unknown, key?: string): unknown[] {
   return level.filter((each) => typeof each === "string" || typeof each === "number");
 }
 
-/** The field a key compares, on the type that holds it. */
-const keyField = (config: Config, list: ListSite, type: string) => config.types.get(type)?.fields[list.key!.field];
+/** The field a test compares, on the type that holds it. */
+const keyField = (config: Config, test: Test, type: string) => config.types.get(type)?.fields[test.field];
 
 /**
  * The tags of a list where it is read: its key's values, none when the list matches nothing for want of a value from
@@ -185,8 +204,19 @@ function readTags(config: Config, list: ListSite, read: (source: { prop: string 
   const key = list.key;
   if (!key) return [list.tag];
   const type = key.via?.type ?? list.site.query.target;
-  const field = keyField(config, list, type);
-  const isPath = key.field === "path";
+  const tags = new Set<string>();
+  for (const test of key.tests) {
+    const { values, fixed } = testValues(config, test, type, read, defaults);
+    // A value not given: in a tier it matches nothing; elsewhere it doesn't filter, unless it is the page's.
+    if (values.length === 0 && !fixed && !key.strict) return [list.tag];
+    for (const each of values) tags.add(keyTag(list, test.field === "path" ? asPath(each) : each));
+  }
+  return [...tags];
+}
+
+/** The values a test compares with where its list is read, and whether they are the page's own. */
+function testValues(config: Config, key: Test, type: string, read: (source: { prop: string } | { url: string } | { page: string }) => unknown, defaults: Record<string, AnyField>): { values: string[]; fixed: boolean } {
+  const field = keyField(config, key, type);
   const values: string[] = [];
   let fixed: boolean;
   const value = key.value as Record<string, unknown>;
@@ -212,8 +242,7 @@ function readTags(config: Config, list: ListSite, read: (source: { prop: string 
     if (only) items = items.filter((each) => only.includes(each));
     values.push(...items);
   }
-  if (values.length === 0) return fixed ? [] : [list.tag];
-  return [...new Set(values.map((each) => (isPath ? asPath(each) : each)))].map((each) => keyTag(list, each));
+  return { values, fixed };
 }
 
 /** The tags of every list on a page: its blocks' query props, and its own queries. */
@@ -241,20 +270,20 @@ export function listTags(config: Config, blocks: readonly Block[], context: { ur
 /** An entry's values of a list's key, from its data, as the statement compares them. */
 function ownKeys(config: Config, list: ListSite, id: string, type: string, data: Record<string, unknown> | null): string[] {
   if (!data) return [];
-  const key = list.key!;
-  if (key.field === "id") return [id];
-  const field = keyField(config, list, type);
-  let value = data[key.field];
-  // A text field left empty is its default in a list of values, as the statement reads it.
-  if ((value === null || value === undefined) && key.list && field && !isRef(field) && columnType(field) === "text") value = field.options.default;
-  const values = (Array.isArray(value) ? value : [value]).map((each) => asText(field, each)).filter((each): each is string => each !== undefined);
-  return key.field === "path" ? values.map(asPath) : values;
+  return list.key!.tests.flatMap((key) => {
+    if (key.field === "id") return [id];
+    const field = keyField(config, key, type);
+    let value = data[key.field];
+    // A text field left empty is its default in a list of values, as the statement reads it.
+    if ((value === null || value === undefined) && key.list && field && !isRef(field) && columnType(field) === "text") value = field.options.default;
+    const values = (Array.isArray(value) ? value : [value]).map((each) => asText(field, each)).filter((each): each is string => each !== undefined);
+    return key.field === "path" ? values.map(asPath) : values;
+  });
 }
 
-/** The SQL for the values of a list's key of some entries of a type (`$1`, their ids), as published. */
-function keySql(config: Config, list: ListSite, type: string, ids: string): string {
-  const key = list.key!;
-  const field = keyField(config, list, type);
+/** The SQL for the values a test compares of some entries of a type (`$1`, their ids), as published. */
+function keySql(config: Config, key: Test, type: string, ids: string): string {
+  const field = keyField(config, key, type);
   const table = quote(tableName(type));
   if (key.field === "id") return `select x.id as v from unnest(${ids}) x(id)`;
   if (field && isRef(field) && field.kind === "refs") return `select r.target_id as v from ${REFS} r where r.source_id = any(${ids}) and r.stage = 'published' and r.path = ${literal(key.field)}`;
@@ -268,15 +297,19 @@ function keySql(config: Config, list: ListSite, type: string, ids: string): stri
 /** The values of a list's key for some of its entries: theirs, or those of what they reference, for a key `via` references. */
 async function memberKeys(config: Config, db: Pick<Queryable, "query">, list: ListSite, ids: readonly string[]): Promise<string[]> {
   if (ids.length === 0) return [];
-  const key = list.key!;
-  let sql: string;
-  if (key.via) {
-    const sites = key.via.components.map((component) => `left(r.site, ${component.length + 2}) = ${literal(`@${component}.`)}`);
-    const referenced = `array(select r.target_id from ${REFS} r where r.source_id = any($1::text[]) and r.stage = 'published'${sites.length > 0 ? ` and (${sites.join(" or ")})` : ""})`;
-    sql = keySql(config, list, key.via.type, referenced);
-  } else sql = list.site.query.targets.map((type) => keySql(config, list, type, "$1::text[]")).join(" union ");
-  const { rows } = await db.query<{ v: string | null }>(`select distinct v from (${sql}) k where v is not null and v <> ''`, [[...ids]]);
-  return rows.map((row) => (key.field === "path" ? asPath(row.v!) : row.v!));
+  const { via, tests } = list.key!;
+  const out: string[] = [];
+  for (const key of tests) {
+    let sql: string;
+    if (via) {
+      const sites = via.components.map((component) => `left(r.site, ${component.length + 2}) = ${literal(`@${component}.`)}`);
+      const referenced = `array(select r.target_id from ${REFS} r where r.source_id = any($1::text[]) and r.stage = 'published'${sites.length > 0 ? ` and (${sites.join(" or ")})` : ""})`;
+      sql = keySql(config, key, via.type, referenced);
+    } else sql = list.site.query.targets.map((type) => keySql(config, key, type, "$1::text[]")).join(" union ");
+    const { rows } = await db.query<{ v: string | null }>(`select distinct v from (${sql}) k where v is not null and v <> ''`, [[...ids]]);
+    out.push(...rows.map((row) => (key.field === "path" ? asPath(row.v!) : row.v!)));
+  }
+  return out;
 }
 
 /** The entries of some types that reach these entries through references, at most `depth` away, as published. */

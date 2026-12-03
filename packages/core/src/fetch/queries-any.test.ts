@@ -72,16 +72,29 @@ describe("NEEDS-2: a query over several types", () => {
     expect(titles(fetched!.blocks[0]!.props.items)).toEqual(["here", "n1", "s2"]);
   });
 
-  test("a new entry of each type the query reads purges the page: the list is newest first", async () => {
+  test("DEPS-2: a list with tiers is keyed by the page's values in them: a new entry purges it only when it shares one", async () => {
     const { deps } = await ctx.cms.fetchPage("/stories/here");
-    for (const kind of ["story", "note"] as const) {
+    const purges = async (kind: "story" | "note", title: string, data: Record<string, unknown>) => {
       const tags: string[] = [];
       const stop = ctx.cms.onInvalidate((event) => void tags.push(...event.tags));
-      // A note marked to skip lists nowhere, so the lists below stay as they are; it is newer than all of them.
-      await publish(kind, `new-${kind}`, kind === "note" ? { kind: "skip" } : {});
+      await publish(kind, title, data);
       stop();
-      expect(reaches(deps, tags)).toBe(true);
-    }
+      return reaches(deps, tags);
+    };
+    // The page's topic is A and its other topic B: either, on either field, of either type, joins its lists.
+    expect(await purges("story", "new-a", { topic: topics.A })).toBe(true);
+    expect(await purges("note", "new-alt-b", { topic: topics.C, alt: topics.B })).toBe(true);
+    expect(await purges("story", "new-c", { topic: topics.C })).toBe(false);
+    expect(await purges("note", "new-none", {})).toBe(false);
+  });
+
+  test("a second publish keeps when the entry was first published: it stays where it was in a list newest first", async () => {
+    const order = async () => titles((await ctx.cms.fetchPage("/stories/here")).page!.blocks[0]!.props.items);
+    const before = await order();
+    const id = (await ctx.cms.fetchPage("/stories/s1")).page!.id;
+    await ctx.cms.save(id, { ...(await ctx.cms.get(id))!.data, title: "s1, again" });
+    await ctx.cms.publish(id);
+    expect(await order()).toEqual(before.map((title) => (title === "s1" ? "s1, again" : title)));
   });
 
   test("a query over several types that doesn't fit the schema is rejected when the config loads", () => {
