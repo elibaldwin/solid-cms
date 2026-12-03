@@ -42,6 +42,10 @@ await put("basic-page", 1, {
             ],
           },
           { headline: "February", items: [{ title: "Ice on the moorings", url: "/harbor/ice", date: "2026-02-09T08:00:00.000Z" }] },
+          // SIGNUP-2: more months than a row shows, to step through.
+          { headline: "January", items: [{ title: "The longest night", url: "/harbor/night", date: "2026-01-12T08:00:00.000Z" }] },
+          { headline: "December", items: [{ title: "Lights on the pier", url: "/harbor/lights", date: "2025-12-08T08:00:00.000Z" }] },
+          { headline: "November", items: [{ title: "Storm season", url: "/harbor/storms", date: "2025-11-10T08:00:00.000Z" }] },
         ],
       },
     },
@@ -129,7 +133,7 @@ await put("basic-page", 2, {
   blocks: [
     { id: "sticky", type: "StickyButton", props: { title: "Skip to signing", anchorId: "sign", style: "Primary", size: "Large", fullWidth: true, variant: "default" } },
     { id: "intro", type: "LandingHeader", props: { title: "Sign the petition", description: "Keep the old pier open." } },
-    { id: "sign", type: "ContactForm", anchor: "sign", props: { headline: "Sign here" } },
+    { id: "sign", type: "ContactForm", anchor: "sign", props: { headline: "Sign here", background: "magenta" } },
   ],
 });
 // Two rows as the import keeps Builder's: one that stacks below a tablet's width, its second column with a spacer

@@ -150,11 +150,11 @@ export const states: Readonly<Record<string, ComponentState>> = {
   SymbolSkeleton: { state: "simplified", note: "Its blocks are drawn. The grey box the live site shows while a symbol loads isn't: the symbol is in the page's HTML already, so its height and width aren't used." },
   SwooshyHeader: {
     state: "inert",
-    note: `${signUpOff} Left out: the newsletter cards to choose between (NewsLetterCards), which no page uses, the thanks the header shows once signed up, and the swoosh drawn behind it from md up.`,
+    note: `${signUpOff} Left out: the newsletter cards to choose between (NewsLetterCards), which no page uses, and the thanks the header shows once signed up.`,
   },
   ContactForm: { state: "inert", note: contactOff },
   ContactFormArticle: { state: "inert", note: `${contactOff} No page uses it.` },
-  Archive: { state: "simplified", note: "With its arrow, the title folds the cards away and opens them again, with no script. The live site's arrows that step through the cards are left out: the row scrolls and snaps. Clicks aren't tracked (QUIET-2)." },
+  Archive: { state: "simplified", note: "With its arrow, the title folds the cards away and opens them again, with no script. From md, live's Previous and Next buttons step the row by the cards in view; a phone's row snaps. Clicks aren't tracked (QUIET-2)." },
   HowWeCanHelp: {
     state: "simplified",
     note: "The search card opens the site's search dialog (SEARCH-3); its examples take turns, fading, with no script. With more than one group, which no page has, the groups are options chosen with no script, and the band takes the chosen group's color. A basic card's number, number color and arrow alignment aren't drawn: no card sets them.",

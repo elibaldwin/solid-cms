@@ -10,7 +10,7 @@ import { openReadOnly, publicPageTypes, publishedPages, readFragments, table } f
 import { blockClasses, type Block } from "@cms/core";
 import config from "../cms.config";
 import { markupFrames, pageHosts, rawHtmlHosts } from "../src/hosts";
-import { isTrackingHref } from "../src/links";
+import { isTrackingHref, isWrappedHref } from "../src/links";
 import { readSideways, type Sideways } from "./fidelity/sideways";
 
 // COVER-4: the render sweep, run by hand. One page for each distinct set of components a page type uses, requested
@@ -135,7 +135,9 @@ interface Visit {
   outside: string[];
   /** Console errors from other sites' frames: a chart's template, say. */
   frameErrors: string[];
-  /** Links drawn to a wrapping or click-tracking address (`publicHref` in src/links.ts). */
+  /** Links drawn to a wrapping address, which `publicHref` in src/links.ts unwraps. */
+  wrapped: string[];
+  /** Links drawn to a click-tracking address, kept as live keeps them (SIGNUP-3): counted, not a failure. */
   tracked: string[];
   /** Its links to this site, by path and query, each asked for once after the pages are swept. */
   links: string[];
@@ -192,7 +194,7 @@ try {
     }
   };
   const visit = async (context: Awaited<ReturnType<Browser["newContext"]>>, group: SetGroup): Promise<Visit> => {
-    const result: Visit = { type: group.type, path: group.path, components: group.components, pagesWithThisSet: group.pages, status: null, ms: 0, timedOut: false, unsettled: false, consoleErrors: [], serverErrors: [], writes: [], hosts: [], outside: [], frameErrors: [], tracked: [], links: [], missingIcons: [], droppedStyles: [], brokenImages: [] };
+    const result: Visit = { type: group.type, path: group.path, components: group.components, pagesWithThisSet: group.pages, status: null, ms: 0, timedOut: false, unsettled: false, consoleErrors: [], serverErrors: [], writes: [], hosts: [], outside: [], frameErrors: [], wrapped: [], tracked: [], links: [], missingIcons: [], droppedStyles: [], brokenImages: [] };
     const hosts = new Set<string>();
     const page = await context.newPage();
     page.on("request", (request) => {
@@ -229,7 +231,9 @@ try {
       const response = await page.goto(base + group.path, { waitUntil: "load", timeout: pageTimeout });
       result.status = response?.status() ?? null;
       result.unsettled = (await settle(page, 10_000)).timedOut;
-      result.tracked = (await page.locator("a[href]").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""))).filter(isTrackingHref);
+      const hrefs = await page.locator("a[href]").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
+      result.wrapped = hrefs.filter(isWrappedHref);
+      result.tracked = hrefs.filter(isTrackingHref);
       const expected = styledClasses.get(group.path) ?? [];
       const dropped = await page.evaluate((list) => list.filter((each) => document.querySelector(`[data-fid-id="${CSS.escape(each.id)}"]`) && !document.querySelector(`.${CSS.escape(each.cls)}`)).map((each) => each.type), expected);
       result.droppedStyles = [...new Set(dropped)].sort();
@@ -328,7 +332,7 @@ const failures = {
   console: visits.filter((visit) => visit.consoleErrors.length > 0),
   writes: visits.filter((visit) => visit.writes.length > 0),
   outside: visits.filter((visit) => visit.outside.length > 0),
-  tracked: visits.filter((visit) => visit.tracked.length > 0),
+  wrapped: visits.filter((visit) => visit.wrapped.length > 0),
   sideways: visits.filter((visit) => (visit.sideways?.over ?? 0) > 0),
   images: visits.filter((visit) => visit.brokenImages.length > 0),
   styles: visits.filter((visit) => visit.droppedStyles.length > 0),
@@ -381,7 +385,7 @@ const summary = [
   `- console errors in the browser: ${failures.console.length}`,
   `- requests that would write, stopped: ${failures.writes.length}`,
   `- pages that requested a host not on the list (QUIET-1): ${failures.outside.length}${failures.outside.length ? ` (${[...new Set(failures.outside.flatMap((visit) => visit.outside))].join(", ")})` : ""}`,
-  `- pages that link to a wrapping or click-tracking address: ${failures.tracked.length}`,
+  `- pages that link to a wrapping address: ${failures.wrapped.length}`,
   `- pages wider than a 390 px screen (MATCH-9): ${failures.sideways.length}${failures.sideways.length ? ` (first: ${failures.sideways[0]!.path}: ${failures.sideways[0]!.sideways!.over} px, ${failures.sideways[0]!.sideways!.culprit ?? "nothing found past the edge"})` : ""}`,
   `- pages whose blocks' stored styles weren't drawn (their class missing): ${failures.styles.length}${failures.styles.length ? ` (${[...new Set(failures.styles.flatMap((visit) => visit.droppedStyles))].join(", ")}; first: ${failures.styles[0]!.path})` : ""}`,
   `- pages with an image that loaded to nothing or keeps a placeholder: ${failures.images.length}${failures.images.length ? ` (first: ${failures.images[0]!.path}: ${failures.images[0]!.brokenImages[0]})` : ""}`,
@@ -389,6 +393,7 @@ const summary = [
   ...brokenLinks.slice(0, 40).map((each) => `  - ${each.link}: ${each.status}${each.location ? ` to ${each.location}${each.end === undefined ? "" : `, which answers ${each.end}`}` : ""}, on ${each.pages} page${each.pages === 1 ? "" : "s"} (${each.firstPage})`),
   ...(brokenLinks.length > 40 ? [`  - and ${brokenLinks.length - 40} more, in result.json`] : []),
   ...(loose.length ? [`- server log errors between pages: ${loose.length}`] : []),
+  `Pages that link to a click-tracking address, as live's do (SIGNUP-3, not a failure): ${visits.filter((visit) => visit.tracked.length > 0).length}.`,
   `Not settled 10 s after loading (not a failure): ${visits.filter((visit) => visit.unsettled).length}.`,
   `Icon names the set lacks, drawn as nothing (ICON-4, not a failure): stored on published pages: ${result.iconsMissing.stored.map((entry) => `${entry.name} (${entry.pages}, ${entry.firstPath})`).join(", ") || "none"}; on the swept pages: ${drawnIcons.map((entry) => `${entry.name} (${entry.pages.length})`).join(", ") || "none"}.`,
   "",
@@ -409,7 +414,7 @@ const summary = [
             visit.consoleErrors.length ? `console (${visit.consoleErrors.length}): ${first(visit.consoleErrors)}` : "",
             visit.writes.length ? `writes: ${visit.writes.join(", ")}` : "",
             visit.outside.length ? `hosts not on the list: ${visit.outside.join(", ")}` : "",
-            visit.tracked.length ? `links to tracking addresses: ${visit.tracked.length}` : "",
+            visit.wrapped.length ? `links to wrapping addresses: ${visit.wrapped.length}` : "",
             visit.sideways?.over ? `${visit.sideways.over} px wider than a 390 px screen: ${visit.sideways.culprit ?? "nothing found past the edge"}` : "",
           ].filter(Boolean);
           return `- ${visit.path} [${visit.type}, ${visit.pagesWithThisSet} pages with this set]: ${reasons.join("; ")}`;

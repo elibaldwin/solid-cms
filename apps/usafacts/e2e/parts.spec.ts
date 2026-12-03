@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { e2eDatabase, expect, test } from "@cms/e2e";
+import { e2eDatabase, expect, openEditor, test } from "@cms/e2e";
 import type { Page } from "@playwright/test";
 
 // The basic pages' headers, forms and page parts, on invented content (HOME-1, QUIET-1, QUIET-3, COMP-2).
@@ -81,25 +81,121 @@ test("an archive with its arrow folds its cards away and opens them; without one
   await expect(reports.getByRole("link", { name: "The harbor in 2025" })).toBeVisible();
 });
 
-test("a stored link to a wrapping address leads to the one it wraps, one to a click-tracking address draws its text with no link, and one on this site is written as its page's path", async ({ page }, testInfo) => {
+test("SIGNUP-1: from md the sign-up header has live's swoosh along its bottom and 100 px under the form; a phone has no picture and 80 px; the magenta contact form has its own from lg", async ({ page }, testInfo) => {
   ready(testInfo.project.name);
+  const look = (selector: string) => page.locator(selector).first().evaluate((element) => { const s = getComputedStyle(element); return { image: s.backgroundImage, repeat: s.backgroundRepeat, position: s.backgroundPosition, size: s.backgroundSize, bottom: s.paddingBottom }; });
+  // An SVG file, inlined by the build or by its address; one by its address is served.
+  const svg = expect.stringMatching(/^url\("(data:image\/svg\+xml|[^"]*cropped-logo)/);
+  const loads = async (image: string) => (image.includes("data:") ? 200 : (await page.request.get(/url\("?([^")]+)"?\)/.exec(image)![1]!)).status());
+  let swoosh = "";
+  for (const width of [768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(PATH);
+    const header = await look(".uf-swooshy");
+    expect(header).toMatchObject({ image: svg, repeat: "no-repeat", position: "50% 100%", size: "100% auto", bottom: "100px" });
+    expect(await loads(header.image)).toBe(200);
+    swoosh = header.image;
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(PATH);
+  expect(await look(".uf-swooshy")).toMatchObject({ image: "none", bottom: "80px" });
+
+  await page.goto("/harbor/petition");
+  expect((await look(".uf-contact")).image).toBe("none");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/harbor/petition");
+  const contact = await look(".uf-contact");
+  expect(contact).toMatchObject({ image: svg, repeat: "no-repeat", position: "50% 100%", size: "100% auto" });
+  expect(contact.image).not.toBe(swoosh);
+  expect(await loads(contact.image)).toBe(200);
+});
+
+test("SIGNUP-2: from md an open archive has live's Previous and Next buttons, which step the row by the cards in view without folding it; a phone has none", async ({ page }, testInfo) => {
+  ready(testInfo.project.name);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(PATH);
+  const letters = page.locator(".uf-archive").filter({ hasText: "Past letters" });
+  const previous = letters.getByRole("button", { name: "Previous newsletter archive" });
+  const next = letters.getByRole("button", { name: "Next newsletter archive" });
+  const row = letters.locator(".uf-archive-row");
+  // Folded, there is nothing to step.
+  await expect(next).toBeHidden();
+  await letters.getByRole("heading", { name: "Past letters" }).click();
+  await expect(next).toBeVisible();
+  await expect(previous).toBeDisabled();
+  const look = (button: typeof next) => button.evaluate((element) => { const s = getComputedStyle(element); const box = element.getBoundingClientRect(); return { width: box.width, height: box.height, background: s.backgroundColor, shadow: s.boxShadow, opacity: s.opacity, cursor: s.cursor, icon: element.querySelector("svg")!.getBoundingClientRect().width }; });
+  expect(await look(next)).toEqual({ width: 32, height: 32, background: "rgb(255, 255, 255)", shadow: "rgba(0, 0, 0, 0.15) 0px 4px 64px 0px", opacity: "1", cursor: "pointer", icon: 16 });
+  expect(await look(previous)).toMatchObject({ opacity: "0.5", cursor: "not-allowed" });
+  const [left, right] = [await previous.boundingBox(), await next.boundingBox()];
+  expect(right!.x - (left!.x + left!.width)).toBe(12);
+  expect(await row.evaluate((element) => getComputedStyle(element).scrollSnapType)).toBe("none");
+
+  // Under the pointer: magenta, with a white arrow.
+  await next.hover();
+  await expect.poll(() => next.evaluate((element) => [getComputedStyle(element).backgroundColor, getComputedStyle(element).color])).toEqual(["rgb(225, 25, 122)", "rgb(255, 255, 255)"]);
+
+  // Next moves the row by its width and a gap, three cards, and the archive stays open.
+  const stride = await row.evaluate((element) => { const cards = element.children as HTMLCollectionOf<HTMLElement>; return cards[3]!.offsetLeft - cards[0]!.offsetLeft; });
+  const scrolled = () => row.evaluate((element) => Math.round(element.scrollLeft));
+  await next.click();
+  await expect.poll(scrolled).toBe(Math.min(stride, await row.evaluate((element) => element.scrollWidth - element.clientWidth)));
+  await expect(letters.locator("details")).toHaveAttribute("open", "");
+  await expect(next).toBeDisabled();
+  await expect(previous).toBeEnabled();
+
+  // From the keyboard.
+  await previous.focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(scrolled).toBe(0);
+  await expect(letters.locator("details")).toHaveAttribute("open", "");
+  await next.focus();
+  await page.keyboard.press(" ");
+  await expect.poll(scrolled).toBeGreaterThan(0);
+  await expect(letters.locator("details")).toHaveAttribute("open", "");
+
+  // An issue's icon under the pointer is live's caret.
+  const ice = letters.getByRole("link", { name: /Ice on the moorings/ });
+  await ice.hover();
+  await expect(ice.locator('[data-icon="arrow-right-16"]')).toHaveCSS("opacity", "1");
+
+  // A phone scrolls by touch: no buttons.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(next).toBeHidden();
+  await expect(previous).toBeHidden();
+});
+
+test("SIGNUP-2: in the page editor's preview the archive's buttons are drawn and step the row", async ({ page }, testInfo) => {
+  ready(testInfo.project.name);
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  const frame = await openEditor(page, `n${"1".padStart(31, "0")}`);
+  const letters = frame.locator(".uf-archive").filter({ hasText: "Past letters" });
+  const next = letters.getByRole("button", { name: "Next newsletter archive" });
+  await expect(next).toBeVisible();
+  await next.click();
+  await expect.poll(() => letters.locator(".uf-archive-row").evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  await expect(letters.getByRole("button", { name: "Previous newsletter archive" })).toBeEnabled();
+});
+
+test("SIGNUP-3: a stored link to a wrapping address leads to the one it wraps, one to a click-tracking address is drawn as stored, as live's, and one on this site is written as its page's path", async ({ page }, testInfo) => {
+  ready(testInfo.project.name);
+  const requested: string[] = [];
+  page.on("request", (request) => void requested.push(new URL(request.url()).hostname));
   await page.goto(PATH);
   const letters = page.locator(".uf-archive").filter({ hasText: "Past letters" });
   await letters.getByRole("heading", { name: "Past letters" }).click();
   await expect(letters.getByRole("link", { name: /Tide tables by mail/ })).toHaveAttribute("href", "https://harbor.example/tides");
-  await expect(letters.getByText("A tracked letter")).toBeVisible();
-  await expect(letters.getByRole("link", { name: /A tracked letter/ })).toHaveCount(0);
-  await expect(page.getByText("Read the tracked letter")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Read the tracked letter" })).toHaveCount(0);
+  await expect(letters.getByRole("link", { name: /A tracked letter/ })).toHaveAttribute("href", "https://ctrk.klclick1.com/l/01HARBOR_tracked");
+  await expect(page.getByRole("link", { name: "Read the tracked letter" })).toHaveAttribute("href", "https://ctrk.klclick.com/l/01HARBOR_button");
   await expect(page.getByRole("link", { name: "the tide office" })).toHaveAttribute("href", "https://harbor.example/office");
-  await expect(page.getByText("the tracked note")).toBeVisible();
-  await expect(page.getByRole("link", { name: "the tracked note" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "the tracked note" })).toHaveAttribute("href", "https://ctrk.klclick.com/l/01HARBOR_text");
+  // Only a reader who follows one goes there: the page asks nothing of those hosts.
+  expect(requested.filter((host) => /klclick/.test(host))).toEqual([]);
   // A link on this site is written as its page's path is stored, its query and anchor kept.
   await expect(page.getByRole("link", { name: "the high tide chart" })).toHaveAttribute("href", "/harbor/charts?tide=high#map");
   await expect(page.getByRole("link", { name: "Open the charts" })).toHaveAttribute("href", "/harbor/charts");
-  // Nowhere on the page links to either kind.
+  // Nowhere on the page links to a wrapping address.
   const hrefs = await page.locator("a[href]").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
-  expect(hrefs.filter((href) => /safelinks|klclick/.test(href))).toEqual([]);
+  expect(hrefs.filter((href) => /safelinks/.test(href))).toEqual([]);
 });
 
 test("COMP-2: the trust module's first card starts open, and opening another closes it, with no script", async ({ page }, testInfo) => {

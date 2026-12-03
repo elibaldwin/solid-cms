@@ -260,15 +260,20 @@
 summary.uf-archive-head {
   cursor: pointer;
 }
-.uf-archive-title {
+.uf-archive-bar {
   grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.uf-archive-title {
   display: flex;
   align-items: center;
   gap: var(--spacing-XXS);
   margin: 0;
   padding-block: var(--spacing-M);
 }
-.uf-archive[data-line] .uf-archive-title {
+.uf-archive[data-line] .uf-archive-bar {
   border-top: 1px solid var(--color-hairline-default);
 }
 summary.uf-archive-head:hover .uf-archive-title > span {
@@ -284,6 +289,21 @@ summary.uf-archive-head:hover .uf-archive-title > span {
 .uf-archive-fold:not([open]) .uf-archive-caret {
   rotate: 180deg;
 }
+/* SIGNUP-2: from md, while the cards show, the buttons that step the row, as live's. */
+.uf-archive-steps {
+  display: none;
+  gap: calc(var(--spacing-base-M) + var(--spacing-base-L));
+  padding-left: var(--spacing-S);
+  cursor: default;
+}
+@media (--breakpoint-md) {
+  .uf-archive-steps {
+    display: flex;
+  }
+  .uf-archive-fold:not([open]) .uf-archive-steps {
+    display: none;
+  }
+}
 .uf-archive-row {
   grid-column: 1 / -1;
   display: flex;
@@ -292,7 +312,6 @@ summary.uf-archive-head:hover .uf-archive-title > span {
   margin: 0;
   padding: 0 0 var(--spacing-M);
   overflow-x: auto;
-  scroll-snap-type: x mandatory;
   scrollbar-width: none;
   list-style: none;
 }
@@ -306,13 +325,15 @@ summary.uf-archive-head:hover .uf-archive-title > span {
   background: var(--color-background-light);
   scroll-snap-align: start;
 }
-/* On a phone the row runs to the screen's edges and each card is 90% of it, centred as it snaps, as live's. */
+/* On a phone the row runs to the screen's edges and each card is 90% of it, centred as it snaps, as live's; from md
+   it doesn't snap. */
 @media not (--breakpoint-md) {
   .uf-archive-body {
     padding-inline: 0;
   }
   .uf-archive-row {
     padding-inline: var(--spacing-XS);
+    scroll-snap-type: x mandatory;
   }
   .uf-archive-card {
     scroll-snap-align: center;

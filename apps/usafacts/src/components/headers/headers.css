@@ -54,7 +54,8 @@
   }
 }
 
-/* SwooshyHeader: the icon, the magenta title and its line, centred from md up, and the sign-up form under them. */
+/* SwooshyHeader: the icon, the magenta title and its line, centred from md up, and the sign-up form under them. From md,
+   live's swoosh along the bottom, as wide as the header, and 100 px under the form (SIGNUP-1). */
 .uf-swooshy {
   padding-block: var(--spacing-L) var(--spacing-mXXL);
 }
@@ -87,7 +88,11 @@
 }
 @media (--breakpoint-md) {
   .uf-swooshy {
-    padding-bottom: var(--spacing-dXL);
+    padding-bottom: calc(var(--spacing-dXL) + var(--spacing-XS));
+    background-image: url("./assets/cropped-logo.svg");
+    background-repeat: no-repeat;
+    background-position: bottom;
+    background-size: 100% auto;
   }
   .uf-swooshy-text {
     align-items: center;

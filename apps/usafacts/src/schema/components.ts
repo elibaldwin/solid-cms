@@ -242,9 +242,9 @@ export const imported = [
       options: f.pageQuery("pickerOptions"),
     },
   }),
-  component(deferred(() => import("../components/parts/Archive")), {
+  component(islands.Archive, {
     name: "Archive",
-    mode: "static",
+    mode: "interactive",
     group: "Content",
     props: {
       title: f.text({ required: true }),

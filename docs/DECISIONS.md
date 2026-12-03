@@ -156,7 +156,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0148 — Artwork the live site keeps in its code, and an SVG's currentColor (SHELL-1, SHELL-2)](#0148--artwork-the-live-site-keeps-in-its-code-and-an-svgs-currentcolor-shell-1-shell-2) | active |
 | [0149 — The owner's answers: Datawrapper, two hosts and every place (QUIET-1, CHART-5, PICK-1)](#0149--the-owners-answers-datawrapper-two-hosts-and-every-place-quiet-1-chart-5-pick-1) | active. Replaces 0145's holding state and 0146's held-back charts; REQUIREMENTS-v7 section 2, rows 10 to 12 |
 | [0150 — The long tail: what the last 26 components draw (COMP-1, COMP-2, HOME-3, QUIET-1)](#0150--the-long-tail-what-the-last-26-components-draw-comp-1-comp-2-home-3-quiet-1) | active |
-| [0151 — Stored links to click-tracking addresses (QUIET-1, REQUIREMENTS-v7 section 2, row 4)](#0151--stored-links-to-click-tracking-addresses-quiet-1-requirements-v7-section-2-row-4) | active. The spec author's ruling, 2026-11-23 |
+| [0151 — Stored links to click-tracking addresses (QUIET-1, REQUIREMENTS-v7 section 2, row 4)](#0151--stored-links-to-click-tracking-addresses-quiet-1-requirements-v7-section-2-row-4) | replaced in part by SIGNUP-3 (v10.23, 2026-12-03): the owner counts the missing links as a fault, so a Klaviyo tracking address is now drawn as stored, as live draws it. The rest stands. The spec author's ruling, 2026-11-23 |
 | [0152 — Addresses with a closing slash, and links checked in the sweep (PLAT-6, COVER-4)](#0152--addresses-with-a-closing-slash-and-links-checked-in-the-sweep-plat-6-cover-4) | active |
 | [0153 — Redirects are registered, to a page or an address (REDIR-1 to REDIR-5)](#0153--redirects-are-registered-to-a-page-or-an-address-redir-1-to-redir-5) | active |
 | [0154 — The live site's icons, as committed files, drawn by name (ICON-1 to ICON-4)](#0154--the-live-sites-icons-as-committed-files-drawn-by-name-icon-1-to-icon-4) | active. Replaces 0148's stand-ins for the logo and the social icons (REQUIREMENTS-v8 section 2, row 3) |
@@ -2155,12 +2155,12 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 
 ## 0151 — Stored links to click-tracking addresses (QUIET-1, REQUIREMENTS-v7 section 2, row 4)
 
-**Status:** active. The spec author's ruling, 2026-11-23.
+**Status:** replaced in part by SIGNUP-3 (v10.23, 2026-12-03): the owner counts the missing links as a fault, so a Klaviyo tracking address is now drawn as stored, as live draws it. The rest stands. The spec author's ruling, 2026-11-23.
 
-- **A public page doesn't link to a click-tracking address.** Where the stored address wraps its destination (Outlook's safe links carry it in `url`), the link goes to the destination. Where it doesn't (Klaviyo's `ctrk.klclick*.com`), the item's text and date are drawn with no link.
+- **A public page doesn't link to a wrapping address.** Where the stored address wraps its destination (Outlook's safe links carry it in `url`), the link goes to the destination. ~~Where it doesn't (Klaviyo's `ctrk.klclick*.com`), the item's text and date are drawn with no link.~~ Replaced by SIGNUP-3: a Klaviyo address is a link to itself. The page still requests nothing from those hosts (QUIET-2); only a reader who follows the link goes there.
 - **It is decided as the page is drawn, not by rewriting the content:** `publicHref` in `src/links.ts`. Rich text applies it to every link mark, through a rule the app sets with `setLinkRule` from `@cms/solid/links` (a plain module, so the CLI's loading of the config doesn't pull in JSX); the archive and the button call it for their addresses. A button with no address left is drawn without one, as it already was.
 - **Not click tracking, so kept:** Klaviyo's and Mailchimp's web views of past newsletters (`manage.kmail-lists.com`, `www.klaviyo.com/campaign/…/web-view`, `mailchi.mp`), which are the newsletters themselves, and `utm_` parameters on ordinary addresses.
-- **The sweep** counts the pages that link to either kind (none).
+- **The sweep** fails a page that links to a wrapping address, and reports the count of pages that link to a click-tracking address (SIGNUP-3), which isn't held at zero.
 
 ## 0152 — Addresses with a closing slash, and links checked in the sweep (PLAT-6, COVER-4)
 

@@ -45,6 +45,14 @@ export function useTrack(options: { loop?: boolean } = {}) {
     const target = options.loop ? (at + all.length) % all.length : Math.min(Math.max(at, 0), all.length - 1);
     track.scrollTo({ left: all[target]!.offsetLeft - all[0]!.offsetLeft, behavior: reduced() ? "auto" : "smooth" });
   };
+  /** As many whole slides on as are in view, from the first in view: the row moves by its width and a gap. */
+  const turn = (direction: 1 | -1) => {
+    const all = slides();
+    if (!track || all.length < 2) return step(direction);
+    const stride = all[1]!.offsetLeft - all[0]!.offsetLeft;
+    const inView = Math.max(1, Math.round((track.clientWidth + stride - all[0]!.offsetWidth) / stride));
+    go(index() + direction * inView);
+  };
   /** A page on: as many slides as are in view. */
   const step = (direction: 1 | -1) => {
     if (!track) return;
@@ -62,6 +70,7 @@ export function useTrack(options: { loop?: boolean } = {}) {
     count,
     go,
     step,
+    turn,
     reduced,
   };
 }
