@@ -623,6 +623,8 @@ The owner (2026-12-02), told that the preview shows a Raw HTML block as its sour
 
 What is there: `packages/blocks/src/components/RawHtml.tsx` draws the markup on the server only; in the browser, so in the preview, it draws "Raw HTML, shown as its source. It runs only on the published page, if the site allows it." and the source. 152 published usafacts pages hold one (9 of the fidelity sample's). The reason it was built so: the preview's document is on the admin's origin, so markup with a script would run with the editor's session. Queued for M66 (RAW), drafted in `docs/PLAN-v10.md` section 8.5.
 
+**Fixed in M66 (046a7c5), seen 2026-12-02.** The preview draws a Raw HTML block as the page does: the same markup, width and height on the pages looked at, and the build went through all 154 pages that hold one with no difference found. The page runs none of these blocks' scripts today, so the preview loses nothing; a block that did would be drawn in a sandboxed frame.
+
 ## 54. The other messages the preview shows editors
 
 From the comparison of the preview with the page (SAME-3, LOAD-7): 19 of the sampled pages differ only by a message for editors. The owner asked to see each, with the live page it is on. Screenshots in `apps/usafacts/.data/review/notes/` (outside git):
@@ -644,6 +646,8 @@ The owner (2026-12-02), on TOP-2's three larger gaps: "keep exploring: yes, I'd 
 - Page injection, looked into the same day: the reference has had it since 2026-10-02 (last changed 2026-11-16), for articles only, on by default. The Builder export of 2026-11-19 has no `page-injection` model among its 34, and none of the 20 kept live article copies (2026-11-25) holds an injection, where the same search finds the related pages on all 20. So nothing on live used it then, and there is nothing to match. Looked at again if a later export holds the model.
 
 Queued for M66 (MORE, LD), drafted in `docs/PLAN-v10.md` section 8.5.
+
+**Built in M66 (48fe8bd, 6ebd106), seen 2026-12-02.** "Keep exploring" ends the 3,209 answers and explainers with no related list: live's heading, cards, count and place, with pages chosen by category (live's come from its search service; its own fallback, the four newest of the page's type, is written in PROGRESS for comparison). Structured data is in the head: FAQPage, QAPage, NewsArticle and VideoObject, the same kinds as live on all 127 kept copies. Differences left: 9 answers get a VideoObject and 33 pages a datePublished that live leaves out (Builder has no first-published time for them); articles' dates are day-only. BreadcrumbList and Dataset, which live also writes, weren't asked for and aren't built.
 
 ## 56. A list by category leaves out its other categories, so "More from The Viz Lab" is empty
 
@@ -674,6 +678,8 @@ Looked at closer the same day, on the kept copy of the live page: live does draw
 The owner (2026-12-02), on "Opens in a sheet from the right. Its blocks are here to edit.": "I'm wondering if there's anything blocking us being able to open the sheet in the editor preview and edit the block within the sheet? if that was possible I'd prefer it to have better fidelity in the editing experience."
 
 Nothing blocks it; three things are missing. A component can ask only whether it is being edited, not whether it or a block inside it is selected. The sheet is a modal dialog, which makes the rest of the canvas inert and sits above the editor's outlines. And a click on its button in the canvas selects the block, as any click does. Queued for M66 (SHEET), drafted in `docs/PLAN-v10.md` section 8.5. The A/B message stays as it is: "The A/B message makes sense to me, we can leave that as-is for now."
+
+**Built in M66 (14820c8), seen 2026-12-02.** The sheet opens in the preview when it or a block inside it is selected and closes when the selection leaves; its blocks are edited inside it; the note is gone. The preview doesn't dim the page behind it, so the rest stays selectable.
 
 ## 60. Drafts in the migration
 
