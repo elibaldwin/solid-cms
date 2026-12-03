@@ -7,7 +7,7 @@ test.describe.configure({ mode: "serial" });
 
 const rows = (page: Page) => page.locator(".cms-list-input").first().locator("> .cms-list-item");
 const handle = (page: Page, position: number) => page.getByRole("button", { name: `Move items ${position}`, exact: true });
-const topLabels = (page: Page) => rows(page).evaluateAll((items) => items.map((item) => (item.querySelector("input") as HTMLInputElement).value));
+const topLabels = (page: Page) => rows(page).evaluateAll((items) => items.map((item) => (item.querySelector("input, textarea") as HTMLInputElement | HTMLTextAreaElement).value));
 
 test("PLAT-7: the site's header is a menu kept as content, nested, with links that are references", async ({ page, request }) => {
   await page.goto("/about");

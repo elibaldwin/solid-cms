@@ -4,7 +4,7 @@ export { Icon, type IconNode } from "./Icon";
 export { Button, IconButton, IconLink, type ButtonProps, type ButtonVariant, type IconButtonProps, type IconLinkProps } from "./Button";
 export { Field, useField } from "./Field";
 export { FixedValue } from "./FixedValue";
-export { CommitInput, Input, Select, Textarea, type CommitInputProps, type InputProps, type SelectOption, type SelectProps, type TextareaProps } from "./Input";
+export { CommitInput, Input, LineTextarea, Select, Textarea, type CommitInputProps, type InputProps, type LineTextareaProps, type SelectOption, type SelectProps, type TextareaProps } from "./Input";
 export { NumberInput } from "./NumberInput";
 export { Checkbox, SegmentedControl, Slider, Toggle, type CheckboxProps, type SegmentedOption, type SliderProps, type ToggleProps } from "./Choice";
 export { Combobox, type ComboboxOption } from "./Combobox";

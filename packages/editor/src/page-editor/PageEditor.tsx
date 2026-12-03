@@ -1,7 +1,7 @@
-import { FRAGMENT, FRAGMENT_TYPE, fragmentIdOf, regionOfFragment, regionsOf, type Block, type RegionDef, type ViewportPreset } from "@cms/core";
+import { FRAGMENT, FRAGMENT_TYPE, fragmentIdOf, regionOfFragment, regionsOf, schemeAttribute, type Block, type RegionDef, type ViewportPreset } from "@cms/core";
 import type { RichEditor } from "@cms/richtext";
 import type { PreviewBridge } from "@cms/solid";
-import { Button, Callout, EmptyState, IconButton, Menu, MenuAt, Panel, Skeleton, Tabs, fullText, useToast } from "@cms/ui";
+import { Button, Callout, EmptyState, IconButton, Menu, MenuAt, Panel, Skeleton, Tabs, fullText, tokenPx, useToast } from "@cms/ui";
 import { canReview, hasChanges } from "../content/draft";
 import { Ellipsis, ExternalLink, FileDiff, Info, PanelLeft, PanelRight, Redo2, Undo2 } from "@cms/ui/icons";
 import { For, Loading, Match, Show, Switch, createEffect, createMemo, createSignal, createStore, onSettled, snapshot, untrack } from "solid-js";
@@ -128,7 +128,9 @@ export function PageEditor(props: {
   const breakpoints = () => breakpointsPx(env.config);
   const [systemDark, setSystemDark] = createSignal(window.matchMedia("(prefers-color-scheme: dark)").matches);
   // "System" follows the operating system, not the editor's theme, so it is resolved here rather than inherited.
-  const scheme = () => (state.scheme === "system" ? (systemDark() ? "dark" : "light") : state.scheme);
+  // SMALL-14: a site that declares no dark scheme is previewed light, with no control for it.
+  const schemes = Boolean(schemeAttribute(env.config));
+  const scheme = () => (!schemes ? "light" : state.scheme === "system" ? (systemDark() ? "dark" : "light") : state.scheme);
   const chooseScheme = (next: Scheme) => {
     session.setScheme(next);
     env.setPreference("previewScheme", next);
@@ -144,6 +146,20 @@ export function PageEditor(props: {
   let richOnCanvas: { end: () => void } | undefined;
   const [canvasScale, setCanvasScale] = createSignal(1);
   const [layout, setLayout] = createStore<Layout>(storedLayout());
+  // SMALL-15: in a narrow window both panels start closed and each opens over the preview. Widths set for a wide
+  // window are kept.
+  const NARROW = `(width < ${tokenPx("--cms-editor-narrow", 900)}px)`;
+  const [narrow, setNarrow] = createSignal(window.matchMedia(NARROW).matches);
+  const [over, setOver] = createSignal<"left" | "right" | null>(null);
+  const closed = (side: "left" | "right") => (narrow() ? over() !== side : side === "left" ? layout.leftCollapsed : layout.rightCollapsed);
+  const togglePanel = (side: "left" | "right") => {
+    if (narrow()) setOver((open) => (open === side ? null : side));
+    else changeLayout(side === "left" ? { leftCollapsed: !layout.leftCollapsed } : { rightCollapsed: !layout.rightCollapsed });
+  };
+  const closePanel = (side: "left" | "right") => {
+    if (narrow()) setOver(null);
+    else changeLayout(side === "left" ? { leftCollapsed: true } : { rightCollapsed: true });
+  };
   const changeLayout = (change: Partial<Layout>) => {
     setLayout((draft) => {
       Object.assign(draft, change);
@@ -247,6 +263,21 @@ export function PageEditor(props: {
     const onSystem = () => setSystemDark(system.matches);
     system.addEventListener("change", onSystem);
     stop.push(() => system.removeEventListener("change", onSystem));
+    const width = window.matchMedia(NARROW);
+    const onWidth = () => {
+      setNarrow(width.matches);
+      setOver(null);
+    };
+    width.addEventListener("change", onWidth);
+    stop.push(() => width.removeEventListener("change", onWidth));
+    const closeOver = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !(event.target as Element | null)?.closest?.(".cms-panel-over")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOver(null);
+    };
+    window.addEventListener("keydown", closeOver, true);
+    stop.push(() => window.removeEventListener("keydown", closeOver, true));
     return () => {
       for (const dispose of stop) dispose();
     };
@@ -567,6 +598,7 @@ export function PageEditor(props: {
     editInPlace,
     openFragment,
     chooseScheme,
+    schemes,
     show: {
       palette: () => void openPalette(),
       shortcuts: () => setShortcuts(true),
@@ -576,8 +608,14 @@ export function PageEditor(props: {
       discarding: () => setDiscarding(true),
       unpublishing: () => setUnpublishing(true),
       changes: () => seeChanges(false),
-      leftTab: setLeftTab,
-      rightTab: setRightTab,
+      leftTab: (tab) => {
+        setLeftTab(tab);
+        if (narrow()) setOver("left");
+      },
+      rightTab: (tab) => {
+        setRightTab(tab);
+        if (narrow()) setOver("right");
+      },
     },
   };
 
@@ -586,7 +624,7 @@ export function PageEditor(props: {
       <div class="cms-editor" data-covered={covered() ? "" : undefined}>
         <header class="cms-topbar">
           <div class="cms-topbar-start">
-            <IconButton icon={PanelLeft} label={layout.leftCollapsed ? "Show structure" : "Hide structure"} pressed={!layout.leftCollapsed} onClick={() => changeLayout({ leftCollapsed: !layout.leftCollapsed })} />
+            <IconButton icon={PanelLeft} label={closed("left") ? "Show structure" : "Hide structure"} pressed={!closed("left")} onClick={() => togglePanel("left")} />
             <nav class="cms-crumbs" aria-label="Breadcrumb">
               <a class="cms-crumb-home" {...env.router.link(listHref(env.basePath, isFragment() ? FRAGMENT_TYPE : undefined))}>
                 <Brand />
@@ -696,12 +734,12 @@ export function PageEditor(props: {
             <Button variant="primary" disabled={state.status !== "ready" || !hasChanges(state)} onClick={() => actions.publish()}>
               Publish
             </Button>
-            <IconButton icon={PanelRight} label={layout.rightCollapsed ? "Show properties" : "Hide properties"} pressed={!layout.rightCollapsed} onClick={() => changeLayout({ rightCollapsed: !layout.rightCollapsed })} />
+            <IconButton icon={PanelRight} label={closed("right") ? "Show properties" : "Hide properties"} pressed={!closed("right")} onClick={() => togglePanel("right")} />
           </div>
         </header>
 
         <div class="cms-workspace">
-          <Panel side="left" label="Structure" size={layout.left} collapsed={layout.leftCollapsed} onResize={(left) => changeLayout({ left })} onCollapse={() => changeLayout({ leftCollapsed: true })}>
+          <Panel side="left" label="Structure" size={layout.left} collapsed={closed("left")} class={narrow() && !closed("left") ? "cms-panel-over" : undefined} onResize={(left) => changeLayout({ left })} onCollapse={() => closePanel("left")}>
             <Tabs
               label="Structure"
               fill
@@ -802,7 +840,7 @@ export function PageEditor(props: {
               scheme={scheme()}
               devices={<DeviceControls session={session} presets={presets()} onSavePreset={savePreset} onRemovePreset={removePreset} />}
               tools={isFragment() && !within && !region ? <FragmentPreview session={session} fragment={props.id} bridge={bridge} /> : undefined}
-              schemes={<SchemeControl session={session} onScheme={chooseScheme} />}
+              schemes={schemes ? <SchemeControl session={session} onScheme={chooseScheme} /> : undefined}
               onStage={(element) => (stage = element)}
               onScale={setCanvasScale}
             >
@@ -840,7 +878,7 @@ export function PageEditor(props: {
             <MenuAt at={menuAt()} label="Block actions" items={blockMenu(actions)} onClose={() => setMenuAt(null)} />
           </div>
 
-          <Panel side="right" label="Properties" size={layout.right} collapsed={layout.rightCollapsed} onResize={(right) => changeLayout({ right })} onCollapse={() => changeLayout({ rightCollapsed: true })}>
+          <Panel side="right" label="Properties" size={layout.right} collapsed={closed("right")} class={narrow() && !closed("right") ? "cms-panel-over" : undefined} onResize={(right) => changeLayout({ right })} onCollapse={() => closePanel("right")}>
             <Show
               when={selectedRegion()}
               keyed

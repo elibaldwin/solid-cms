@@ -4,7 +4,7 @@ import { MultiChoice, SingleChoice } from "./Choices";
 import { PickInput } from "./PickInput";
 import { ColorInput } from "./ColorInput";
 import { ImageInput } from "./ImageInput";
-import { Button, Checkbox, Field, IconButton, Input, NumberInput, Select, Textarea, useToast } from "@cms/ui";
+import { Button, Checkbox, Field, IconButton, Input, LineTextarea, NumberInput, Select, Textarea, useToast } from "@cms/ui";
 import { dynamic } from "@solidjs/web";
 import { GripVertical, Plus, X } from "@cms/ui/icons";
 import { For, Loading, Match, Repeat, Show, Switch, createSignal, flush, lazy, createEffect, untrack } from "solid-js";
@@ -371,7 +371,10 @@ export function FieldInput(props: Props) {
               <Match when={props.field.kind === "select" && choicesFromOf(props.field)}>
                 <SingleChoice context={props.context} field={props.field} label={props.label} value={props.value} valueOf={valueOf} onChange={set} />
               </Match>
-              <Match when={props.field.kind === "text" || props.field.kind === "external"}>
+              <Match when={props.field.kind === "text"}>
+                <LineTextarea value={(props.value as string | undefined) ?? ""} onInput={set} />
+              </Match>
+              <Match when={props.field.kind === "external"}>
                 <Input type="text" value={(props.value as string | undefined) ?? ""} onInput={(event) => set(event.currentTarget.value)} />
               </Match>
               <Match when={props.field.kind === "number"}>

@@ -35,6 +35,8 @@ export interface PageActions {
   editInPlace(instance: Block): void;
   openFragment(instance: Block): void;
   chooseScheme(scheme: Scheme): void;
+  /** Whether the site declares a dark scheme to preview (SMALL-14). */
+  schemes: boolean;
   show: {
     palette(): void;
     shortcuts(): void;
@@ -137,7 +139,7 @@ export function pageCommands(actions: PageActions): Command[] {
     { id: "page", group: "Show", label: "Page fields", run: () => actions.show.rightTab("page") },
     { id: "shortcuts", group: "Help", label: "Keyboard shortcuts", shortcut: keysOf("help"), run: () => actions.show.shortcuts() },
     ...actions.presets().map((preset): Command => ({ id: `preset-${preset.name}`, group: "Preview", label: `${preset.name}, ${preset.width} wide`, keywords: "viewport size device", run: () => session.setViewport({ width: preset.width, height: preset.height ?? null }) })),
-    ...(["light", "dark", "system"] as const).map((each): Command => ({ id: `scheme-${each}`, group: "Preview", label: each === "system" ? "Preview in the system's scheme" : `Preview in ${each}`, keywords: "color scheme theme", run: () => actions.chooseScheme(each) })),
+    ...(actions.schemes ? (["light", "dark", "system"] as const) : []).map((each): Command => ({ id: `scheme-${each}`, group: "Preview", label: each === "system" ? "Preview in the system's scheme" : `Preview in ${each}`, keywords: "color scheme theme", run: () => actions.chooseScheme(each) })),
     ...session.addable().map((name): Command => ({ id: `add-${name}`, group: "Insert", label: actions.label(name), keywords: `${name} block add`, run: () => session.add(name) })),
     ...actions
       .pages()

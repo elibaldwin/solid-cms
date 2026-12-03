@@ -330,6 +330,13 @@
   padding: var(--cms-space-1) var(--cms-space-2);
   resize: vertical;
 }
+.cms-textarea.cms-textarea-line {
+  min-block-size: var(--cms-control-h);
+  padding-block: calc((var(--cms-control-h) - 1lh) / 2 - var(--cms-hairline));
+  overflow: hidden;
+  field-sizing: content;
+  resize: none;
+}
 
 /* NumberInput */
 .cms-number-scrub {

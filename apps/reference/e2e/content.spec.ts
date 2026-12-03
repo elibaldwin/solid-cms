@@ -214,6 +214,21 @@ test("an address for a type the site doesn't have says the page doesn't exist, w
   await expect(page).toHaveURL(/\/admin$/);
 });
 
+test("SMALL-18: a one-line text field wraps a long value and grows with it, and stays one line", async ({ page }) => {
+  await page.goto("/admin/content/category/new");
+  const name = page.getByLabel("Name", { exact: true });
+  await name.fill("Short");
+  const one = (await name.boundingBox())!.height;
+  await name.fill("A category name long enough to run past the edge of the box, so that it has to wrap onto a second and a third line to be read whole");
+  expect((await name.boundingBox())!.height).toBeGreaterThan(one * 1.5);
+  await name.press("End");
+  await name.press("Enter");
+  await expect(name).toHaveValue(/read whole$/);
+  await name.fill("First line\nsecond line");
+  await expect(name).toHaveValue("First line second line");
+  expect((await name.boundingBox())!.height).toBe(one);
+});
+
 test("SMALL-16: an admin address that leads nowhere says so, and /admin itself is still All pages", async ({ page }) => {
   for (const address of ["/admin/settings", "/admin/users", "/admin/account", "/admin/content"]) {
     await page.goto(address);

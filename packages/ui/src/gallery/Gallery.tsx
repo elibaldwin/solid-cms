@@ -36,6 +36,7 @@ import {
   Spinner,
   Tabs,
   Textarea,
+  LineTextarea,
   ToastProvider,
   Toggle,
   Tree,
@@ -176,6 +177,7 @@ export default function Gallery(props: { theme?: ThemePreference; onTheme?: (the
   const [unit, setUnit] = createSignal("px");
   const [token, setToken] = createSignal<string | undefined>("color.brand");
   const [family, setFamily] = createSignal<string | undefined>("Inter");
+  const [summary, setSummary] = createSignal("A long summary wraps onto the next line instead of being cut off at the edge of the box, so it can be read whole.");
   const [shape, setShape] = createSignal<string | undefined>("circle");
   const [checked, setChecked] = createSignal(true);
   const [on, setOn] = createSignal(true);
@@ -327,6 +329,9 @@ export default function Gallery(props: { theme?: ThemePreference; onTheme?: (the
             </Field>
             <Field label="Description" class="cms-gallery-wide">
               <Textarea rows="2" placeholder="One or two sentences for search results." />
+            </Field>
+            <Field label="Summary, one line that wraps" class="cms-gallery-wide">
+              <LineTextarea value={summary()} onInput={setSummary} />
             </Field>
           </div>
           <Row label="Inline layout">

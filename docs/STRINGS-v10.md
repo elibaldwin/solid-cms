@@ -133,3 +133,5 @@ These are the site's words, not the editor's.
 - New (SCHED-6), the schedule dialog's When, for a time that has passed: "Pick a time in the future." (the server refuses with the same words).
 - New (SMALL-16), an admin address that leads nowhere: "This page doesn't exist." (as an unknown type's), "Nothing in the editor is at this address.", "Back to pages".
 - New (SCHED-7), the schedule dialog, when the entry already has a change of that kind scheduled: "This replaces the publish scheduled for Mar 20, 2030, 9:00 AM." (or "the unpublish").
+- New (SMALL-19), beside a Custom CSS value a save would refuse: "A value can't contain ; { } < or >."; for a property name it would refuse, under the property box: "A property name can only have letters, numbers and dashes."
+- SMALL-14 adds no words: "Preview in dark", "Preview in light" and the scheme control, and the Style panel's Dark state, aren't offered on a site that declares no dark scheme. SMALL-15 and SMALL-18 add no words.

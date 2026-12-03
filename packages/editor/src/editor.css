@@ -833,9 +833,24 @@ button.cms-outline-region[aria-pressed="true"] {
   color: var(--cms-warning);
 }
 .cms-workspace {
+  position: relative;
   display: flex;
   flex: 1;
   min-block-size: 0;
+}
+/* SMALL-15: in a narrow window an open panel lies over the preview, which keeps its width. */
+.cms-workspace > .cms-panel-over {
+  position: absolute;
+  inset-block: 0;
+  z-index: var(--cms-z-overlay);
+  max-inline-size: 100%;
+  box-shadow: var(--cms-shadow-lg);
+}
+.cms-workspace > .cms-panel-over[data-side="left"] {
+  inset-inline-start: 0;
+}
+.cms-workspace > .cms-panel-over[data-side="right"] {
+  inset-inline-end: 0;
 }
 .cms-workspace > .cms-panel .cms-tabs {
   flex: 1;

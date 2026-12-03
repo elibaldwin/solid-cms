@@ -74,9 +74,10 @@ const cssValue = (value: StyleValue) => ("token" in value ? `var(${tokenVar(valu
 
 // Declarations are sorted by length, then name. JSONB returns keys in that order anyway, so sorting here makes
 // the output the same before and after a save. It also puts a shorthand before its longhands.
+// What the server would refuse is never written, so a draft can't break the preview's stylesheet (SMALL-19).
 const declarations = (map: StyleMap) =>
   Object.entries(map)
-    .filter(([property]) => property !== HIDDEN_PROPERTY)
+    .filter(([property, value]) => property !== HIDDEN_PROPERTY && styleProblem(property, "raw" in value ? value.raw : undefined) === undefined)
     .sort(([a], [b]) => a.length - b.length || (a < b ? -1 : 1))
     .map(([property, value]) => `${property}:${cssValue(value)}`)
     .join(";");
@@ -240,7 +241,17 @@ export function formatCss(css: string): string {
 export const pageCss = (config: Config, blocks: readonly Block[]) => tokensCss(config) + blocksCss(config, blocks);
 
 const PROPERTY = /^-?[a-z][a-z-]*$/;
+const CUSTOM_PROPERTY = /^--[a-z][a-z0-9-]*$/i;
 const UNSAFE = /[;{}<>]/;
+
+/** Why a style property, or a raw value for it, would be refused by a save, in the words shown where it is typed (SMALL-19). */
+export function styleProblem(property: string, raw?: string): string | undefined {
+  if (!PROPERTY.test(property) && !CUSTOM_PROPERTY.test(property)) return "A property name can only have letters, numbers and dashes.";
+  if (raw === undefined) return undefined;
+  if (typeof raw !== "string" || raw === "") return "Enter a value.";
+  if (UNSAFE.test(raw)) return "A value can't contain ; { } < or >.";
+  return undefined;
+}
 
 /** Checks one block's styles: known breakpoints and states, plausible properties, known tokens, and raw values that can't break out of a declaration. */
 export function validateStyles(config: Config, styles: unknown, path: string): Issue[] {
@@ -256,7 +267,7 @@ export function validateStyles(config: Config, styles: unknown, path: string): I
     if (state && !CONDITION_STATES.includes(state)) issues.push({ path: at, message: `uses unknown state "${state}"` });
     for (const [property, value] of Object.entries(map ?? {})) {
       const where = `${at}/${property}`;
-      if (!PROPERTY.test(property) && !/^--[a-z][a-z0-9-]*$/i.test(property)) issues.push({ path: where, message: "is not a CSS property name" });
+      if (!PROPERTY.test(property) && !CUSTOM_PROPERTY.test(property)) issues.push({ path: where, message: "is not a CSS property name" });
       else if (property === HIDDEN_PROPERTY && state) issues.push({ path: where, message: "can't depend on a state" });
       else if (typeof value !== "object" || value === null) issues.push({ path: where, message: "must be a token or a raw value" });
       else if ("token" in value) {

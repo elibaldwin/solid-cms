@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { For, Show, createSignal, omit } from "solid-js";
+import { For, Show, createEffect, createSignal, omit } from "solid-js";
 import { ChevronDown } from "lucide";
 import { useField } from "./Field";
 import { Icon } from "./Icon";
@@ -72,6 +72,59 @@ export function Textarea(props: TextareaProps) {
       aria-describedby={field.describedBy(props["aria-describedby"])}
       aria-invalid={field.invalid(props.invalid)}
       {...rest}
+    />
+  );
+}
+
+export interface LineTextareaProps extends Omit<TextareaProps, "rows" | "value" | "onInput"> {
+  value: string;
+  onInput: (value: string) => void;
+}
+
+const sizesItself = () => typeof CSS !== "undefined" && CSS.supports("field-sizing", "content");
+const fit = (box: HTMLTextAreaElement) => {
+  if (sizesItself()) return;
+  box.style.blockSize = "auto";
+  box.style.blockSize = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`;
+};
+
+/**
+ * One line of text, in a box that wraps it and grows with it, so a long value is read whole (SMALL-18). Enter adds
+ * nothing, and a pasted line break becomes a space: the value stays one line.
+ */
+export function LineTextarea(props: LineTextareaProps) {
+  const rest = omit(props, "value", "onInput", "class");
+  let box: HTMLTextAreaElement | undefined;
+  createEffect(
+    () => props.value,
+    () => {
+      if (box) fit(box);
+    },
+  );
+  return (
+    <Textarea
+      {...rest}
+      ref={(element) => {
+        box = element;
+        queueMicrotask(() => fit(element));
+      }}
+      class={["cms-textarea-line", props.class]}
+      rows="1"
+      value={props.value}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.preventDefault();
+      }}
+      onInput={(event) => {
+        const element = event.currentTarget;
+        const line = element.value.replace(/[^\S\r\n]*[\r\n]+[^\S\r\n]*/g, " ");
+        if (line !== element.value) {
+          const at = Math.max(0, (element.selectionStart ?? line.length) - (element.value.length - line.length));
+          element.value = line;
+          element.setSelectionRange(at, at);
+        }
+        fit(element);
+        props.onInput(line);
+      }}
     />
   );
 }

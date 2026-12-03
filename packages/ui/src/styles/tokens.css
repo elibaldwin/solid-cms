@@ -137,6 +137,8 @@
   --cms-panel-min: 220px;
   --cms-panel-default: 280px;
   --cms-panel-max: 480px;
+  /* Below this window width the page editor's panels start closed and open over the preview (SMALL-15). */
+  --cms-editor-narrow: 900px;
   --cms-rail: 40px;
   --cms-popover-min: 180px;
   --cms-popover-max: 320px;

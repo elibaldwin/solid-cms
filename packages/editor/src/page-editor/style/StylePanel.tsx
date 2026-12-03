@@ -1,4 +1,4 @@
-import { SECTION_PROPERTIES, STYLE_SECTIONS, sectionOf, variantOf, type Block, type CmsConfig, type ResolvedStyleRules, type StyleSection, type StyleValue } from "@cms/core";
+import { SECTION_PROPERTIES, STYLE_SECTIONS, schemeAttribute, sectionOf, variantOf, type Block, type CmsConfig, type ResolvedStyleRules, type StyleSection, type StyleValue } from "@cms/core";
 import type { PreviewBridge } from "@cms/solid";
 import { EmptyState, IconButton, Menu, Section, SegmentedControl, Select } from "@cms/ui";
 import { Braces, ClipboardPaste, Copy, Ellipsis, Eraser } from "@cms/ui/icons";
@@ -195,7 +195,7 @@ export function StylePanel(props: {
               trigger={(trigger) => <IconButton size="sm" icon={Ellipsis} label="Style actions" {...trigger} />}
             />
           </div>
-          <SegmentedControl size="sm" fill label="State" value={state()} onChange={setState} options={STATES.map((option) => ({ ...option }))} />
+          <SegmentedControl size="sm" fill label="State" value={state()} onChange={setState} options={STATES.filter((option) => option.value !== "dark" || schemeAttribute(props.config)).map((option) => ({ ...option }))} />
           <Show when={props.left}>
             {(left) => (
               <p class="cms-style-scope-note" role="status">

@@ -259,3 +259,18 @@ test("AUTHOR-1: a topic page's header is typed into on the canvas", async ({ pag
   await expect(title).toHaveText("Lagoons and bays");
   await expect(frame.getByText("Lagoon fact 1")).toBeVisible();
 });
+
+test("SMALL-14: a site that declares no dark scheme is previewed light, with no scheme control and no Preview in dark", async ({ page }, testInfo) => {
+  ready(testInfo.project.name);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await openEditor(page, `m${"5".padStart(31, "0")}`, { fresh: true });
+  await expect(page.getByRole("radiogroup", { name: "Preview color scheme" })).toHaveCount(0);
+  await expect(page.locator(".cms-device")).toHaveAttribute("data-scheme", "light");
+  const palette = page.getByRole("dialog", { name: "Commands" });
+  await page.keyboard.press("ControlOrMeta+k");
+  // Undo is always offered: the list is there, and has no scheme in it.
+  await palette.getByRole("combobox", { name: "Search commands" }).fill("undo");
+  await expect(palette.getByRole("option", { name: /Undo/ })).toBeVisible();
+  await palette.getByRole("combobox", { name: "Search commands" }).fill("preview in");
+  await expect(palette.getByRole("option", { name: /Preview in (dark|light)/ })).toHaveCount(0);
+});

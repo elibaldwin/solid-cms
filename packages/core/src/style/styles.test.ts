@@ -10,7 +10,7 @@ import { comp } from "../test/fixture";
 import { expandFragments } from "../content/fragments";
 import { fragmentType } from "../schema/types";
 import { HIDDEN_PROPERTY, resolveStyleRules, sectionOf, styleRuleIssues } from "./sections";
-import { blockClass, blockClasses, blocksCss, blockStylesCss, formatCss, isHiddenAt, pageCss, tokensCss, variantOf, withBreakpoints } from "./styles";
+import { blockClass, blockClasses, blocksCss, blockStylesCss, formatCss, isHiddenAt, pageCss, styleProblem, tokensCss, variantOf, withBreakpoints } from "./styles";
 import { tailwindTheme, tailwindThemeCss } from "./tailwind";
 
 const tokens = (brand: string): TokenGroup => ({
@@ -404,4 +404,15 @@ test("CSS-1: one block's styles for every breakpoint and state, its variant's ap
   expect(blockStylesCss(config, block, { emitted: true }).own).toContain("outline:none");
   // With nothing set, nothing to show.
   expect(blockStylesCss(config, { id: "b2", type: "Button", props: {} })).toEqual({ variant: { name: "solid", css: ".v-Button-solid{color:white}" }, own: "" });
+});
+
+test("SMALL-19: a style a save would refuse is named with its reason, and never written into a stylesheet", () => {
+  expect(styleProblem("--accent", "red } body { display:none")).toBe("A value can't contain ; { } < or >.");
+  expect(styleProblem("--ac}cent")).toBe("A property name can only have letters, numbers and dashes.");
+  expect(styleProblem("--accent", "tomato")).toBeUndefined();
+  const config = defineConfig({ components: [comp("Box", {})] });
+  const block: Block = { id: "b1", type: "Box", props: {}, styles: { "": { "--accent": { raw: "red } body { display:none" }, color: { raw: "red" } } } };
+  const css = blocksCss(config, [block]);
+  expect(css).toContain("color:red");
+  expect(css).not.toContain("display:none");
 });

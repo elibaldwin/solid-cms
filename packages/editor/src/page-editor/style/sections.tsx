@@ -1,4 +1,4 @@
-import { HIDDEN_PROPERTY, imageSource, isHiddenAt, sectionOf, type StyleValue } from "@cms/core";
+import { HIDDEN_PROPERTY, imageSource, isHiddenAt, sectionOf, styleProblem, type StyleValue } from "@cms/core";
 import { Button, Callout, Combobox, CommitInput, IconButton, NumberInput, Slider, Toggle } from "@cms/ui";
 import {
   AlignCenter,
@@ -421,7 +421,7 @@ function cssProperties(): string[] {
 export function CustomSection(props: { onDedicated: (property: string) => void; sectionTitle: (property: string) => string }) {
   const style = useStyle();
   const [adding, setAdding] = createSignal<string>();
-  const [rejected, setRejected] = createSignal<{ property: string; value: string }>();
+  const [rejected, setRejected] = createSignal<{ property: string; value: string; problem?: string }>();
   const condition = () => conditionOf(style.scope().breakpoint, style.scope().state);
   const declared = createMemo(() => Object.entries(style.styles()?.[condition()] ?? {}).filter(([property]) => sectionOf(property) === "custom"));
   // Properties with a control of their own are listed too, saying where that control is: choosing one goes there.
@@ -429,6 +429,9 @@ export function CustomSection(props: { onDedicated: (property: string) => void; 
   const valid = (property: string, value: string) => property.startsWith("--") || CSS.supports(property, value);
   const write = (property: string, value: string) => {
     if (value === "") return style.set(property, null);
+    // SMALL-19: what a save would refuse is refused here, with the reason, and never reaches the preview.
+    const problem = styleProblem(property, value);
+    if (problem) return setRejected({ property, value, problem });
     if (!valid(property, value)) return setRejected({ property, value });
     setRejected(undefined);
     style.set(property, { raw: value } satisfies StyleValue);
@@ -438,6 +441,9 @@ export function CustomSection(props: { onDedicated: (property: string) => void; 
     setAdding(undefined);
     if (!name) return;
     if (sectionOf(name) !== "custom") return props.onDedicated(name);
+    const problem = styleProblem(name);
+    if (problem) return setRejected({ property: name, value: "", problem });
+    setRejected(undefined);
     // A property starts at its initial value, which is valid for every property and changes nothing yet.
     if (!declared().some(([existing]) => existing === name)) style.set(name, { raw: name.startsWith("--") ? "0" : "initial" });
   };
@@ -451,10 +457,24 @@ export function CustomSection(props: { onDedicated: (property: string) => void; 
               <CommitInput size="sm" class="cms-mono" aria-label={`${property} value`} invalid={rejected()?.property === property} value={"raw" in value ? value.raw : `var(--${value.token.replace(/\./g, "-")})`} onCommit={(typed) => write(property, typed.trim())} />
             </div>
             <IconButton icon={X} size="sm" label={`Remove ${property}`} onClick={() => style.set(property, null)} />
+            <Show when={rejected()?.property === property && rejected()?.problem}>
+              {(problem) => (
+                <p class="cms-field-error cms-style-custom-problem" role="alert">
+                  {problem()}
+                </p>
+              )}
+            </Show>
           </div>
         )}
       </For>
-      <Show when={rejected()}>
+      <Show when={rejected()?.problem && !declared().some(([property]) => property === rejected()?.property) ? rejected() : undefined}>
+        {(bad) => (
+          <Callout tone="danger" role="alert">
+            {bad().problem}
+          </Callout>
+        )}
+      </Show>
+      <Show when={rejected()?.problem ? undefined : rejected()}>
         {(bad) => (
           <Callout tone="danger" role="alert">
             “{bad().value}” is not a valid value for {bad().property}, so it was not applied.

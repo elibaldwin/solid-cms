@@ -410,7 +410,20 @@ test("STYLEUI-6: custom CSS takes any other property, checks its value, and neve
   // A custom property is anyone's to define.
   await add.fill("--lab-accent");
   await page.keyboard.press("Enter");
-  await expect(custom.getByRole("textbox", { name: "--lab-accent value" })).toBeVisible();
+  const accent = custom.getByRole("textbox", { name: "--lab-accent value" });
+  await expect(accent).toBeVisible();
+  // SMALL-19: a value a save would refuse is refused where it is typed, with the reason beside it, and never reaches
+  // the preview's stylesheet.
+  await accent.fill("red } body { display:none");
+  await accent.press("Tab");
+  await expect(custom.locator('[data-property="--lab-accent"]').getByRole("alert")).toHaveText("A value can't contain ; { } < or >.");
+  await expect(accent).toHaveAttribute("aria-invalid", "true");
+  expect(await css(frame)).not.toContain("display:none");
+  await expect(frame.locator("body")).toBeVisible();
+  await accent.fill("tomato");
+  await accent.press("Tab");
+  await expect(custom.getByRole("alert")).toHaveCount(0);
+  expect(await css(frame)).toContain("--lab-accent:tomato");
 
   // A property with a control of its own is not added here: its section opens and its control takes focus.
   await add.fill("text-align");
