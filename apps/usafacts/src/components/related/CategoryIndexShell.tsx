@@ -2,6 +2,7 @@ import { createMemo, For, Show } from "solid-js";
 import { part } from "../../fidelity";
 import { Icon } from "../../icons/Icon";
 import { publicHref } from "../../links";
+import { BreadcrumbLd, currentPath } from "../../ld";
 import { PageCards, shown } from "./cards";
 import { LayoutGrid } from "../layout/LayoutGrid";
 
@@ -62,6 +63,7 @@ export default function CategoryIndexShell(props: { fields: Record<string, unkno
                     <a href={publicHref(url())}>{name()}</a>
                   </li>
                 </ol>
+                <BreadcrumbLd trail={[{ title: name(), url: url() }]} current={{ title: `${name()} articles`, url: currentPath() }} />
               </nav>
             )}
           </Show>

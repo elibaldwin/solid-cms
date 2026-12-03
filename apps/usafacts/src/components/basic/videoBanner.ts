@@ -27,6 +27,8 @@ export function pageVideoBanner(fields: Record<string, unknown>): Record<string,
     breadcrumbPages: Array.isArray(fields.breadcrumbPages) ? fields.breadcrumbPages : undefined,
     jumpLinkText: text(fields.jumpLinkText),
     jumpLinkAnchorId: text(fields.jumpLinkAnchorId),
+    // LD-3: live's video page writes its trail as a BreadcrumbList; its banner block doesn't.
+    pageTrail: true,
   };
 }
 

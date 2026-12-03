@@ -14,6 +14,7 @@
     "./islands": "./src/hydrateIslands.ts",
     "./image": "./src/Image.tsx",
     "./links": "./src/links.ts",
+    "./site": "./src/site.ts",
     "./richtext": "./src/RichText.tsx"
   },
   "scripts": {

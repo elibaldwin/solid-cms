@@ -9,6 +9,7 @@ import { htmlDoc } from "../text/html-doc";
 import { ChartContext, screenshot } from "./chart";
 import { DownloadMenu } from "./DownloadMenu";
 import Sources, { uniqueSources } from "./Sources";
+import { DatasetLd } from "../../ld";
 import { CloseHead } from "../modal/Dialog";
 import { Panel } from "../modal/Panel";
 
@@ -82,6 +83,7 @@ export default function ChartWrapper(props: {
         <div class="uf-chart-inner">
           {/* The wrapper's own downloads, unless a chart inside offers its own (a Flourish chart's data). */}
           <DownloadMenu image={image()?.url} csv={csvUrl()} title={props.title} from="wrapper" />
+          <DatasetLd title={props.title} subtitle={props.subtitle} csv={props.csv?.asset?.url ?? props.csv?.url} agencies={uniqueSources(props.sources).flatMap((source) => (source.agencyName ? [source.agencyName] : []))} />
           <Show when={props.title || props.subtitle}>
             <div class="uf-chart-head">
               <Show when={props.title}>

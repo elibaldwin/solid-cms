@@ -4,7 +4,7 @@ import { createMemo } from "solid-js";
 import { PAGE_VIDEO_BANNER, pageVideoBanner } from "./components/basic/videoBanner";
 import { islands } from "./islands";
 
-const BANNER_FIELDS = ["title", "videoUrl", "videoThumbnail", "description", "byline", "episodeNumber", "currentPage", "currentPageUrl", "breadcrumbPages", "jumpLinkText", "jumpLinkAnchorId"];
+const BANNER_FIELDS = ["title", "videoUrl", "videoThumbnail", "description", "byline", "episodeNumber", "currentPage", "currentPageUrl", "breadcrumbPages", "jumpLinkText", "jumpLinkAnchorId", "pageTrail"];
 
 /**
  * A basic page's video banner from its own fields (TOP-1), as an island: the shell draws it, so it is made one here,

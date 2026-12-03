@@ -3,6 +3,7 @@ import { createMemo, Show } from "solid-js";
 import { part } from "../../fidelity";
 import { PageCards, shown } from "./cards";
 import { publicHref } from "../../links";
+import { BreadcrumbLd, currentPath } from "../../ld";
 import { LayoutGrid } from "../layout/LayoutGrid";
 import { TAG_INDEX_DESCRIPTION, tagIndexTitle, tagOf } from "./tag-index";
 
@@ -48,6 +49,7 @@ export default function TagIndexShell(props: { fields: Record<string, unknown>; 
                     <a href={publicHref(value().url)}>{value().name}</a>
                   </li>
                 </ol>
+                <BreadcrumbLd trail={value().name ? [{ title: value().name!, url: value().url }] : []} current={{ title: title(), url: currentPath() }} />
               </nav>
             )}
           </Show>

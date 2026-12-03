@@ -4,7 +4,7 @@ import { cacheTagHeaders, verifyPreviewToken, type GlobalSelect, type PageResult
 import { adminEntries, frameHtml } from "@cms/editor/server";
 import { EDITOR_ENTRY, PREVIEW_ENTRY } from "@cms/editor/vite";
 import editorCss from "@cms/editor/styles.css?inline";
-import { Embeds, LayoutContext, PublishedBlocks, hasInteractiveBlocks, missingIslands, withoutUnusedPreloads, type AnyComponent, type IslandMap, type LayoutParts, type PageView } from "@cms/solid";
+import { Embeds, LayoutContext, PublishedBlocks, SiteContext, hasInteractiveBlocks, missingIslands, withoutUnusedPreloads, type AnyComponent, type IslandMap, type LayoutParts, type PageView } from "@cms/solid";
 import { themeProperties } from "@cms/ui/theme";
 import uiCss from "@cms/ui/styles.css?inline";
 import type { StartServerRenderContext } from "@solidjs/vite-plugin";
@@ -184,7 +184,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     },
   });
 
-  function Page(props: { result: PageResult<Globals>; clientEntry: string; scheme?: string | null; origin: string; query?: URLSearchParams }) {
+  function Page(props: { result: PageResult<Globals>; clientEntry: string; scheme?: string | null; origin: string; path?: string; query?: URLSearchParams }) {
     const meta = () => metaOf(props.result, { origin: props.origin, query: props.query });
     return (
       <Document
@@ -207,9 +207,11 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
         rootAttributes={props.scheme ? { [schemeAttribute(config) ?? "data-theme"]: props.scheme } : undefined}
         clientEntry={hasInteractiveBlocks(config, blocksOf(props.result)) ? props.clientEntry : undefined}
       >
-        <LayoutContext value={layoutParts(props.result)}>
-          <options.App result={props.result} />
-        </LayoutContext>
+        <SiteContext value={{ origin: props.origin, path: props.path ?? "/" }}>
+          <LayoutContext value={layoutParts(props.result)}>
+            <options.App result={props.result} />
+          </LayoutContext>
+        </SiteContext>
       </Document>
     );
   }
@@ -352,7 +354,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     // A page sent as a string gets no doctype from the stream, and without one the browser lays it out in quirks mode,
     // which the editor's preview (a streamed shell) is not in.
     const drawn = `<!DOCTYPE html>${withoutUnusedPreloads(
-      await renderToStream(() => <NoHydration><Page result={result} clientEntry={context.clientEntry} scheme={scheme} origin={url.origin} query={url.searchParams} /></NoHydration>, renderOptions),
+      await renderToStream(() => <NoHydration><Page result={result} clientEntry={context.clientEntry} scheme={scheme} origin={url.origin} path={url.pathname} query={url.searchParams} /></NoHydration>, renderOptions),
     )}`;
     const html = options.finishHtml ? options.finishHtml(drawn) : drawn;
     if (!result.page) {

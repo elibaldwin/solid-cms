@@ -2,6 +2,7 @@ import { editable } from "@cms/solid/edit";
 import { For, Show } from "solid-js";
 import { Icon } from "../../icons/Icon";
 import { publicHref } from "../../links";
+import { BreadcrumbLd } from "../../ld";
 
 interface Crumb {
   title?: string;
@@ -43,6 +44,7 @@ export default function Breadcrumb(props: { currentPage?: string; hideHomePage?:
           </li>
         </Show>
       </ol>
+      <BreadcrumbLd trail={pages()} current={props.currentPage?.trim() ? { title: props.currentPage.trim() } : undefined} />
     </nav>
   );
 }

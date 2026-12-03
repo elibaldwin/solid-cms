@@ -79,4 +79,32 @@ await put("category", 9, { name: "Inlets", url: "/inlets/", description: "Where 
 // A tag's index named for something else, with and without a description.
 await put("tag-index-page", 12, { title: "Visas", path: "/tags/sea-walls/index", categoryTag: ["sea-walls"], category: id(1), description: "Every wall that holds the sea back." });
 await put("tag-index-page", 13, { title: "Visas", path: "/tags/tide-pools/index", categoryTag: ["tide-pools"], category: id(1) });
+// LD-3: an article whose trail and charts are written as structured data where they are drawn.
+const tides = (id: string, title: string, subtitle: string | undefined, csv: string | undefined) => ({
+  id,
+  type: "Chart wrapper",
+  props: {
+    title,
+    ...(subtitle ? { subtitle } : {}),
+    ...(csv ? { csv: { url: csv } } : {}),
+    sources: [
+      { agencyName: "Tide Office", sourceName: "Gauge readings" },
+      { agencyName: "Tide Office", sourceName: "Buoy logs" },
+      { agencyName: "Harbor Board", sourceName: "Harbor log" },
+    ],
+  },
+});
+await put("article-page", 16, {
+  title: "Harbor tides by month",
+  path: "/articles/harbor-tides",
+  category: id(1),
+  publishedTimestamp: "2026-03-06",
+  updatedTimestamp: "2026-03-06",
+  image: { url: "https://cdn.usafacts.org/invented/harbor-tides.png" },
+  blocks: [
+    tides("monthly", "How high the tide rose in each harbor", "Meters above low water, month by month", "https://cdn.usafacts.org/invented/harbor-tides.csv"),
+    tides("short", "Tides", "In meters", "https://cdn.usafacts.org/invented/short.csv"),
+    tides("drawn", "How high the tide rose in each harbor, drawn from the chart", "Meters above low water", undefined),
+  ],
+});
 await db.close();

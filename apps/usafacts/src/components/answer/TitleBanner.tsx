@@ -6,6 +6,7 @@ import { useShell } from "./shell";
 import { publicHref } from "../../links";
 import { part } from "../../fidelity";
 import { Icon } from "../../icons/Icon";
+import { BreadcrumbLd, currentPath } from "../../ld";
 
 const THEMES = new Set(["indigo", "green", "purple", "lavender", "blue", "dark-magenta", "brand-content"]);
 
@@ -66,6 +67,7 @@ export default function TitleBanner(props: { pageBanner?: PageBanner; children: 
                     )}
                   </For>
                 </ol>
+                <BreadcrumbLd trail={shell.trail} current={{ title: shell.title ?? "", url: currentPath() }} />
               </nav>
             </Show>
             <h1 class="uf-banner-title" aria-label={shell.title}>

@@ -5,6 +5,7 @@ import { bannerTheme } from "./theme";
 import { publicHref } from "../../links";
 import { part } from "../../fidelity";
 import { BannerWaves, bannerIconUrl } from "../answer/TitleBanner";
+import { BreadcrumbLd, currentPath } from "../../ld";
 
 export interface Crumb {
   title: string;
@@ -32,6 +33,7 @@ export default function PageBanner(props: { title: string; description?: string;
                   )}
                 </For>
               </ol>
+              <BreadcrumbLd trail={props.trail} current={{ title: props.title, url: currentPath() }} />
             </nav>
           </Show>
           <h1 class="uf-banner-title" data-cms-edit={editable("title")}>

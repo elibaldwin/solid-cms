@@ -3,7 +3,8 @@ export { Embeds, PageIsland, PublishedBlocks, hasInteractiveBlocks, unknownCompo
 export { blockMarks, setBlockMarks } from "./marks";
 export { hydrateIslands } from "./hydrateIslands";
 export { LayoutContext, Page, Region, type Layout, type LayoutParts } from "./layout";
-export { missingIslands, type IslandMap } from "./islands";
+export { SiteContext, useSite, type Site } from "./site";
+export { missingIslands, scriptJson, type IslandMap } from "./islands";
 export { withoutUnusedPreloads } from "./preloads";
 export { PreviewBlocks } from "./preview/PreviewBlocks";
 export { createBlockRegistry, type BlockRegistry } from "./preview/registry";

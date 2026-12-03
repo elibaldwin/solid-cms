@@ -352,6 +352,7 @@ test("TYPES-1: Pages folds in the navigation, All pages first, then each page ty
 test("TYPES-2: a page type's list is a page list: rows open the page editor, New sets the type, the tree's order, and the type's own fields filter and show", async ({ page }) => {
   await page.goto("/admin/content/blogPage");
   await expect(page.getByRole("heading", { name: "Blog pages", level: 1 })).toBeVisible();
+  await expect(page.locator("tbody tr td:nth-child(3)").nth(1)).toBeVisible();
   const addresses = await page.locator("tbody tr td:nth-child(3)").allTextContents();
   expect(addresses.length).toBeGreaterThan(1);
   expect(addresses.every((address) => address.startsWith("/blog/"))).toBe(true);

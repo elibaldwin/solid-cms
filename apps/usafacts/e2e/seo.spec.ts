@@ -25,7 +25,7 @@ const head = async (page: Page, path: string) => {
       card: meta("twitter:card"),
       site: meta("twitter:site"),
       twitterImage: meta("twitter:image"),
-      jsonLd: [...document.querySelectorAll('script[type="application/ld+json"]')].map((script) => JSON.parse(script.textContent ?? "null")),
+      jsonLd: [...document.head.querySelectorAll('script[type="application/ld+json"]')].map((script) => JSON.parse(script.textContent ?? "null")),
     };
   });
 };
@@ -135,4 +135,32 @@ test("LD-1: a basic page's video takes the place of the one its SEO field names;
   expect(types(jsonLd)).toEqual(["Dataset", "VideoObject"]);
   expect(jsonLd[1]).toMatchObject({ "@id": "https://www.youtube.com/watch?v=h4rb0rf1lm5", name: "Harbor films", description: "Every harbor, on film." });
   expect((jsonLd[1] as Record<string, unknown>).uploadDate).toMatch(ISO);
+});
+
+test("LD-3: a trail is written as a BreadcrumbList where it is drawn, and a chart given a CSV, with a title and subtitle of 50 characters or more, as a Dataset", async ({ page }) => {
+  await page.goto("/articles/harbor-tides");
+  const origin = new URL(page.url()).origin;
+  const body = await page.evaluate(() => [...document.body.querySelectorAll('script[type="application/ld+json"]')].map((script) => JSON.parse(script.textContent ?? "null")));
+  expect(body).toEqual([
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: `${origin}/` },
+        { "@type": "ListItem", position: 2, name: "Coves", item: `${origin}/coves/` },
+        { "@type": "ListItem", position: 3, name: "Harbor tides by month", item: `${origin}/articles/harbor-tides` },
+      ],
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "Dataset",
+      name: "How high the tide rose in each harbor",
+      description: "How high the tide rose in each harbor Meters above low water, month by month",
+      distribution: { "@type": "DataDownload", contentUrl: "https://cdn.usafacts.org/invented/harbor-tides.csv", encodingFormat: "text/csv" },
+      creator: [
+        { "@type": "Organization", name: "Tide Office" },
+        { "@type": "Organization", name: "Harbor Board" },
+      ],
+    },
+  ]);
 });

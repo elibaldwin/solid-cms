@@ -3,6 +3,7 @@ import { Image, type ImageAsset } from "@cms/solid/image";
 import { For, Show } from "solid-js";
 import AnalyticsVideo from "./AnalyticsVideo";
 import { publicHref } from "../../links";
+import { BreadcrumbLd } from "../../ld";
 import { Icon } from "../../icons/Icon";
 import { LayoutGrid } from "../layout/LayoutGrid";
 
@@ -35,6 +36,8 @@ export default function VideoBanner(props: {
   byline?: Person[];
   jumpLinkText?: string;
   jumpLinkAnchorId?: string;
+  /** Drawn by a page from its own fields, whose trail is written as structured data too (LD-3). */
+  pageTrail?: boolean;
   id?: string;
   class?: string;
 }) {
@@ -70,6 +73,9 @@ export default function VideoBanner(props: {
                     </li>
                   </Show>
                 </ol>
+                <Show when={props.pageTrail}>
+                  <BreadcrumbLd trail={crumbs()} current={current() ? { title: current()!, url: props.currentPageUrl?.trim() || undefined } : undefined} />
+                </Show>
               </nav>
             </Show>
             <Show when={props.episodeNumber?.trim()}>

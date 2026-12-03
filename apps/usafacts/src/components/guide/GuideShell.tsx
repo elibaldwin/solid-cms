@@ -5,6 +5,7 @@ import { createMemo, For, Show } from "solid-js";
 import { firstWord, imageOf, sectionAnchor } from "./anchor";
 import GuidesList, { type GuideLink } from "./GuidesList";
 import { publicHref } from "../../links";
+import { BreadcrumbLd } from "../../ld";
 import { Icon } from "../../icons/Icon";
 import { part } from "../../fidelity";
 import { GridItem } from "../layout/GridItem";
@@ -76,6 +77,7 @@ export default function GuideShell(props: { fields: Record<string, unknown>; que
                     )}
                   </For>
                 </ol>
+                <BreadcrumbLd trail={trail()} current={{ title: text("title") ?? "" }} />
               </nav>
             </Show>
             <Show when={text("preTitle")}>
