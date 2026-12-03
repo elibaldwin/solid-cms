@@ -60,6 +60,21 @@ test("DIFF-1: a draft's changes are listed in words, from its status: blocks add
   expect(words).not.toMatch(/\bhero\b|\bfirst\b|\bfourth\b|[{}]|"type"/);
 });
 
+test("DIFF-1: opening a page with unpublished changes and reviewing them writes nothing, so its updated time stays", async ({ page }) => {
+  const made = await pageWithDraft(page.request, "diff-untouched", { blocks: [text("first", "Tides rose in May.")] }, { blocks: [text("first", "Tides rose in June.")] });
+  const revision = async () => (await call(page.request, "loadPage", made.id)).revision;
+  const before = await revision();
+  await openChanges(page, made.id);
+  await page.keyboard.press("Escape");
+  await expect(changes(page)).toBeHidden();
+  await page.getByRole("button", { name: "Published · unpublished changes" }).click();
+  await expect(changes(page).getByRole("list", { name: "Changes" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  // Past the autosave's pause.
+  await page.waitForTimeout(2500);
+  expect(await revision()).toBe(before);
+});
+
 test("DIFF-2: the published page and the draft are drawn side by side at one width, the changed blocks outlined in both, and a line of the list brings its block into view in both", async ({ page }) => {
   const blocks = Array.from({ length: 12 }, (_, n) => text(`p${n}`, long(n)));
   const draft = blocks.map((block, n) => (n === 10 ? text("p10", `${long(10)} Revised.`) : block));

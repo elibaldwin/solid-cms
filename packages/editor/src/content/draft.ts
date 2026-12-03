@@ -54,6 +54,8 @@ export function createDraft(options: DraftOptions) {
   let revision: string | undefined;
   /** Bumped by every edit: a write that began at another generation leaves the draft dirty. */
   let generation = 0;
+  /** The generation last loaded or written: a save at it has nothing to write. */
+  let written = 0;
   let status: SaveStatus = "clean";
   let conflict = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -85,12 +87,15 @@ export function createDraft(options: DraftOptions) {
     clearTimeout(timer);
     return inTurn(async () => {
       const began = generation;
+      // Saving with no edit since the last load or write would only move the entry's updated time.
+      if (kind === "save" && began === written && !conflict) return true;
       const data = options.read();
       set({ save: "saving" });
       const api = options.api();
       const result = await call(() => (kind === "publish" ? api.publishEntry(options.id(), data, revision) : api.saveDraft(options.id(), data, revision)));
       // A refused publish may still have saved the draft first: its revision is the one to send next.
       revision = result.revision ?? revision;
+      if (result.ok) written = began;
       const later = generation !== began;
       if (result.ok) set({ save: later ? "dirty" : kind === "publish" ? "clean" : "saved", issues: [], ...(kind === "publish" ? { published: true, draft: false, publishedAt: new Date().toISOString() } : { draft: result.draft ?? true }) });
       else set({ save: later ? "dirty" : "failed", issues: result.conflict ? [] : result.issues, ...(result.conflict ? { conflict: true } : {}) });
@@ -108,6 +113,7 @@ export function createDraft(options: DraftOptions) {
     loaded(at: string | undefined, fields: { published: boolean; draft: boolean; publishedAt?: string | undefined }): void {
       clearTimeout(timer);
       revision = at;
+      written = generation;
       set({ save: "clean", conflict: false, issues: [], published: fields.published, draft: fields.draft, publishedAt: fields.publishedAt ?? null });
     },
     /** The entry was changed here. */
