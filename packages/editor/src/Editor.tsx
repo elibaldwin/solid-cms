@@ -162,6 +162,12 @@ export function Editor(props: EditorOptions & { api: EditorApi }) {
     setPreference,
   };
 
+  // An address for a type the site doesn't have (a list, an entry or a new one) says so, rather than listing nothing.
+  const unknownType = () => {
+    const type = view("list")?.type ?? view("entry")?.type;
+    return type !== undefined && !props.config.types.has(type) && type !== FRAGMENT_TYPE ? type : undefined;
+  };
+
   return (
     <EnvProvider value={env}>
       <ToastProvider>
@@ -182,6 +188,7 @@ export function Editor(props: EditorOptions & { api: EditorApi }) {
                         <AssetLibrary />
                       </Match>
                       <Match when={view("asset")}>{(asset) => <AssetDetail id={asset().id} />}</Match>
+                      <Match when={unknownType()}>{(type) => <UnknownType type={type()} />}</Match>
                       <Match when={view("list")}>{(list) => <EntryList type={list().type} />}</Match>
                       <Match when={view("entry")}>
                         {(entry) => (
@@ -252,4 +259,16 @@ export function mountEditor(root: HTMLElement, options: EditorOptions): () => vo
   // The server's frame (NAV-3) goes in the same task as the editor arrives: no frame is painted in between.
   root.replaceChildren();
   return render(() => <Editor {...options} api={options.api ?? httpEditorApi(options.basePath)} />, root);
+}
+
+/** What an address for a type the site doesn't have shows. */
+function UnknownType(props: { type: string }) {
+  const env = useEnv();
+  return (
+    <EmptyState title="This page doesn't exist." description={`This site has no content called "${props.type}".`}>
+      <a class="cms-button" data-variant="secondary" {...env.router.link(env.basePath)}>
+        Back to pages
+      </a>
+    </EmptyState>
+  );
 }

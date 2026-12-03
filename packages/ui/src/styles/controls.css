@@ -203,6 +203,10 @@
   line-height: var(--cms-leading-tight);
   color: var(--cms-text-muted);
 }
+/* A note the editor adds to a field's help (a set-once field's) starts a line of its own. */
+.cms-field-help {
+  white-space: pre-line;
+}
 .cms-field-error {
   color: var(--cms-danger);
 }

@@ -60,7 +60,7 @@ export function PropsPanel(props: {
   };
   const fixed = (field: AnyField) => (props.entry ? fixedOf(field) : undefined);
   const asked = (field: AnyField): AnyField =>
-    props.entry === "new" && fixed(field) === "once" ? { ...field, options: { ...field.options, help: field.options.help ? `${field.options.help} ${ONCE_NOTE}` : ONCE_NOTE } } : field;
+    props.entry === "new" && fixed(field) === "once" ? { ...field, options: { ...field.options, help: field.options.help ? `${field.options.help.trim()}\n${ONCE_NOTE}` : ONCE_NOTE } } : field;
   const input = ([name, field]: [string, AnyField]) => (
     <Show when={isShown(field.options.showIf, current()) && !(props.entry === "new" && fixed(field) === "system")}>
       <Show

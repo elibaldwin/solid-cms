@@ -12,7 +12,10 @@ test("LOCK-1 and LOCK-2: an author's handle is asked for when they are made and 
   await expect(page.getByRole("heading", { name: "New author" })).toBeVisible();
   const handle = page.getByLabel("Handle", { exact: true });
   await expect(handle).toBeEditable();
-  await expect(page.getByText("The end of the author's address, as in /authors/ada. Can't be changed once the entry is made.")).toBeVisible();
+  const help = page.getByText("The end of the author's address, as in /authors/ada. Can't be changed once the entry is made.");
+  await expect(help).toBeVisible();
+  // The note starts a line of its own, whatever the help ends with.
+  expect(await help.evaluate((element) => (element as HTMLElement).innerText)).toBe("The end of the author's address, as in /authors/ada.\nCan't be changed once the entry is made.");
   await expect(page.getByText("Posts", { exact: true })).toHaveCount(0);
   await page.getByLabel("Name", { exact: true }).fill("Kai");
   await handle.fill("kaiw");

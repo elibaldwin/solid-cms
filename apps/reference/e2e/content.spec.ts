@@ -201,3 +201,15 @@ test("CACHE-1: a new entry that a page's query matches purges that page, and so 
   expect(gone.cache).toBe("miss");
   expect(gone.body).toContain("Nothing here yet.");
 });
+
+test("an address for a type the site doesn't have says the page doesn't exist, with no list and no New button", async ({ page }) => {
+  for (const address of ["/admin/content/search-page", "/admin/content/made-up", "/admin/content/made-up/new", "/admin/content/made-up/abc"]) {
+    await page.goto(address);
+    await expect(page.locator("main").getByText("This page doesn't exist.", { exact: true })).toBeVisible();
+    await expect(page.getByText(/This site has no content called "(search-page|made-up)"\./)).toBeVisible();
+    await expect(page.getByRole("link", { name: /^New / })).toHaveCount(0);
+    await expect(page.getByRole("table")).toHaveCount(0);
+  }
+  await page.getByRole("link", { name: "Back to pages" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+});
