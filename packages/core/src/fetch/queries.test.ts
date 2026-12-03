@@ -4,7 +4,7 @@ import { page } from "../schema/config";
 import { f, type QueryList } from "../schema/fields";
 import { type } from "../schema/types";
 import type { InvalidationEvent } from "../cache/invalidation";
-import { block, comp, setup } from "../test/fixture";
+import { block, comp, entriesOf, listed, setup } from "../test/fixture";
 import { PAGE_READ_STEPS } from "../db/instrument";
 
 const topic = type("topic", { name: f.text({ required: true }) });
@@ -220,11 +220,12 @@ describe("CACHE-1: a query's results are dependencies", () => {
     await listingPage("/q-deps-all", [block("Featured")]);
     const news = (await cms.fetchPage("/q-deps-news")).deps;
     const all = (await cms.fetchPage("/q-deps-all")).deps;
-    expect(news).toContain(ids.posts[7]!);
-    expect(news).toContain(ids.news);
-    expect(news).toContain(`type:post:topic=${ids.news}`);
-    expect(news).not.toContain("type:post");
-    expect(all).toContain("type:post");
+    // A list is one tag, keyed by the value it filters on (DEPS-2); the entries it lists aren't named.
+    expect(news).not.toContain(ids.posts[7]!);
+    expect(entriesOf(news)).toContain(ids.news);
+    expect(listed(news, ids.news)).toBe(true);
+    expect(listed(news)).toBe(false);
+    expect(listed(all)).toBe(true);
 
     const events: InvalidationEvent[] = [];
     const stop = cms.onInvalidate((event) => void events.push(event));
@@ -239,7 +240,7 @@ describe("CACHE-1: a query's results are dependencies", () => {
     // Moving it to news changes both the topic it leaves and the one it joins.
     await cms.save(fresh, { title: "p10", publishedOn: "2026-01-10", topic: ids.news, featured: true });
     await cms.publish(fresh);
-    expect(events.at(-1)!.tags).toEqual(expect.arrayContaining([`type:post:topic=${ids.sport}`, `type:post:topic=${ids.news}`, "type:post", fresh]));
+    expect(listed(events.at(-1)!.tags, ids.sport) && listed(events.at(-1)!.tags, ids.news)).toBe(true);
     expect(touches(news)).toBe(true);
 
     await cms.unpublish(fresh);

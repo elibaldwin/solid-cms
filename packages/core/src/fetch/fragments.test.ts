@@ -8,7 +8,7 @@ import { f, type QueryList } from "../schema/fields";
 import { fragmentType, type } from "../schema/types";
 import { PublishBlockedError, ReferencedError, type GlobalSelect } from "../server";
 import { type InvalidationEvent } from "../cache/invalidation";
-import { comp, entriesOf, setup } from "../test/fixture";
+import { comp, entriesOf, listed, setup } from "../test/fixture";
 import { PAGE_READ_STEPS } from "../db/instrument";
 
 const category = type("category", { name: f.text({ required: true }) });
@@ -121,7 +121,7 @@ describe("FRAG-6: fetching", () => {
 
     // The page depends on every fragment at every depth, on what they reference, and on what their queries list.
     expect(entriesOf(result.deps)).toEqual(expect.arrayContaining([ids.home, ids.a, ids.b, ids.c, ids.saw, ids.other, ids.toys]));
-    expect(result.deps).toEqual(expect.arrayContaining([`type:product:category=${ids.toys}`, `type:product:category=${ids.tools}`]));
+    expect(listed(result.deps, ids.toys) && listed(result.deps, ids.tools)).toBe(true);
   });
 
   test("READ-1: fragments nested as deep as the config allows read in the same round trips as a page with none", async () => {

@@ -1,5 +1,6 @@
 import { type InvalidationEvent, type InvalidationListener } from "./cache/invalidation";
 import { viewTags } from "./cache/deps";
+import { changedListTags, keysBefore } from "./cache/lists";
 import { codePageFor } from "./schema/code-pages";
 import type { Db } from "./db/types";
 import { quote, tableName } from "./schema/names";
@@ -7,7 +8,6 @@ import { createFinder, type Finder, type LooseFindOptions } from "./fetch/find";
 import { createBrowser, type Browser } from "./fetch/browse";
 import type { ExternalSources } from "./fetch/external";
 import { createPageFetcher, type PageFetcher } from "./fetch/page";
-import { entryTags } from "./cache/tags";
 import type { Migration } from "./migrate/runner";
 import { FRAGMENT_TYPE, type Block } from "./schema/blocks";
 import { regionBlock, regionOfFragment, regionShapeProblem, type AccessRules, type CmsConfig, type CmsUser, type TypeHooks } from "./schema/config";
@@ -174,10 +174,13 @@ export function createCms(options: {
     // A notification carries at most 8000 bytes, so a long list of tags goes in several.
     for (const tags of chunkTags(event.tags)) await db.query("select pg_notify($1, $2)", [INVALIDATION_CHANNEL, JSON.stringify({ origin, event: { ...event, tags } })]);
   }
-  /** What a change to one entry purges (DEPS-1): its views that read what changed, and the lists it was in or is in now. */
-  async function changeTags(id: string, type: string, before: Record<string, unknown> | null, after: Record<string, unknown> | null): Promise<string[]> {
-    const tags = await viewTags(config, db, [{ id, type, before, after }]);
-    return [...new Set([...tags, ...entryTags(config, type, before ?? undefined), ...entryTags(config, type, after ?? undefined)])];
+  /**
+   * What a change to one entry purges: its views that read what changed (DEPS-1), and the lists it could join or leave or
+   * whose fields it changed (DEPS-2). `keys` is what `keysBefore` read before the change.
+   */
+  async function changeTags(id: string, type: string, before: Record<string, unknown> | null, after: Record<string, unknown> | null, keys?: Map<string, string[]>): Promise<string[]> {
+    const changes = [{ id, type, before, after }];
+    return [...new Set([...(await viewTags(config, db, changes)), ...(await changedListTags(config, db, changes, keys))])];
   }
   async function after<K extends "afterSave" | "afterPublish" | "afterUnpublish">(hook: K, type: string, context: Parameters<NonNullable<TypeHooks[K]>>[0]) {
     for (const hooks of config.hooksFor(type)) await (hooks[hook] as ((context: unknown) => unknown) | undefined)?.(context);
@@ -291,17 +294,18 @@ export function createCms(options: {
       async publish(id) {
         const entry = await allowEntry("publish", id);
         const before = entry ? ((await store.get(id, "published"))?.data ?? null) : null;
+        const keys = entry ? await keysBefore(config, db, [{ id, type: entry.type }]) : undefined;
         const changed = await store.publish(id);
         if (changed) {
           const now = entry ? ((await store.get(id, "published"))?.data ?? null) : null;
-          if (entry) await emit({ reason: "publish", entry: id, tags: await changeTags(id, entry.type, before, now) });
+          if (entry) await emit({ reason: "publish", entry: id, tags: await changeTags(id, entry.type, before, now, keys) });
           if (entry) await after("afterPublish", entry.type, { type: entry.type, id, user });
         }
         return changed;
       },
       async unpublish(id) {
         const entry = await allowEntry("publish", id);
-        const tags = entry ? await changeTags(id, entry.type, (await store.get(id, "published"))?.data ?? null, null) : [id];
+        const tags = entry ? await changeTags(id, entry.type, (await store.get(id, "published"))?.data ?? null, null, await keysBefore(config, db, [{ id, type: entry.type }])) : [id];
         await store.unpublish(id);
         await emit({ reason: "unpublish", entry: id, tags });
         if (entry) await after("afterUnpublish", entry.type, { type: entry.type, id, user });
@@ -312,7 +316,7 @@ export function createCms(options: {
         const entry = await allowEntry("update", id);
         // Nothing references an entry that can be deleted, but its own page and the lists it was in were built from it.
         const published = entry ? await store.get(id, "published") : null;
-        const tags = published ? await changeTags(id, published.type, published.data, null) : [];
+        const tags = published ? await changeTags(id, published.type, published.data, null, await keysBefore(config, db, [{ id, type: published.type }])) : [];
         await store.delete(id);
         if (published) await emit({ reason: "delete", entry: id, tags });
       },

@@ -1,5 +1,5 @@
 import { chooseEntries, expect, publish, test } from "@cms/e2e";
-import { headerDeps } from "./pages";
+import { entriesOf, headerDeps } from "./pages";
 
 // These tests create and change structured entries, so they run one after another.
 test.describe.configure({ mode: "serial" });
@@ -167,9 +167,9 @@ test("CACHE-1: a new entry that a page's query matches purges that page, and so 
   };
   const first = await listed();
   expect(first.body).toContain("Nothing here yet.");
-  // The query is filtered to one category, so the page depends on products of that category, not on every product.
-  const own = ["cat-list", "page-cache-list", "settings", "type:product:category=cat-list"];
-  expect(first.tags).toEqual([...own, ...headerDeps].sort());
+  // The query is filtered to one category, so the page's list is tagged by that category, not by every product (DEPS-2).
+  expect(entriesOf(first.tags)).toEqual(["cat-list", "page-cache-list", "settings", ...headerDeps].sort());
+  expect(first.tags.filter((tag) => tag.startsWith("l:"))).toEqual([expect.stringMatching(/^l:\w+:cat-list$/)]);
   expect((await listed()).cache).toBe("hit");
   await listed("/about");
 
@@ -190,8 +190,8 @@ test("CACHE-1: a new entry that a page's query matches purges that page, and so 
   const after = await listed();
   expect(after.cache).toBe("miss");
   expect(after.body).toContain("Listed lamp, $40.00");
-  // The new product is one more thing the page was built from.
-  expect(after.tags).toHaveLength(own.length + headerDeps.length + 1);
+  // The list's one tag covers what joins it: the page's tags don't grow with its members.
+  expect(after.tags).toEqual(first.tags);
   expect((await listed("/about")).cache).toBe("hit");
 
   await page.getByRole("button", { name: "Delete" }).click();

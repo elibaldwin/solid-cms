@@ -13,6 +13,11 @@ export const pages = [
 ] as const;
 
 /** What every page depends on besides its own content: the header's menu and the pages it links to, and the footer, which is a fragment. */
+/** The entries a page's tags name, an entry's views counted as the entry; not its lists' or its globals' tags. */
+export const entriesOf = (tags: readonly string[]) => [...new Set(tags.filter((tag) => !/^[lg]:/.test(tag)).map((tag) => tag.split("~")[0]!))].sort();
+/** Every page reads the site's settings and the menu as globals: any change to an entry of those types purges it. */
+export const globalTags = ["g:menu", "g:siteSettings"];
+
 export const headerDeps = ["frag-footer", "menu-main", "page-about", "page-blog-hello", "page-product-mug", "page-shop", "page-tabs"];
 
 export const components = [

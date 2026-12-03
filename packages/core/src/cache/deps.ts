@@ -32,6 +32,9 @@ export const linkView = (pageType: string): string => viewKey({ type: pageType, 
 
 export const viewTag = (id: string, key: string): string => `${id}~${key}`;
 
+/** The tag of a page's globals of a type: a change to an entry of the type can change which one a global picks. */
+export const globalTag = (type: string): string => `g:${type}`;
+
 export interface View {
   key: string;
   watched: ReadonlySet<string>;
@@ -113,7 +116,7 @@ export function changedFields(change: EntryChange): Set<string> | "all" {
 const fieldOfPath = (path: string) => path.split(/[.#/]/)[0]!;
 
 /**
- * The tags a set of changes purges (DEPS-1): each entry's own tag, the tags of its views that read a field that changed,
+ * The tags a set of changes purges (DEPS-1): each entry's own tag and its type's for globals, its views that read a field that changed,
  * and for an entry that came or went, the views that read the reference of each entry referring to it, with that
  * entry's own tag. What a publish does here depends on the config and on what refers to the entry, never on the pages.
  */
@@ -123,6 +126,7 @@ export async function viewTags(config: Config, db: Pick<Db, "query">, changes: r
   const cameOrWent: string[] = [];
   for (const change of changes) {
     tags.add(change.id);
+    tags.add(globalTag(change.type));
     const changed = changedFields(change);
     if (changed === "all") cameOrWent.push(change.id);
     for (const view of byType.get(change.type) ?? []) {

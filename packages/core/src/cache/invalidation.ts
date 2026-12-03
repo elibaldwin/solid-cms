@@ -5,7 +5,8 @@ export interface InvalidationEvent {
   entry: string;
   /**
    * What may have changed (DEPS-1): the entry's own tag, its views that read what changed (`<id>~<view>`), the views of
-   * what refers to it when it comes or goes, and the query tags it answers to ("type:post", "type:post:category=news").
+   * what refers to it when it comes or goes, the lists it joins, leaves or changes in (DEPS-2: `l:<list>`, `l:<list>:<value>`), and
+   * its type's globals (`g:<type>`).
    */
   tags: string[];
 }

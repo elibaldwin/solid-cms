@@ -321,7 +321,8 @@ export function planPageFetch(config: Config, stage: Stage, globals: Record<stri
     ["blocks", "p.blocks"],
     ["refs", plan.refs],
     ["createdAt", `(select e.created_at from ${ENTRIES} e where e.id = p.entry_id)`],
-    ["updatedAt", `(select e.updated_at from ${ENTRIES} e where e.id = p.entry_id)`],
+    // A published read is as of the published version: a draft saved since doesn't move it (draft_base is its time).
+    ["updatedAt", `(select case when p.stage = 'published' then coalesce(e.draft_base, e.updated_at) else e.updated_at end from ${ENTRIES} e where e.id = p.entry_id)`],
     ["publishedAt", `(select e.published_at from ${ENTRIES} e where e.id = p.entry_id)`],
   ]);
   const branches = [...(coded ? [code] : []), ...entries];

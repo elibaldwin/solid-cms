@@ -40,7 +40,13 @@ test("DEPS-3: after changes of every kind, every page whose read changed is amon
     await seedDemo(cms, createAssetLibrary({ cms, storage: fileStorage({ dir: media, baseUrl: "/media" }), transformer: sharpTransformer() }));
     await ensureRegions(cms, config);
 
-    const entries = async () => (await raw.query<{ id: string; type: string; published: boolean }>("select id, type, published_at is not null as published from cms_entries order by id")).rows;
+    // In the order the run first saw them, not by id: a new entry's id is random, and a seed replays the same steps.
+    const order = new Map<string, number>();
+    const entries = async () => {
+      const rows = (await raw.query<{ id: string; type: string; published: boolean }>("select id, type, published_at is not null as published from cms_entries order by created_at, id")).rows;
+      for (const row of rows) if (!order.has(row.id)) order.set(row.id, order.size);
+      return rows.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+    };
     const paths = async () => {
       const found: string[] = [];
       for (const type of config.pages.keys()) found.push(...(await raw.query<{ path: string }>(`select path from ${quote(tableName(type))} where stage = 'published'`)).rows.map((row) => row.path));
@@ -234,6 +240,7 @@ test("DEPS-3: after changes of every kind, every page whose read changed is amon
       let what: string | undefined;
       try {
         what = await kinds[kind]!(await entries());
+        if (process.env.DEPS_DEBUG && step === STEPS - 1) console.log("last change:", kind, what, JSON.stringify(events));
       } catch {
         refused++;
       }
@@ -244,7 +251,7 @@ test("DEPS-3: after changes of every kind, every page whose read changed is amon
         if (!before.page) continue;
         const after = now.get(path)!;
         const purged = before.deps.some((tag) => tags.has(tag));
-        if (before.json !== after.json && !purged) stale.push(`step ${step} (${what ?? kind}): ${path} changed and wasn't purged. Replay: DEPS_SEED=${SEED} DEPS_STEPS=${step + 1}`);
+        if (before.json !== after.json && !purged) stale.push(`step ${step} (${what ?? kind}): ${path} changed and wasn't purged. Replay: DEPS_SEED=${SEED} DEPS_STEPS=${step + 1}${process.env.DEPS_DEBUG ? `\npurged: ${[...tags].join(" ")}\nread: ${before.deps.join(" ")}\ndiffers at: ${(() => { let i = 0; while (before.json[i] === after.json[i]) i++; return `${before.json.slice(Math.max(0, i - 300), i + 200)}\n=== now ===\n${after.json.slice(Math.max(0, i - 300), i + 200)}`; })()}` : ""}`);
         if (purged && before.json === after.json) purgedUnchanged++;
         else if (purged) purgedChanged++;
       }
@@ -315,6 +322,63 @@ test("DEPS-1: a page that reaches an entry through a reference is purged only wh
     expect(await after("/cards", edit(target, { path: "/linked-moved" }))).toEqual({ purged: true, changed: true });
     // A draft shows once it is published, and the page that refers to it is purged then.
     expect(await after("/waiting", () => cms.publish(draft))).toEqual({ purged: true, changed: true });
+  } finally {
+    await raw.close();
+  }
+}, 120_000);
+
+test("DEPS-2: a list is purged when an entry joins or leaves it or changes what it filters on, sorts by or shows, and only where its filter's value is shared", async () => {
+  const raw = await createTestDb();
+  try {
+    await migrate(raw, config, migrations);
+    const events: InvalidationEvent[] = [];
+    const cms = createCms({ config, db: raw, migrations, onInvalidate: [(event) => void events.push(event)] });
+    const made = async (type: string, data: Data) => {
+      const id = await cms.create(type, data);
+      await cms.publish(id);
+      return id;
+    };
+    const kitchen = await made("category", { name: "Kitchen", slug: "kitchen" });
+    const garden = await made("category", { name: "Garden", slug: "garden" });
+    const kettle = await made("product", { name: "Kettle", slug: "kettle", price: 40, description: "Boils water.", category: kitchen });
+    await made("product", { name: "Pan", slug: "pan", price: 30, category: kitchen });
+    const hose = await made("product", { name: "Hose", slug: "hose", price: 20, category: garden });
+    const shelf = (category: string) => [{ id: "shelf", type: "ProductList", props: { heading: "Shelf", category } }];
+    await made("landingPage", { title: "Kitchen", path: "/kitchen", blocks: shelf(kitchen) });
+    await made("landingPage", { title: "Garden", path: "/garden", blocks: shelf(garden) });
+    await made("landingPage", { title: "Plain", path: "/plain", blocks: [] });
+    const kettlePage = await made("productPage", { title: "Kettle", path: "/products/kettle", product: kettle, blocks: [] });
+    await made("productPage", { title: "Hose", path: "/products/hose", product: hose, blocks: [] });
+    const paths = ["/kitchen", "/garden", "/plain", "/products/kettle", "/products/hose"];
+
+    /** The pages a change purges, among those it is asked about. */
+    const purges = async (change: () => Promise<unknown>) => {
+      const read = await Promise.all(paths.map(async (path) => ({ path, deps: (await cms.fetchPage(path)).deps })));
+      events.length = 0;
+      await change();
+      const tags = new Set(events.flatMap((event) => event.tags));
+      return read.filter(({ deps }) => deps.some((tag) => tags.has(tag))).map(({ path }) => path);
+    };
+    const edit = (id: string, fields: Data) => async () => {
+      await cms.save(id, { ...(await cms.get(id))!.data, ...fields });
+      await cms.publish(id);
+    };
+
+    // A member's field no list reads purges no other page: only the product's own page, which shows it.
+    expect(await purges(edit(kettle, { description: "Boils water fast." }))).toEqual(["/products/kettle"]);
+    // A field the list shows purges only the lists of the same category.
+    expect(await purges(edit(kettle, { price: 45 }))).toEqual(["/kitchen", "/products/kettle"]);
+    // A new member, the same.
+    expect(await purges(() => made("product", { name: "Whisk", slug: "whisk", price: 5, category: kitchen }))).toEqual(["/kitchen"]);
+    // A member that moves leaves one list and joins the other.
+    expect(await purges(edit(kettle, { category: garden }))).toEqual(["/kitchen", "/garden", "/products/kettle"]);
+    // A page whose list holds only itself is purged by no other page's publish: its title, its address, a new page.
+    expect(await purges(edit(kettlePage, { title: "Kettle, again" }))).toEqual(["/products/kettle"]);
+    expect(await purges(edit(kettlePage, { path: "/products/kettle-2" }))).toEqual(["/products/kettle"]);
+    paths[3] = "/products/kettle-2";
+    expect(await purges(() => made("productPage", { title: "Kettle elsewhere", path: "/products/kettle-3", product: kettle, blocks: [] }))).toEqual(["/products/kettle-2"]);
+    // A second page for the hose joins the hose page's list.
+    expect(await purges(() => made("productPage", { title: "Hose elsewhere", path: "/products/hose-2", product: hose, blocks: [] }))).toEqual(["/products/hose"]);
   } finally {
     await raw.close();
   }

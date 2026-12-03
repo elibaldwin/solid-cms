@@ -6,7 +6,7 @@ import { f } from "./schema/fields";
 import { type } from "./schema/types";
 import { codePageClashes, type Cms } from "./server";
 import type { Db } from "./db/types";
-import { setup } from "./test/fixture";
+import { listed as listsAll, reaches, setup } from "./test/fixture";
 
 // ROUTE-1 and ROUTE-2: a page declared in code, read with its queries in the page's one statement, ahead of any entry
 // at its address; one found by a query is there only while the query finds something.
@@ -71,12 +71,12 @@ test("ROUTE-1: a code page is read with its queries and head in one statement, a
   const found = await cms.fetchPage("/search", { url: { q: "run" } });
   expect(found.page).toMatchObject({ id: "", type: "search", path: "/search", blocks: [], head: { title: "Search (1)" } });
   expect(found.page?.queries?.stories?.items).toEqual([expect.objectContaining({ title: "A run" })]);
-  expect(found.deps).toContain("type:story");
+  expect(listsAll(found.deps)).toBe(true);
 
   const listed = await cms.fetchPage("/sport/index");
   expect(listed.page).toMatchObject({ type: "listing", fields: { slug: "sport", kind: "listing" }, head: { title: "Sport (listing)", noindex: true } });
   expect(listed.page?.queries?.stories?.items).toHaveLength(1);
-  expect(listed.deps.some((tag) => tag.startsWith("type:topic"))).toBe(true);
+  expect(listed.deps.some((tag) => tag.startsWith("l:"))).toBe(true);
 });
 
 test("ROUTE-2: a code page comes before an entry at its address; one whose found finds nothing leaves the address to the entry", async () => {
@@ -86,10 +86,12 @@ test("ROUTE-2: a code page comes before an entry at its address; one whose found
   const before = await cms.fetchPage("/weather/index");
   expect(before.page).toMatchObject({ id: here, type: "landingPage" });
   // The fall-through depends on the listing's query, so a topic made later drops the cached page.
-  expect(before.deps.some((tag) => tag.startsWith("type:topic"))).toBe(true);
-
+  const tags: string[] = [];
+  const stop = cms.onInvalidate((event) => void tags.push(...event.tags));
   const weather = await cms.create("topic", { name: "Weather", slug: "weather" });
   await cms.publish(weather);
+  stop();
+  expect(reaches(before.deps, tags)).toBe(true);
   expect((await cms.fetchPage("/weather/index")).page).toMatchObject({ type: "listing", head: { title: "Weather (listing)" } });
   expect((await cms.fetchPage("/nothing/index")).page).toBeNull();
   expect((await cms.fetchPage("/search/more")).page).toBeNull();

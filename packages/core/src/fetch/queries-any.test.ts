@@ -3,7 +3,7 @@ import { defineConfig } from "../config/define";
 import { page } from "../schema/config";
 import { f, type QueryList } from "../schema/fields";
 import { type } from "../schema/types";
-import { block, comp, setup } from "../test/fixture";
+import { block, comp, reaches, setup } from "../test/fixture";
 import { PAGE_READ_STEPS } from "../db/instrument";
 
 const topic = type("topic", { name: f.text({ required: true }) });
@@ -72,9 +72,16 @@ describe("NEEDS-2: a query over several types", () => {
     expect(titles(fetched!.blocks[0]!.props.items)).toEqual(["here", "n1", "s2"]);
   });
 
-  test("a page depends on every type the query reads", async () => {
+  test("a new entry of each type the query reads purges the page: the list is newest first", async () => {
     const { deps } = await ctx.cms.fetchPage("/stories/here");
-    expect(deps).toEqual(expect.arrayContaining(["type:story", "type:note"]));
+    for (const kind of ["story", "note"] as const) {
+      const tags: string[] = [];
+      const stop = ctx.cms.onInvalidate((event) => void tags.push(...event.tags));
+      // A note marked to skip lists nowhere, so the lists below stay as they are; it is newer than all of them.
+      await publish(kind, `new-${kind}`, kind === "note" ? { kind: "skip" } : {});
+      stop();
+      expect(reaches(deps, tags)).toBe(true);
+    }
   });
 
   test("a query over several types that doesn't fit the schema is rejected when the config loads", () => {

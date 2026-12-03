@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { For, Match, Switch } from "solid-js";
+import { For, Match, Show, Switch } from "solid-js";
 import RichText from "./components/RichText";
 
 interface Post {
@@ -30,6 +30,7 @@ interface Product {
  */
 export default function PageView(props: { type: string; fields: Record<string, unknown>; queries?: Record<string, unknown>; children: JSX.Element }) {
   const posts = () => (props.queries?.posts as List<Listed> | undefined)?.items ?? [];
+  const listings = () => (props.queries?.listings as List<{ title: string; path: string }> | undefined)?.items ?? [];
   const list = () => (
     <ul class="post-list">
       <For each={posts()}>
@@ -63,6 +64,13 @@ export default function PageView(props: { type: string; fields: Record<string, u
                 {product().category?.name} · ${product().price.toFixed(2)}
               </p>
               <p>{product().description}</p>
+              <Show when={listings().length > 1}>
+                <nav aria-label="Listings of this product">
+                  <ul>
+                    <For each={listings()}>{(listing) => <li><a href={listing.path}>{listing.title}</a></li>}</For>
+                  </ul>
+                </nav>
+              </Show>
             </article>
           )}
         </Match>

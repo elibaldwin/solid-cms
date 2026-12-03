@@ -3,7 +3,7 @@ import { defineConfig } from "../config/define";
 import { page } from "../schema/config";
 import { f } from "../schema/fields";
 import { type } from "../schema/types";
-import { comp, setup } from "../test/fixture";
+import { comp, listed, reaches, setup } from "../test/fixture";
 import { PAGE_READ_STEPS } from "../db/instrument";
 
 // NEEDS-2: what a real site's pages ask of queries, shaped like the import's busiest cases.
@@ -116,8 +116,20 @@ test("NEEDS-2: a page type's queries, in, or, conditions through a reference, a 
   // A block's own query: every tag of a list, and a category among several on either of two fields.
   expect(titles(page?.blocks[2]!.props.results, "title")).toEqual(["a-elsewhere"]);
   expect(titles(page?.blocks[2]!.props.anyResults, "title")).toEqual(["a-elsewhere", "a-snow"]);
-  // What the queries read through references and reverse lookups changes the page too.
-  expect(deps).toEqual(expect.arrayContaining(["type:answerPage", "type:guidePage", "type:geo"]));
+  // A list filtered by a value is tagged by it (DEPS-2).
+  expect(listed(deps, "q-rain")).toBe(true);
+  // What the queries read through references and reverse lookups changes the page too: a sibling's place, a guide.
+  for (const [id, change] of [["g-ada", { name: "Ada County, ID" }], ["guide-rain", { title: "Rain, a guide" }]] as const) {
+    const was = (await ctx.cms.get(id))!.data;
+    const tags: string[] = [];
+    const stop = ctx.cms.onInvalidate((event) => void tags.push(...event.tags));
+    await ctx.cms.save(id, { ...was, ...change });
+    await ctx.cms.publish(id);
+    stop();
+    expect(reaches(deps, tags)).toBe(true);
+    await ctx.cms.save(id, was);
+    await ctx.cms.publish(id);
+  }
 });
 
 test("NEEDS-2: a list condition left empty doesn't filter, and mistakes are refused when the config loads", async () => {

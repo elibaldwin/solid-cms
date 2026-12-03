@@ -47,7 +47,7 @@ export function callEffects(call: string, args: unknown[], answer: unknown): { w
 }
 
 /** A page's dependencies from its cache tags: entry ids, not the type tags its queries add. */
-export const pageReads = (cacheTag: string | undefined) => (cacheTag ?? "").split(",").filter((tag) => tag !== "" && !tag.includes(":"));
+export const pageReads = (cacheTag: string | undefined) => [...new Set((cacheTag ?? "").split(",").filter((tag) => tag !== "" && !tag.includes(":")).map((tag) => tag.split("~")[0]!))];
 
 export const auditDir = () => process.env.CMS_E2E_AUDIT;
 

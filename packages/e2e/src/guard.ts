@@ -162,13 +162,13 @@ export async function guard(options: GuardOptions): Promise<GuardResult> {
       const wrote = existsSync(progressFile) ? statSync(progressFile).mtimeMs : 0;
       if (elapsed > options.limits.usualSeconds * 2000) {
         stopped = "time";
-        reason = `it ran ${duration(elapsed / 1000)}, twice its usual ${duration(options.limits.usualSeconds)}`;
+        reason = `ran ${duration(elapsed / 1000)} (usual ${duration(options.limits.usualSeconds)}, limit twice that)`;
       } else if (mb > memoryMb) {
         stopped = "memory";
-        reason = `it and what it started held ${mb} MB, over its ${memoryMb} MB`;
+        reason = `memory usage hit ${mb} MB (limit ${memoryMb} MB)`;
       } else if (options.limits.progress && Date.now() - Math.max(started, wrote) > quietMs) {
         stopped = "quiet";
-        reason = `it wrote no progress for ${duration(quietMs / 1000)}`;
+        reason = `no progress for ${duration(quietMs / 1000)}`;
       }
       if (stopped) return end();
     }
@@ -193,7 +193,7 @@ export async function guard(options: GuardOptions): Promise<GuardResult> {
     const reached = ours ? progressLine(state, Date.now()) : "no progress written";
     const at = new Date().toISOString();
     writeState(progressFile, ours ? { ...state, state: "failed", phase: `stopped by the guard: ${reason}`, updatedAt: at } : { name: options.name, done: 0, total: 0, startedAt: new Date(started).toISOString(), updatedAt: at, state: "failed", phase: `stopped by the guard: ${reason}`, pid: root });
-    print(`guard: ${options.name} was stopped after ${duration(seconds)}: ${reason}. It had reached: ${reached}. The most it held was ${peakMb} MB.`);
+    print(`guard: ${options.name} was stopped after ${duration(seconds)}: ${reason}. It had reached: ${reached}. Peak memory: ${peakMb} MB.`);
   } else print(`guard: ${options.name} ended with ${code} in ${duration(seconds)} (usually ${duration(options.limits.usualSeconds)}), holding at most ${peakMb} MB (its limit ${memoryMb} MB).`);
   return { code, ...(stopped ? { stopped } : {}), peakMb, seconds };
 }

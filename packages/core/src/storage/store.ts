@@ -9,8 +9,8 @@ import type { CodePageDef } from "../schema/code-pages";
 import { upgradeData } from "../migrate/versions";
 import type { Migration } from "../migrate/runner";
 import { ENTRIES, IMPORT_CHECKS, IMPORT_COLUMNS, IMPORT_REFS, MIGRATIONS, PROVENANCE, REDIRECTS, REFS, SCHEDULE, VERSIONS, decodeRow, encodeValue, literal, modelOf, placeholder, quote, tableName, type Stage } from "../schema/names";
-import { entryTags } from "../cache/tags";
 import { viewTags, type EntryChange } from "../cache/deps";
+import { changedListTags, keysBefore } from "../cache/lists";
 import { cloneBlock } from "../content/ops";
 import { newBlockId } from "../content/templates";
 import { FRAGMENT_TYPE, walkBlocks, type Block } from "../schema/blocks";
@@ -635,6 +635,7 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         );
         const existing = new Map(rows.map((row) => [row.id, row]));
         const before = await publishedData(tx, rows);
+        const keys = await keysBefore(config, tx, rows);
         const loaded: { id: string; type: string }[] = [];
         // Paths taken by other pages, already in or earlier in this batch.
         const paths = batch.filter((entry) => config.pages.has(entry.type) && typeof entry.data.path === "string").map((entry) => entry.data.path as string);
@@ -670,14 +671,13 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
             await writeImported(tx, def, entry, data, Boolean(was), { source, hash: hashes.get(entry)! }, draft && "data" in draft ? draft.data : undefined);
             result.loaded++;
             loaded.push({ id: entry.id, type: def.name });
-            if (entry.published) for (const tag of entryTags(config, def.name, data)) tags.add(tag);
           }
         }
-        // DEPS-1: the views of each entry loaded that read what changed, and the lists it was in.
+        // The views of each entry loaded that read what changed (DEPS-1), and the lists it was in or is in now (DEPS-2).
         const after = await publishedData(tx, loaded);
         const changes: EntryChange[] = loaded.map(({ id, type }) => ({ id, type, before: before.get(id) ?? null, after: after.get(id) ?? null }));
-        for (const change of changes) if (change.before) for (const tag of entryTags(config, change.type, change.before)) tags.add(tag);
         for (const tag of await viewTags(config, tx, changes)) tags.add(tag);
+        for (const tag of await changedListTags(config, tx, changes, keys)) tags.add(tag);
       });
       options.onBatch?.({ loaded: result.loaded, unchanged: result.unchanged, skipped: result.skipped.length });
     };

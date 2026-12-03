@@ -9,8 +9,8 @@ import { externalSlots, resolveExternal, type ExternalSources } from "./external
 import { planContentUses, planPageFetch, planPageUses, planRefResolve, type GlobalSelect, type PageUses } from "./plan";
 import { applyQueryRows, openQueryResult, urlParamsGiven, type QueryRow } from "./queries";
 import { PAGE_BLOCK, querySites } from "../schema/queries";
-import { queryTags } from "../cache/tags";
-import { collectViews } from "../cache/deps";
+import { listTags } from "../cache/lists";
+import { collectViews, globalTag, stripViews } from "../cache/deps";
 import { isQuery, type QueryList } from "../schema/fields";
 import { codePageFor, type CodePageHead } from "../schema/code-pages";
 
@@ -37,8 +37,9 @@ export interface PageResult<Globals = Record<string, unknown>> {
   page: FetchedPage | null;
   globals: Globals;
   /**
-   * The page's dependency set: the id of every entry and asset that was read, and a tag for each query on the page
-   * ("type:post", or "type:post:category=news" for a query filtered to one reference).
+   * The page's dependency set: the id of each entry read whole, a view (`<id>~<view>`) of each one read through a
+   * reference, one tag per list on the page (`l:<list>`, or `l:<list>:<value>` for one filtered by a value), and `g:<type>`
+   * for each of its globals' types.
    */
   deps: string[];
   /**
@@ -164,6 +165,8 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
     const globals = stripNulls(rows[0]?.globals ?? {}) as Globals;
     const deps = new Set<string>();
     collectViews(globals, deps, true);
+    // Which entry a global picks can change without the one it picked changing: a page depends on the type too.
+    for (const global of Object.values(options.globals ?? {})) deps.add(globalTag(global.type));
     // Dependencies are read before rich text is put together, while each reference is still there by itself.
     unwrapRich(config, globals);
 
@@ -189,8 +192,8 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
     }
     // Queries are answered by the id a block has once fragments are filled in, so they are placed after that.
     const queries = rows[0]?.queries ?? [];
-    // A list's entries, each read whole, as before DEPS-2.
-    collectViews(queries, deps, true);
+    // A list is its own tag (DEPS-2), not its entries'.
+    stripViews(queries);
     // The page type's own queries: one result each, for the page and for the blocks that read them.
     const pageQueries = Object.fromEntries(
       queries
@@ -202,10 +205,10 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
     );
     const trees = [data.blocks as Block[], ...Object.values(standalone)];
     for (const tree of trees) {
-      for (const tag of queryTags(config, tree, { url, page: raw ? { ...raw.fields, id: raw.id } : {} })) deps.add(tag);
+      for (const tag of listTags(config, tree, { url, page: raw ? { ...raw.fields, id: raw.id } : {} })) deps.add(tag);
       applyQueryRows(config, tree, queries, url, pageQueries);
     }
-    if (raw) for (const tag of queryTags(config, [], { url, page: { ...raw.fields, id: raw.id } }, raw.type)) deps.add(tag);
+    if (raw) for (const tag of listTags(config, [], { url, page: { ...raw.fields, id: raw.id } }, raw.type)) deps.add(tag);
     unwrapRich(config, data);
     unwrapRich(config, standalone);
     // Ids in other systems, everywhere in what was read: one call per source, after the one database round trip.

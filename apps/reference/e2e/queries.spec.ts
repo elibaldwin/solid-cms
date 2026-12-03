@@ -28,9 +28,10 @@ test("PLAT-1: a list is filled by a query and paged through the URL", async ({ p
 
 test("CACHE-1: a page with a list depends on its query, and each page of the list is cached apart", { tag: "@prod" }, async ({ request }) => {
   const first = await get(request, "/journal");
-  // The page depends on the posts it lists, on what they reference, and on the query itself.
-  expect(first.tags).toEqual(expect.arrayContaining(["page-journal", "post-drafts", "post-islands", "author-lin", "type:blogPost"]));
-  expect(first.tags).not.toContain("post-hello");
+  // The page depends on its list as one tag, not on each post it lists (DEPS-2).
+  expect(first.tags).toContain("page-journal");
+  expect(first.tags.filter((tag) => tag.startsWith("l:"))).toHaveLength(1);
+  expect(first.tags.filter((tag) => tag.startsWith("post-"))).toEqual([]);
   expect((await get(request, "/journal")).cache).toBe("hit");
   await get(request, "/journal?page=2");
   const second = await get(request, "/journal?page=2");

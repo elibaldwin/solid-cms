@@ -342,6 +342,8 @@ export default defineConfig({
           select: { name: true, price: true, description: true, image: true, category: { name: true }, related: true },
         }),
       },
+      // Every page that lists the same product, the page itself among them: links between them when there are several.
+      queries: { listings: f.query("productPage", { select: { title: true, path: true }, where: { product: { page: "product" } }, orderBy: { path: "asc" }, limit: 20 }) },
       allow: [richText, section, grid, productCard, button],
     }),
   ],

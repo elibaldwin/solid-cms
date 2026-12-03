@@ -80,7 +80,9 @@ export const block = (type: string, props: Record<string, unknown> = {}, slots?:
   ...(slots ? { slots } : {}),
 });
 
-/** The entries a page's tags name: an entry's own tag, or one of its views (`<id>~<view>`). */
-export const entriesOf = (deps: readonly string[]) => [...new Set(deps.map((tag) => tag.split("~")[0]!))].sort();
+/** The entries a page's tags name: an entry's own tag, or one of its views (`<id>~<view>`); not a list's or a global's. */
+export const entriesOf = (deps: readonly string[]) => [...new Set(deps.filter((tag) => !/^[lg]:/.test(tag)).map((tag) => tag.split("~")[0]!))].sort();
+/** Whether a page carries a list's tag keyed by this value, or, with none, a list's own tag. */
+export const listed = (deps: readonly string[], value?: string) => deps.some((tag) => tag.startsWith("l:") && (value === undefined ? tag.split(":").length === 2 : tag.endsWith(`:${value}`)));
 /** Whether a purge of these tags reaches a page that carries these. */
 export const reaches = (deps: readonly string[], tags: readonly string[]) => deps.some((tag) => tags.includes(tag));

@@ -29,8 +29,8 @@ describe("GUARD-1: a long run stops itself", () => {
     const { result, lines, progressFile } = await run("time", { limits: { usualSeconds: 0.5 }, cmd: startsChildren("time", "sleep 60") });
     expect(result).toMatchObject({ code: 1, stopped: "time" });
     expect(result.seconds).toBeLessThan(10);
-    expect(lines.at(-1)).toMatch(/^guard: time was stopped after \d+s: it ran .*, twice its usual .*\. It had reached: no progress written\./);
-    expect(failed(progressFile)).toMatchObject({ state: "failed", phase: expect.stringMatching(/^stopped by the guard: it ran/) });
+    expect(lines.at(-1)).toMatch(/^guard: time was stopped after \d+s: ran \S+ \(usual \S+, limit twice that\)\. It had reached: no progress written\. Peak memory: \d+ MB\.$/);
+    expect(failed(progressFile)).toMatchObject({ state: "failed", phase: expect.stringMatching(/^stopped by the guard: ran \S+ \(usual \S+, limit twice that\)$/) });
     expect(started("time").filter(alive)).toEqual([]);
   });
 
@@ -39,7 +39,7 @@ describe("GUARD-1: a long run stops itself", () => {
     const { result, lines } = await run("memory", { limits: { usualSeconds: 60, memoryMb: 150 }, cmd: startsChildren("memory", hold) });
     expect(result).toMatchObject({ code: 1, stopped: "memory" });
     expect(result.peakMb).toBeGreaterThan(150);
-    expect(lines.at(-1)).toMatch(/it and what it started held \d+ MB, over its 150 MB/);
+    expect(lines.at(-1)).toMatch(/memory usage hit \d+ MB \(limit 150 MB\)/);
     expect(started("memory").filter(alive)).toEqual([]);
   });
 
@@ -48,8 +48,8 @@ describe("GUARD-1: a long run stops itself", () => {
     const write = `echo '{"name":"quiet","done":3,"total":10,"startedAt":"2026-12-03T00:00:00.000Z","updatedAt":"2026-12-03T00:00:00.000Z","state":"running","pid":1}' > ${progressFile}; sleep 60`;
     const { result, lines } = await run("quiet", { limits: { usualSeconds: 60, progress: true }, quietMs: 1000, progressFile, cmd: startsChildren("quiet", write) });
     expect(result).toMatchObject({ code: 1, stopped: "quiet" });
-    expect(lines.at(-1)).toMatch(/it wrote no progress for 1s\. It had reached: quiet: 3 of 10 \(30%\)/);
-    expect(failed(progressFile)).toMatchObject({ state: "failed", phase: "stopped by the guard: it wrote no progress for 1s" });
+    expect(lines.at(-1)).toMatch(/no progress for 1s\. It had reached: quiet: 3 of 10 \(30%\)/);
+    expect(failed(progressFile)).toMatchObject({ state: "failed", phase: "stopped by the guard: no progress for 1s" });
     expect(started("quiet").filter(alive)).toEqual([]);
   });
 
