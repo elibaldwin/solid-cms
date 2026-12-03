@@ -48,7 +48,7 @@ export function AppShell(props: { current: string | null; children: JSX.Element 
       go("Redirects", `${env.basePath}/redirects`, "old addresses moved pages"),
       ...[...env.config.pages.keys()].map((name) => ({ ...go(typeListLabel(env.config, name), `${env.basePath}/content/${name}`, "list pages"), detail: "Pages" })),
       ...structured().map((def) => ({ ...go(typeListLabel(env.config, def.name), `${env.basePath}/content/${def.name}`, "list content"), ...(def.group ? { detail: def.group } : {}) })),
-      ...pages().map((page) => go(page.title || "Untitled", `${env.basePath}/pages/${encodeURIComponent(page.id)}`, page.path)),
+      ...pages().map((page) => ({ ...go(page.title || "Untitled", `${env.basePath}/pages/${encodeURIComponent(page.id)}`), ...(page.path ? { detail: page.path } : {}) })),
       // A layout region is selected on the page last opened that draws it, or else the home page (REGION-4).
       ...[...env.config.regions.values()].map(
         (region): Command => ({

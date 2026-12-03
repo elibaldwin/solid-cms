@@ -256,7 +256,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
         ...(query.filter ? { filter: query.filter } : {}),
         ...(query.search ? { search: query.search } : {}),
         ...(pages ? { searchFields: ["title", "path"] } : {}),
-        ...(query.sort ? { sort: { column: query.sort.field, direction: query.sort.direction } } : pages ? { sort: { column: "tree" as const } } : {}),
+        ...(query.sort ? { sort: { column: query.sort.field, direction: query.sort.direction } } : pages ? { sort: { column: "tree" as const }, rank: true } : { rank: true }),
         ...(query.exclude ? { exclude: query.exclude } : {}),
         select,
         limit,
@@ -547,6 +547,8 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
       also,
       ...(query.search ? { search: query.search, searchFields: ["filename", "alt", "credit", "folder"] } : {}),
       sort: query.sort ? { column: query.sort.field, direction: query.sort.direction } : { column: "filename", direction: "asc" },
+      // RANK-3: a file whose name or alt text has a word starting with the search before one holding it inside a word.
+      ...(query.sort ? {} : { rank: true }),
       select: ASSET_ROW,
       limit,
       offset,

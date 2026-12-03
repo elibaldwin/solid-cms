@@ -27,11 +27,41 @@ const matches = (command: Command, query: string) => {
     .every((word) => text.includes(word));
 };
 
+const ARTICLES = new Set(["the", "a", "an"]);
+const wordsOf = (text: string) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+/**
+ * RANK-1: how well a command's label answers the query, best first: the label is the words typed, starts with them,
+ * has a word starting with each, holds them; then a match found only in its address, type or keywords.
+ */
+export function rank(label: string, query: string): number {
+  const typed = wordsOf(query);
+  const named = wordsOf(label);
+  if (typed.length === 0) return 0;
+  // "The Viz Lab" is what "viz lab" names.
+  const bare = ARTICLES.has(named[0] ?? "") && !ARTICLES.has(typed[0] ?? "") ? named.slice(1) : named;
+  if (bare.join(" ") === typed.join(" ")) return 0;
+  if (bare.join(" ").startsWith(typed.join(" "))) return 1;
+  if (typed.every((word) => named.some((each) => each.startsWith(word)))) return 2;
+  const text = label.toLowerCase();
+  if (typed.every((word) => text.includes(word))) return 3;
+  return 4;
+}
+
+/** The commands that match, best first; those that rank alike keep their order. */
+export function ranked(commands: readonly Command[], query: string): Command[] {
+  return commands
+    .filter((command) => matches(command, query))
+    .map((command, index) => ({ command, index, score: rank(command.label, query) }))
+    .sort((a, b) => a.score - b.score || a.index - b.index)
+    .map((each) => each.command);
+}
+
 /** ⌘K: find a command by typing a few letters of it, and run it with Enter or a click. */
 export function CommandPalette(props: { open: boolean; commands: () => Command[]; onClose: () => void }) {
   const [query, setQuery] = createSignal("");
   const [active, setActive] = createSignal(0);
-  const shown = createMemo(() => (props.open ? props.commands().filter((command) => matches(command, query())).slice(0, 50) : []));
+  const shown = createMemo(() => (props.open ? ranked(props.commands(), query()).slice(0, 50) : []));
   createEffect(
     () => props.open,
     (open) => {

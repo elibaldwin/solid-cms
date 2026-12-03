@@ -4,6 +4,7 @@ import { ASSET_TYPE } from "../schema/fields";
 import { ENTRIES, REFS, columnName, literal, quote, tableName } from "../schema/names";
 import type { Db } from "../db/types";
 import { likeWord, searchWords } from "../schema/words";
+import { labelField } from "../schema/summary";
 
 /** What the editor's lists ask for (FILTER-3): one page of entries of one type, or of every page type, as the server filters, counts, sorts and pages them. */
 export interface BrowseOptions {
@@ -16,6 +17,8 @@ export interface BrowseOptions {
   /** Words looked for in `searchFields`, or in each type's text fields. */
   search?: string;
   searchFields?: readonly string[];
+  /** RANK-2: the search's best matches first, then the sort within each: for a sort nobody chose. */
+  rank?: boolean;
   /** A column, or "tree": by address, a page right before those under it. Unsorted lists go by id. */
   sort?: { column: string; direction: "asc" | "desc" } | { column: "tree"; direction?: "asc" | "desc" };
   /** Fields read for each row. */
@@ -176,8 +179,20 @@ export function planBrowse(config: Config, options: BrowseOptions): { sql: strin
                 : sort.column === PUBLISHED_COLUMN
                   ? "e.published_at"
                   : field(sort.column);
+    // RANK-2, RANK-3: a search lists the best matches first, as the palette does (RANK-1).
+    const typed = (options.search ?? "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    const named = type === ASSET_TYPE ? ["filename", "alt"] : [labelField(def)].filter((name): name is string => name !== undefined);
+    const scoreOf = (name: string) => {
+      const norm = `btrim(regexp_replace(lower(coalesce(${field(name)}, '')), '[^[:alnum:]]+', ' ', 'g'))`;
+      const bare = `regexp_replace(${norm}, '^(the|a|an) ', '')`;
+      const phrase = param(typed.join(" "));
+      const starts = typed.map((word) => `(' ' || ${norm}) like ${param(`% ${word}%`)}`).join(" and ");
+      const within = typed.map((word) => `${norm} like ${param(`%${word}%`)}`).join(" and ");
+      return `case when ${bare} = ${phrase} or ${norm} = ${phrase} then 0 when starts_with(${bare}, ${phrase}) or starts_with(${norm}, ${phrase}) then 1 when ${starts} then 2 when ${within} then 3 else 4 end`;
+    };
+    const rank = !options.rank || typed.length === 0 || named.length === 0 ? "0" : named.length === 1 ? scoreOf(named[0]!) : `least(${named.map(scoreOf).join(", ")})`;
     // Ordered and paged by id alone: a row's values are read for the page of rows only.
-    return `select t.entry_id as id, ${literal(type)}::text as type, t.stage, ${key} as sort_key from ${from} where ${where}`;
+    return `select t.entry_id as id, ${literal(type)}::text as type, t.stage, ${rank} as rank, ${key} as sort_key from ${from} where ${where}`;
   };
   /** A page of one type's rows, as the list shows them: `$1` their ids, `$2` the stage each was listed in. */
   const reads = (type: string) => {
@@ -195,7 +210,7 @@ export function planBrowse(config: Config, options: BrowseOptions): { sql: strin
   };
   const rows = union(true);
   const counted = union(false);
-  const sql = `select * from (${rows.sql}) u order by u.sort_key ${direction} nulls last, u.id asc limit ${Math.max(0, Math.floor(options.limit))} offset ${Math.max(0, Math.floor(options.offset))}`;
+  const sql = `select * from (${rows.sql}) u order by u.rank asc, u.sort_key ${direction} nulls last, u.id asc limit ${Math.max(0, Math.floor(options.limit))} offset ${Math.max(0, Math.floor(options.offset))}`;
   return { sql, params: rows.params, countSql: `select count(*)::int as count from (${counted.sql}) u`, countParams: counted.params, dropped, reads };
 }
 

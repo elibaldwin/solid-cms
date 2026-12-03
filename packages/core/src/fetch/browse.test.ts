@@ -223,3 +223,17 @@ describe("REF: what refers to what, from the reference index", () => {
     expect(await ctx.cms.usageCounts(ids.hammer!, "published")).toEqual([]);
   });
 });
+
+test("RANK-2, RANK-3: a search nobody sorted lists the best matches first, a title before an address, keeping the sort within each; a chosen sort, which isn't ranked, wins", async () => {
+  for (const [title, path] of [["Labs and charts", "/viz-lab/charts"], ["Viz lab archive", "/archive"], ["The Viz Lab", "/the-viz-lab"], ["Old vizlabs", "/old"]]) await ctx.cms.create("guide", { title, path });
+  const titles = async (more: Partial<BrowseOptions>) => (await ctx.cms.browse({ types: ["guide", "story"], pages: true, select: ["title"], searchFields: ["title", "path"], search: "viz lab", sort: { column: "tree" }, limit: 50, offset: 0, ...more })).rows.map((row) => row.values.title);
+  expect(await titles({ rank: true })).toEqual(["The Viz Lab", "Viz lab archive", "Old vizlabs", "Labs and charts"]);
+  expect(await titles({})).toEqual(["Viz lab archive", "Old vizlabs", "The Viz Lab", "Labs and charts"]);
+  expect(await titles({ sort: { column: "title", direction: "asc" } })).toEqual(["Labs and charts", "Old vizlabs", "The Viz Lab", "Viz lab archive"]);
+});
+
+test("RANK-3: an asset whose file name or alt text has a word starting with the search comes before one holding it inside a word", async () => {
+  for (const [filename, alt] of [["citizenship.pdf", ""], ["harbor.jpg", "A ship at dusk"], ["ship-plan.png", ""], ["shipping.csv", ""]]) await ctx.cms.create("asset", { url: `/media/${filename}`, filename, alt });
+  const found = await ctx.cms.browse({ types: ["asset"], select: ["filename"], search: "ship", searchFields: ["filename", "alt"], sort: { column: "filename", direction: "asc" }, rank: true, limit: 50, offset: 0 });
+  expect(found.rows.map((row) => row.values.filename)).toEqual(["harbor.jpg", "ship-plan.png", "shipping.csv", "citizenship.pdf"]);
+});
