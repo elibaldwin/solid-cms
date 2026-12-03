@@ -753,6 +753,8 @@ I had asked whether the date-and-time field should say "UTC" or take local time,
 
 Now TZ-1 to TZ-4 (section 3.18), in M68. What I added on my own reading, for the owner to undo: a value the export gives at exactly midnight UTC is a day someone picked, so the import keeps that day in Pacific time (TZ-3; otherwise 237 article dates would show the day before); a day with no time is never moved; the field says so when the site will show another day than the one entered (TZ-4). What changes against the live site: 50 articles' published dates, whose time falls in the Pacific evening, show the day before live's.
 
+Later the same day, told that 629 answers' "updated" dates and 50 articles' published dates would show the day before the live site's, the owner: "the dates that fall in pacific evening are probably actually just rendering incorrectly on the live site; it's pretty common for things to be published at the end (or after the end) of the workday. if the live site's just rendering everything in UTC it's probably just a bug that wasn't caught i'd think". So ours is taken as right where the two differ for this reason.
+
 ## 65. A bun process at 16 GB (2026-12-02)
 
 The owner: "there was a bun process that hit 16GB of memory and started making my laptop stutter. was that the dev server? curious if there's a memory leak of some kind, or what made it get so high". Then, of the build session's new name: "i just restarted the session for an update so that's why the name changed" and "anything it run would have been before that restart".
