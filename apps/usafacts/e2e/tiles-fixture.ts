@@ -103,4 +103,18 @@ await page(20, "Shore kit", "/shore/kit", [
   },
   { id: "picker", type: "InteractiveChartWrapper", props: { title: "Pools", experienceType: "picker", prePickerTitle: "Pools counted in {location, select, US {the } other {}}", flourishIds: [{ id: "3333333" }, { id: "4444444" }] } },
 ]);
+// IMP-9: a featured visualization that picked a chart, drawn live in place of its image; on a page of its own, so the
+// editor's test of the kit asks no chart host.
+await page(21, "Kelp chart", "/shore/kelp-chart", [
+  {
+    id: "featured-chart",
+    type: "FeaturedVisualization",
+    props: {
+      url: "/shore/kelp-forests",
+      image: { asset: id(1) },
+      accessibleLabel: "Kelp depth by bay",
+      chart: { kind: "datawrapper", title: "Kelp depth", embedScript: '<div style="min-height:340px" id="datawrapper-vis-FvTall"><script type="text/javascript" defer src="https://datawrapper.dwcdn.net/FvTall/embed.js" charset="utf-8" data-target="#datawrapper-vis-FvTall"></script><noscript><img src="https://datawrapper.dwcdn.net/FvTall/full.png" alt="Kelp depth" /></noscript></div>' },
+    },
+  },
+]);
 await db.close();

@@ -26,6 +26,30 @@ async function otherHosts(page: Page) {
   return hosts;
 }
 
+test("IMP-9: a featured visualization draws the chart it picked live, scaled to fit: its own height up to 500 px from md, 262 px on a phone, and the card stays one link", async ({ page }) => {
+  const origin = new URL(test.info().project.use.baseURL!).host;
+  await page.route("**/*", (route: Route) => {
+    const url = new URL(route.request().url());
+    if (url.host === origin) return route.continue();
+    const said = url.pathname === "/FvTall/" ? `<script>parent.postMessage(${JSON.stringify(JSON.stringify({ "datawrapper-height": { FvTall: 900 } }))}, "*")</script>` : "";
+    return route.fulfill({ contentType: "text/html", body: `<!doctype html><title>Stand-in</title><body>${said}</body>` });
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/shore/kelp-chart");
+  const featured = page.locator("#featured-chart");
+  await featured.scrollIntoViewIfNeeded();
+  await expect(featured).toHaveAttribute("href", "/shore/kelp-forests");
+  const chart = featured.locator(".uf-scaled-chart");
+  await expect(chart.locator("iframe")).toHaveAttribute("src", /^https:\/\/datawrapper\.dwcdn\.net\/FvTall\//);
+  await expect(featured.locator(".uf-featured-viz-image")).toHaveCount(0);
+  const height = () => chart.evaluate((element) => Math.round(element.getBoundingClientRect().height));
+  await expect.poll(height).toBe(500);
+  // Inside the card nothing takes the pointer or focus: the card is the link.
+  expect(await chart.evaluate((element) => (element as HTMLElement).inert)).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(height).toBe(262);
+});
+
 test.describe("with no script", () => {
   test.use({ javaScriptEnabled: false });
 

@@ -1468,10 +1468,10 @@ export const imported = [
       }),
     },
   }),
-  component(deferred(() => import("../components/cards/FeaturedVisualization")), {
+  component(islands.FeaturedVisualization, {
     name: "FeaturedVisualization",
     label: "Featured Visualization",
-    mode: "static",
+    mode: "interactive",
     group: "Charts",
     props: {
       image: f.image({ label: "Visualization image", help: "Use transparent or white backgrounds" }),

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { fieldsOf, fixedOf, isImageField, itemOf, type AnyField, type FieldMap } from "@cms/core";
 import config from "../cms.config";
 import importConfig from "../import.config";
-import { featuredTarget } from "../src/components/cards/featured";
+import { featuredTarget, isDrawable } from "../src/components/cards/featured";
 import { highlightWords } from "../src/components/cards/highlight";
 
 /** Every field of every type and component, nested ones too, by its owner and dotted path. */
@@ -82,12 +82,13 @@ test("LEGACY-3: a highlighted card marks the first place its highlighted words a
   expect(highlightWords(already, "  ")).toBe(already);
 });
 
-test("LEGACY-3: a featured visualization leads to the page it picked when it has no destination, is named for it last, and shows a picked chart's picture", () => {
+test("LEGACY-3: a featured visualization leads to the page it picked when it has no destination, is named for it last, and draws a picked chart that has what its kind needs (IMP-9)", () => {
   const page = { path: "/articles/harbor-depths", title: "Which harbor is deepest?" };
-  expect(featuredTarget({ page })).toEqual({ href: "/articles/harbor-depths", named: "Which harbor is deepest?", picture: undefined });
+  expect(featuredTarget({ page })).toEqual({ href: "/articles/harbor-depths", named: "Which harbor is deepest?" });
   expect(featuredTarget({ url: "/elsewhere", accessibleLabel: "Depth by harbor", page })).toMatchObject({ href: "/elsewhere", named: "Depth by harbor" });
   const chart = { kind: "datawrapper", title: "Depths in meters", embedScript: '<iframe src="https://datawrapper.dwcdn.net/AbC12/1/"></iframe>' };
-  expect(featuredTarget({ page, chart })).toEqual({ href: "/articles/harbor-depths", named: "Depths in meters", picture: "https://datawrapper.dwcdn.net/AbC12/full.png" });
-  expect(featuredTarget({ chart: { kind: "flourish", id: 1 } }).picture).toBeUndefined();
-  expect(featuredTarget({})).toEqual({ href: undefined, named: undefined, picture: undefined });
+  expect(featuredTarget({ page, chart })).toEqual({ href: "/articles/harbor-depths", named: "Depths in meters" });
+  expect(featuredTarget({})).toEqual({ href: undefined, named: undefined });
+  expect([chart, { kind: "flourish", id: 1 }, { kind: "flourish", json: {} }, { kind: "flourish", remoteJsonUrl: "/chart.json" }, { kind: "flourish-embed", flourishId: "1" }].map(isDrawable)).toEqual([true, true, true, true, true]);
+  expect([undefined, { kind: "flourish" }, { kind: "flourish", id: "1" }, { kind: "flourish-embed" }, { kind: "datawrapper" }, { kind: "image" }].map(isDrawable)).toEqual([false, false, false, false, false, false]);
 });

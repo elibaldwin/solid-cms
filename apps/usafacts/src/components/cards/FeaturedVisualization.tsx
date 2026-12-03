@@ -4,16 +4,17 @@ import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { publicHref } from "../../links";
 import { Icon } from "../../icons/Icon";
-import { featuredTarget } from "./featured";
+import { featuredTarget, isDrawable, type PickedChart } from "./featured";
+import { ScaledChart } from "../charts/ScaledChart";
 
 const firstWords = (...values: (string | undefined)[]) => values.map((value) => value?.trim()).find(Boolean);
 
 /**
  * A chart's image on grey, as a link to where it is explored, with its button: below the image on a phone, in the
  * corner from md. With no destination it leads to the page it picked, and the link is named for the visualization, or
- * that page, so it isn't announced as just "Explore". A picked chart is shown as its picture in place of the image,
- * where its stored code names one. A title and a description, when given, sit above the visual (IMP-9). Its impression
- * isn't reported (QUIET-2).
+ * that page, so it isn't announced as just "Explore". A picked chart is drawn live in place of the image, as live's
+ * spotlight chart: its own height up to 500 px from md, 262 px on a phone (IMP-9). A title and a description, when
+ * given, sit above the visual. Its impression isn't reported (QUIET-2).
  */
 export default function FeaturedVisualization(props: {
   image?: ImageAsset;
@@ -31,7 +32,7 @@ export default function FeaturedVisualization(props: {
   const target = () => featuredTarget(props);
   const href = () => target().href;
   const name = () => (target().named ? `${label()}: ${target().named}` : undefined);
-  const chartPicture = () => target().picture;
+  const chart = () => (isDrawable(props.chart as PickedChart | undefined) ? (props.chart as PickedChart) : undefined);
   const card = (): JSX.Element => (
     <div class="uf-featured-viz-card">
       <Show when={firstWords(props.title) ?? firstWords(props.description)}>
@@ -49,8 +50,8 @@ export default function FeaturedVisualization(props: {
         </div>
       </Show>
       <div class="uf-featured-viz-visual">
-        <Show when={chartPicture()} fallback={<Show when={props.image}><Image class="uf-featured-viz-image" asset={props.image} alt="" sizes="(min-width: 64.0625rem) 60rem, 100vw" /></Show>}>
-          {(src) => <img class="uf-featured-viz-chart" src={src()} alt="" loading="lazy" />}
+        <Show when={chart()} fallback={<Show when={props.image}><Image class="uf-featured-viz-image" asset={props.image} alt="" sizes="(min-width: 64.0625rem) 60rem, 100vw" /></Show>}>
+          {(picked) => <ScaledChart chart={picked()} class="uf-featured-viz-chart" />}
         </Show>
       </div>
       <Show when={href()}>

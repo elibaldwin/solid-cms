@@ -29,3 +29,24 @@
 .uf-embed[data-state="failed"] .uf-embed-frame {
   display: none;
 }
+
+/* A picked chart drawn live in a card (ScaledChart.tsx): laid out at its design width, scaled down from the top to fit,
+   its box pulled up to the scaled height. */
+.uf-scaled-chart {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+.uf-scaled-chart-content {
+  flex: none;
+  width: var(--chart-width);
+  transform: scale(var(--chart-scale));
+  transform-origin: top center;
+  margin-bottom: calc(var(--chart-height) * (var(--chart-scale) - 1));
+}
+.uf-scaled-chart-content > *,
+.uf-scaled-chart-content iframe {
+  width: 100%;
+}
