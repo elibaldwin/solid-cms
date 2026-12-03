@@ -812,3 +812,9 @@ The owner: "oh I've been meaning to mention, at some point it would be nice to g
 
 The usafacts app sets no icon and no editor theme; the three demos set a product name, a mark and an accent. Live's favicon files aren't in the reference checkout or the kept copies, so they are asked from usafacts.org once each. Now BRAND-1 and BRAND-2, as M69, after M68.
 
+## 71. The fragment preview: the outline never goes away (2026-12-03)
+
+The owner, with the guide tile fragment open in a made-up page (the tile selected, its label and toolbar over its top edge): "my one comment on the fragment preview is that I'd like to be able to click outside the fragment and have the outline disappear so I can actually see what its outline looks like. right now the outline always shows and makes it a bit harder to see what the edges of the fragment look like".
+
+By design until now: with a fragment in scope, a click on the page around it does nothing, so the selection stays. Now PROTO-4, in M69.
+
