@@ -181,3 +181,37 @@ test("MATCH-8: the header slides away as the reader scrolls down past 80 px, and
   await expect(header).not.toHaveAttribute("data-hidden");
 });
 
+test("BRAND-2: the editor carries USAFacts' name, mark and magenta in both themes, with readable text on the accent, and so does the sign-in screen", async ({ browser, baseURL, page }) => {
+  const luminance = (color: string) => {
+    const hex = color.trim().replace("#", "");
+    const [r, g, b] = [0, 2, 4].map((at) => {
+      const channel = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+      return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    }) as [number, number, number];
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: string, b: string) => {
+    const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+    return (high + 0.05) / (low + 0.05);
+  };
+  for (const [theme, accent] of [["light", "#E1197A"], ["dark", "#F03E94"]] as const) {
+    await page.addInitScript((chosen) => localStorage.setItem("cms-theme", chosen), theme);
+    await page.goto("/admin");
+    await expect(page.locator(".cms-brand-name").first()).toHaveText("USAFacts");
+    await expect(page.locator(".cms-brand-logo").first()).toHaveAttribute("src", "/brand/mark.svg");
+    const read = (name: string) => page.locator("html").evaluate((html, property) => getComputedStyle(html).getPropertyValue(property).trim(), name);
+    expect([theme, await read("--cms-accent")]).toEqual([theme, accent]);
+    expect(contrast(accent, await read("--cms-accent-contrast"))).toBeGreaterThanOrEqual(4.5);
+  }
+  const signedOut = await browser.newContext({ baseURL });
+  try {
+    const signIn = await signedOut.newPage();
+    await signIn.goto("/admin/login");
+    await expect(signIn).toHaveTitle("Sign in · USAFacts");
+    await expect(signIn.locator(".cms-signin .cms-brand-name")).toHaveText("USAFacts");
+    await expect(signIn.locator(".cms-signin .cms-brand-logo")).toHaveAttribute("src", "/brand/mark.svg");
+    expect(await signIn.locator(".cms-signin .cms-brand-logo").evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+  } finally {
+    await signedOut.close();
+  }
+});
