@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { e2eDatabase, expect, openEditor, test } from "@cms/e2e";
+import { e2eDatabase, expect, openEditor, outline, test } from "@cms/e2e";
 
 // The answer page's interactive parts work with no script at all (COMP-2): the browser runs none here.
 test.describe.configure({ mode: "serial" });
@@ -65,7 +65,7 @@ test("QUIET-3, COMP-2: the A/B test draws its control only, the chat entry sends
 
 test.describe("in the editor", () => {
   test.use({ javaScriptEnabled: true });
-  test("AUTHOR-1: a drawn component's text is typed in place on the canvas, and an A/B test's variant is there to edit", async ({ page }, testInfo) => {
+  test("AUTHOR-1: a drawn component's text is typed in place on the canvas", async ({ page }, testInfo) => {
     execFileSync("bun", ["e2e/components-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
     const frame = await openEditor(page, `c${"6".padStart(31, "0")}`, { fresh: true });
     const question = frame.getByText("How are fish counted?");
@@ -84,7 +84,20 @@ test.describe("in the editor", () => {
     await page.keyboard.type("Ask the reef");
     await page.keyboard.press("Enter");
     await expect(chat).toHaveText("Ask the reef");
+  });
+
+  test("SAME-3, QUIET-3: the preview draws an A/B test's control only, as the page does, and its variant while a block inside it is selected", async ({ page }, testInfo) => {
+    execFileSync("bun", ["e2e/components-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
+    const frame = await openEditor(page, `c${"6".padStart(31, "0")}`, { fresh: true });
+    await expect(frame.getByText("The control's words.")).toBeVisible();
+    await expect(frame.getByText("The variant's words.")).toBeHidden();
+    await expect(frame.getByText(/A\/B tests are off/)).toBeHidden();
+    // The control's text, then the variant's.
+    const texts = outline(page).getByRole("treeitem", { name: "Rich text", exact: true });
+    await texts.nth(1).click();
     await expect(frame.getByText("The variant's words.")).toBeVisible();
+    await texts.nth(0).click();
+    await expect(frame.getByText("The variant's words.")).toBeHidden();
   });
 
   test("AUTHOR-2: in the editor, a table's rows past its first ones are drawn once See all is opened", async ({ page }, testInfo) => {
