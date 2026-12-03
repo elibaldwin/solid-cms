@@ -737,3 +737,10 @@ The plan's section 8.7 has the findings. Three faults went into M67 without a ch
 
 Found on the way: 392 metro areas with no slug, all made on 2024-08-28, 389 of them named by another metro area's display name, used by no answer. They are a third copy of the same places and show in the Place field's choices. The owner: "yeah if those extra metros are unreferenced by any page they can be dropped". Specified as IMP-8 in M67.
 
+## 63. Banner icons draw black on cards (2026-12-02)
+
+The owner, pointing at two "Keep exploring" cards whose thumbnails are a magnifying glass and a globe: "what's going on with these two card thumbnails? is something causing the svgs to render all black like a mask?"
+
+Cause: the banner icons fill their shapes with `currentColor` and draw their lines in black (118 of the 128 stored SVG files use `currentColor`). The page banner asks for its icon with the theme's icon colour; the card draws the stored file as a plain image, where `currentColor` is black. It has been so since the banner icon became a card's stand-in (THUMB-1, M62); the live card never draws the banner icon, so there is nothing of live's to match.
+
+Default taken: the card draws the icon in the colour its page's banner gives it. Now THUMB-4, in M67.
