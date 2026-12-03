@@ -130,3 +130,6 @@ These are the site's words, not the editor's.
 - Changed (UNIQUE-1), the copy dialog when a type's required unique fields are asked for and it has no set-once ones: "The copy needs its own values for these." (with set-once ones it reads as before).
 - New (SAFE-13, SAFE-14), leaving a New form with something typed, or an asset's page with details not saved: a dialog titled "You have unsaved changes", saying "Nothing is made until you press Create, so leaving discards what you typed." or "Your changes to this asset's details aren't saved. Leaving discards them.", with "Cancel" and "Leave without saving".
 - RANK-1 to RANK-3 add no words; a page in the command palette now shows its address beside its title.
+- New (SCHED-6), the schedule dialog's When, for a time that has passed: "Pick a time in the future." (the server refuses with the same words).
+- New (SMALL-16), an admin address that leads nowhere: "This page doesn't exist." (as an unknown type's), "Nothing in the editor is at this address.", "Back to pages".
+- New (SCHED-7), the schedule dialog, when the entry already has a change of that kind scheduled: "This replaces the publish scheduled for Mar 20, 2030, 9:00 AM." (or "the unpublish").

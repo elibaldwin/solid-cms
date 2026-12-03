@@ -213,3 +213,15 @@ test("an address for a type the site doesn't have says the page doesn't exist, w
   await page.getByRole("link", { name: "Back to pages" }).click();
   await expect(page).toHaveURL(/\/admin$/);
 });
+
+test("SMALL-16: an admin address that leads nowhere says so, and /admin itself is still All pages", async ({ page }) => {
+  for (const address of ["/admin/settings", "/admin/users", "/admin/account", "/admin/content"]) {
+    await page.goto(address);
+    await expect(page.locator("main").getByText("This page doesn't exist.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Nothing in the editor is at this address.")).toBeVisible();
+    await expect(page.getByRole("table")).toHaveCount(0);
+  }
+  await page.getByRole("link", { name: "Back to pages" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByRole("table")).toBeVisible();
+});

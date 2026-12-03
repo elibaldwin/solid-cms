@@ -34,6 +34,8 @@ const Gallery = lazy(() => import("@cms/ui/gallery"));
 
 type Route =
   | { view: "pages" }
+  /** An admin address that leads nowhere (SMALL-16). */
+  | { view: "missing" }
   | { view: "gallery" }
   /** The site's layout: the home page (or the last page opened), with its first region selected (REGION-4). */
   | { view: "layout" }
@@ -64,7 +66,9 @@ function parse(path: string): Route {
   const entry = /^\/content\/([^/]+)\/([^/]+)$/.exec(path);
   if (entry) return { view: "entry", type: entry[1]!, id: entry[2] === "new" ? null : decodeURIComponent(entry[2]!) };
   const list = /^\/content\/([^/]+)$/.exec(path);
-  return list ? { view: "list", type: list[1]! } : { view: "pages" };
+  if (list) return { view: "list", type: list[1]! };
+  if (path === "/fragments") return { view: "list", type: FRAGMENT_TYPE };
+  return path === "" || path === "/" || path === "/pages" ? { view: "pages" } : { view: "missing" };
 }
 
 const THEME_KEY = "cms-theme";
@@ -189,6 +193,9 @@ export function Editor(props: EditorOptions & { api: EditorApi }) {
                       </Match>
                       <Match when={view("asset")}>{(asset) => <AssetDetail id={asset().id} />}</Match>
                       <Match when={unknownType()}>{(type) => <UnknownType type={type()} />}</Match>
+                      <Match when={view("missing")}>
+                        <UnknownType />
+                      </Match>
                       <Match when={view("list")}>{(list) => <EntryList type={list().type} />}</Match>
                       <Match when={view("entry")}>
                         {(entry) => (
@@ -261,11 +268,11 @@ export function mountEditor(root: HTMLElement, options: EditorOptions): () => vo
   return render(() => <Editor {...options} api={options.api ?? httpEditorApi(options.basePath)} />, root);
 }
 
-/** What an address for a type the site doesn't have shows. */
-function UnknownType(props: { type: string }) {
+/** What an address for a type the site doesn't have shows, or one that leads nowhere (SMALL-16). */
+function UnknownType(props: { type?: string }) {
   const env = useEnv();
   return (
-    <EmptyState title="This page doesn't exist." description={`This site has no content called "${props.type}".`}>
+    <EmptyState title="This page doesn't exist." description={props.type === undefined ? "Nothing in the editor is at this address." : `This site has no content called "${props.type}".`}>
       <a class="cms-button" data-variant="secondary" {...env.router.link(env.basePath)}>
         Back to pages
       </a>

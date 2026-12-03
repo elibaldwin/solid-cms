@@ -73,6 +73,7 @@ export function startDrag(session: Session, frame: () => HTMLIFrameElement | und
       element.removeEventListener("pointermove", move);
       element.removeEventListener("pointerup", end);
       element.removeEventListener("pointercancel", end);
+      window.removeEventListener("keydown", escape, true);
       session.clearPreviewDrop();
       session.setOutlineDrop(null);
       if (!active) return;
@@ -80,8 +81,18 @@ export function startDrag(session: Session, frame: () => HTMLIFrameElement | und
       element.addEventListener("click", (event) => (event.stopPropagation(), event.preventDefault()), { capture: true, once: true });
       if (target?.ok) session.drop(source, target);
     };
+    // SMALL-20: Escape cancels the drag: nothing moves or is added, and the drop marks clear.
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !active) return;
+      event.preventDefault();
+      event.stopPropagation();
+      target = null;
+      if (element.hasPointerCapture(down.pointerId)) element.releasePointerCapture(down.pointerId);
+      end();
+    };
     element.addEventListener("pointermove", move);
     element.addEventListener("pointerup", end);
     element.addEventListener("pointercancel", end);
+    window.addEventListener("keydown", escape, true);
   };
 }

@@ -65,6 +65,34 @@ test.describe("the outline", () => {
     await expect(where).toHaveCount(0);
   });
 
+  test("SMALL-20: Escape cancels a drag from the outline or the Insert panel: nothing moves or is added, and the drop marks clear", async ({ page }) => {
+    await openEditor(page, "page-outline-lab", { fresh: true });
+    const before = await rows(page).allTextContents();
+    const into = await box(outlineRow(page, "Section").first());
+    const from = await box(outlineRow(page, "Button"));
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(into.x + 40, into.y + into.height / 2, { steps: 6 });
+    await expect(outline(page).locator("[data-drop]")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(outline(page).locator("[data-drop]")).toHaveCount(0);
+    await page.mouse.up();
+    await expect(rows(page)).toHaveText(before);
+
+    const palette = await showInsert(page);
+    const add = await box(palette.getByRole("button", { name: "Add Stat list" }));
+    const preview = await box(page.locator("iframe").first());
+    await page.mouse.move(add.x + add.width / 2, add.y + add.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(preview.x + preview.width / 2, preview.y + 80, { steps: 6 });
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    // The panel is still open: Escape went to the drag alone.
+    await expect(palette).toBeVisible();
+    await showOutline(page);
+    await expect(rows(page)).toHaveText(before);
+  });
+
   test("OUTLINE-3: an empty one shows an Empty row that takes a drop or an insert, and goes when the first block arrives", async ({ page }) => {
     await openEditor(page, "page-outline-lab", { fresh: true });
     const empty = outlineRow(page, "Section, empty");
