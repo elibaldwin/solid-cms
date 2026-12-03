@@ -204,6 +204,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0196 — `useSelected`: a component asks whether its block, or one inside it, is selected](#0196--useselected-a-component-asks-whether-its-block-or-one-inside-it-is-selected) | active. 2026-12-03. SHEET-1, SHEET-2 (v10's M66) |
 | [0197 — Keep exploring chooses by category, with live's exclusions](#0197--keep-exploring-chooses-by-category-with-lives-exclusions) | active. 2026-12-03. MORE-1 (v10's M66) |
 | [0198 — A fetched page carries its entry's dates; structured data is the site's, beside the SEO field's](#0198--a-fetched-page-carries-its-entrys-dates-structured-data-is-the-sites-beside-the-seo-fields) | active. 2026-12-03. LD-1, LD-2 (v10's M66) |
+| [0199 — The import merges entries that stand for one thing, and leaves out ones nothing refers to, by rules in the app's config](#0199--the-import-merges-entries-that-stand-for-one-thing-and-leaves-out-ones-nothing-refers-to-by-rules-in-the-apps-config) | active. 2026-12-03. IMP-7, IMP-8 (v10's M67) |
 
 <!-- /index -->
 
@@ -2651,3 +2652,11 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Context:** live's structured data is dated by Builder's first published and last updated times, which the import keeps as the entry's `published_at` and `updated_at`.
 - **Decision:** `fetchPage` returns `createdAt`, `updatedAt` and `publishedAt` with the page; `seoMeta` takes `structuredData(result, authored, origin)`, and usafacts builds live's kinds there from the same fields. Where Builder has no first published time the import stood its last update in, so those pages carry a date live leaves out (listed in LD-2).
 - **Alternatives:** dates as page fields, which the import would have to fill and an editor could change.
+
+## 0199 — The import merges entries that stand for one thing, and leaves out ones nothing refers to, by rules in the app's config
+
+**Status:** active. 2026-12-03. IMP-7, IMP-8 (v10's M67).
+
+- **Context:** the export holds 73 places twice or three times under one kind and slug (two delineations of a metro area), and 392 metro areas with no slug that nothing uses.
+- **Decision:** two import options. `merge` groups a model's entries by a key; the one most published entries refer to is kept (a tie: made later, then the lower id), references to the others are pointed at it as the entries are read, the others aren't loaded, and their names go into the kept one's list field. `dropUnreferenced` leaves out entries a rule names when nothing in the export refers to them. The plan is made from the analysis's index before anything is loaded, so it is the same on every run, and the report lists it.
+- **Alternatives:** merging in the database after the import, which a re-import would undo; keeping both and hiding one in the picker, which leaves answers split across two places.

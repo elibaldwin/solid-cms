@@ -7,6 +7,9 @@ export interface IndexEntry {
   model: string;
   path?: string;
   lastUpdated?: number;
+  published?: boolean;
+  /** The entries it refers to, once each (IMP-7, IMP-8). */
+  refs?: string[];
 }
 
 const SAMPLES = 10;
@@ -233,7 +236,7 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
         entries++;
         const given = model.kind === "page" ? urlPathOf(entry) : undefined;
         const path = given === undefined ? undefined : normalizePath(given);
-        index.push({ id: entry.id, model: model.name, ...(path !== undefined ? { path } : {}), ...(entry.lastUpdated !== undefined ? { lastUpdated: entry.lastUpdated } : {}) });
+        index.push({ id: entry.id, model: model.name, ...(path !== undefined ? { path } : {}), ...(entry.lastUpdated !== undefined ? { lastUpdated: entry.lastUpdated } : {}), ...(entry.published === "published" ? { published: true } : {}) });
         known.add(entry.id);
         if (path !== undefined) (paths.get(path) ?? paths.set(path, []).get(path)!).push(entry.id);
         for (const [key, value] of Object.entries(entry.data ?? {})) {
@@ -385,6 +388,10 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
     (edges.get(ref.from) ?? edges.set(ref.from, new Set()).get(ref.from)!).add(ref.to);
   }
   analysis.references.dangling.targets = missingTargets.size;
+  for (const entry of index) {
+    const to = edges.get(entry.id);
+    if (to) entry.refs = [...to];
+  }
   const { groups, longest } = cyclesAndChains(edges);
   analysis.references.cycles = { groups: groups.length, largest: Math.max(0, ...groups.map((group) => group.length)), samples: groups.slice(0, SAMPLES) };
   analysis.references.longestChain = longest;

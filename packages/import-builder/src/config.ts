@@ -101,6 +101,13 @@ export interface ImportConfig {
    */
   unwrap?: Readonly<Record<string, string>>;
   /**
+   * IMP-7: entries of a model, by name, that stand for one thing when they share a key: one is kept, the most used by
+   * published entries, and the others' references point at it. Each merge is listed in the report.
+   */
+  merge?: Readonly<Record<string, import("./merge").Merge>>;
+  /** IMP-8: entries of a model, by name, left out where the rule holds and nothing in the export refers to them. Counted in the report. */
+  dropUnreferenced?: Readonly<Record<string, import("./merge").DropUnreferenced>>;
+  /**
    * MODEL-2: models no type is made for, by name, each with the reason the report gives. An export that holds an entry
    * of one stops the load and says which (MODEL-3): nothing is dropped unseen.
    */

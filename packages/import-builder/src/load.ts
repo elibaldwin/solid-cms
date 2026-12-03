@@ -13,6 +13,7 @@ import { htmlToDoc } from "./richtext";
 import { compareWithSource } from "./roundtrip";
 import { makeConverter, newScope, transformEntry, type InlineAsset, type Notes, type Scope, type TransformContext, type Transformed } from "./transform";
 import { siteLinks, type LinkReport, type SiteOptions } from "./links";
+import { planMerges } from "./merge";
 
 /**
  * What a load leaves for the next: the references still waiting for their targets, and what was loaded when. What
@@ -72,6 +73,9 @@ export interface LoadOptions {
   discard?: import("./config").ImportConfig["discard"];
   /** MODEL-4: layout regions filled from a model's entry (ImportConfig's regions). */
   regions?: import("./config").ImportConfig["regions"];
+  /** IMP-7, IMP-8: entries merged into one, and entries nothing refers to left out (ImportConfig's merge and dropUnreferenced). */
+  merge?: import("./config").ImportConfig["merge"];
+  dropUnreferenced?: import("./config").ImportConfig["dropUnreferenced"];
 }
 
 export interface LoadReport {
@@ -379,6 +383,13 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   // A retired palette's colors are their successors' tokens (OWN-4).
   for (const [value, name] of Object.entries(config.richText.colorAliases ?? {})) if (name in config.tokens) palette.set(colorKey(value), name);
 
+  // IMP-7, IMP-8: which entries stand in for others, and which nothing refers to, decided before anything is read.
+  const merges = await planMerges(options.index, (model) => entriesOf(source, model), { merge: options.merge, dropUnreferenced: options.dropUnreferenced });
+  const mergedAway = (id: string) => merges.into.has(id) || merges.dropped.has(id);
+  for (const merge of merges.merges)
+    notes.add(`merge.${merge.model}`, "lossy", `${merge.model} entries that stand for one, merged into the one most used: kept ← left out (published entries pointed at the kept one)`, `${merge.kept} ← ${merge.left.join(", ")} (${merge.moved})`);
+  const droppedModel = new Map(options.index.filter((entry) => merges.dropped.has(entry.id)).map((entry) => [entry.id, entry.model]));
+  for (const id of merges.dropped) notes.add(`dropped.${droppedModel.get(id)}`, "lossy", "entries nothing in the export refers to, left out (import.config.ts's dropUnreferenced)", id);
   const indexIds = new Set(options.index.map((entry) => entry.id));
   const inLoad = new Set(options.index.filter((entry) => chosen.includes(entry.model)).map((entry) => entry.id));
   const loadedIds = new Set((await cms.db.query<{ id: string }>("select id from cms_entries")).rows.map((row) => row.id));
@@ -395,6 +406,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
     ...(options.fill ? { fill: options.fill } : {}),
     config,
     mapping,
+    mergedInto: (id) => merges.into.get(id),
     available: (id) => inLoad.has(id) || loadedIds.has(id),
     exists: (id) => indexIds.has(id),
     discarded: (id, model) => discardedModels.has(model ?? modelById.get(id) ?? ""),
@@ -544,10 +556,20 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
       let read = 0;
       for await (const entry of entriesOf(source, name)) {
         // A sampled entry's notes are kept by path, for the round trip.
+        if (mergedAway(entry.id)) {
+          read++;
+          continue;
+        }
         const sampled = read % every === 0 && samples.size < sample * chosen.length;
         if (sampled) noted.set(entry.id, new Set());
         // One whose references waited is written again once some of them can be had: what it becomes has changed.
         const done = await transform(model, entry);
+        const alternate = options.merge?.[name]?.alternate;
+        const names = merges.names.get(entry.id);
+        if (done && alternate && names) {
+          const had = Array.isArray(done.entry.data[alternate]) ? (done.entry.data[alternate] as unknown[]) : [];
+          done.entry.data[alternate] = [...had, ...names];
+        }
         if (sampled && done) samples.set(entry.id, { model: name, entry, type: done.entry.type });
         else if (sampled) noted.delete(entry.id);
         read++;
@@ -615,7 +637,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   const imported = await cms.importedEntries(SOURCE);
   for (const name of chosen) {
     const type = mapping.models[name]!;
-    const present = new Set(options.index.filter((entry) => entry.model === name).map((entry) => entry.id));
+    const present = new Set(options.index.filter((entry) => entry.model === name && !mergedAway(entry.id)).map((entry) => entry.id));
     const gone = imported.filter((entry) => entry.type === type && !present.has(entry.id) && !stubs.has(entry.id));
     for (const entry of gone.filter((each) => each.edited && !options.overwriteEdits)) {
       conflicts.push({ id: entry.id, type, message: "was edited in the CMS, and the export no longer has it" });

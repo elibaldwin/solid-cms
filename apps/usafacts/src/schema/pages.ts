@@ -313,12 +313,13 @@ export const pages = [
         required: true,
       }),
       articleCardImage: f.image(),
-      publishedTimestamp: f.date({
+      // LD-4: with its time, as Builder keeps it and live's structured data writes it.
+      publishedTimestamp: f.datetime({
         label: "Published date",
         help: "Published date to be displayed for this article",
         required: true,
       }),
-      updatedTimestamp: f.date({
+      updatedTimestamp: f.datetime({
         label: "Updated date",
         help: "Updated date to be displayed for this article instead of the published date",
         required: true,

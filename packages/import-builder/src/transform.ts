@@ -25,6 +25,8 @@ export interface InlineAsset {
 }
 
 export interface TransformContext {
+  /** IMP-7: the entry kept in place of one merged into it. */
+  mergedInto?: (id: string) => string | undefined;
   /** SEO-1: models that are only a field group (ImportConfig's fieldGroups). */
   fieldGroups?: readonly string[];
   /** SEO-3, SEO-4: fields filled from others (ImportConfig's fold). */
@@ -187,7 +189,7 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
     const raw = unwrap(given);
     if (raw === undefined || raw === null || raw === "") return undefined;
     if (isRef(field) && field.kind === "ref") {
-      let id = isReference(raw) ? raw.id : typeof raw === "string" ? raw : undefined;
+      let id: string | undefined = isReference(raw) ? (typeof raw.id === "string" ? raw.id : undefined) : typeof raw === "string" ? raw : undefined;
       // MAP-7: a pointer that stands for a reference, a copy of a page's fields, or a page's path, as a reference.
       const pointer = () => ctx.notes.add("reference.from-pointer", "lossy", "pointers, copies and paths that stood for references, now references", at(path), where(path));
       if (!isReference(raw) && isRecord(raw)) {
@@ -203,6 +205,7 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
         pointer();
       }
       if (typeof id !== "string" || id === "") return undefined;
+      id = ctx.mergedInto?.(id) ?? id;
       if (ctx.discarded?.(id, isReference(raw) && typeof raw.model === "string" ? raw.model : undefined)) return void ctx.notes.add("reference.discarded", "lossy", "references to entries of discarded models, dropped", at(path), where(path));
       const model = ctx.pages?.model(id);
       const targets = (field as unknown as { targets: readonly string[] }).targets;

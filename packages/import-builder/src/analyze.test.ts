@@ -43,8 +43,8 @@ test("IMP-2 and IMP-5: pass 1 over the fixture export, from its folder: the inde
   // The hill chart, and an editor thumbnail with its copy (MODEL-5).
   expect(analysis.assets.files).toBe(3);
   expect(index).toHaveLength(EXPECTED.entries);
-  expect(index.find((entry) => entry.id === IDS.answer)).toEqual({ id: IDS.answer, model: "answer-page", path: "/answers/rain-on-the-hill", lastUpdated: 1_710_000_000_006 });
-  expect(index.find((entry) => entry.id === IDS.station)).toEqual({ id: IDS.station, model: "station", lastUpdated: 1_710_000_000_005 });
+  expect(index.find((entry) => entry.id === IDS.answer)).toMatchObject({ id: IDS.answer, model: "answer-page", path: "/answers/rain-on-the-hill", lastUpdated: 1_710_000_000_006, published: true });
+  expect(index.find((entry) => entry.id === IDS.station)).toEqual({ id: IDS.station, model: "station", lastUpdated: 1_710_000_000_005, published: true });
 });
 
 test("IMP-1: the same export read straight from its zip archive gives the same inventory", async () => {

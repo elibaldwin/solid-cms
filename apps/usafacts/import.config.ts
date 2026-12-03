@@ -96,6 +96,17 @@ export default {
     "guide-page": seoFold({ title: ["browserTitle"] }),
     "tag-index-page": seoFold(),
   },
+  // IMP-7: a metro area the export holds twice (two delineations, one slug) is one place: the one most answers use
+  // is kept, with the other's names to be found by, and the other's answers point at it.
+  merge: {
+    "geo-location": {
+      key: (geo) => (typeof geo.slug === "string" && geo.slug.trim() !== "" ? `${String(geo.type)} ${geo.slug.trim()}` : undefined),
+      alternate: "alternateNames",
+      names: (geo) => [geo.name, geo.displayName, geo.displayNameAbbreviated, ...(Array.isArray(geo.alternateNames) ? geo.alternateNames : [])],
+    },
+  },
+  // IMP-8: the third copy of the metro areas, with no slug, which nothing refers to (the owner: "they can be dropped").
+  dropUnreferenced: { "geo-location": (geo) => geo.type === "Metropolitan Statistical Area" && (typeof geo.slug !== "string" || geo.slug.trim() === "") },
   // Issue 58: live no longer registers it, so Builder draws the blocks inside whatever its flags say.
   unwrap: { BrandRefreshWrapper: "live no longer registers the wrapper, so it draws the blocks inside whatever the wrapper's flags say" },
   fill: {

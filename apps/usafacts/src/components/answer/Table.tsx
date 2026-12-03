@@ -27,7 +27,7 @@ interface Content {
 }
 interface Place {
   path?: string;
-  geoLocation?: { name?: string; displayName?: string; displayNameAbbreviated?: string };
+  geoLocation?: { name?: string; displayName?: string; displayNameAbbreviated?: string; alternateNames?: readonly string[] | null };
 }
 
 const normal = (text: string) => text.trim().toLowerCase().replace(/\s+/g, " ");
@@ -37,7 +37,8 @@ export function placeLinks(siblings: unknown): Map<string, string> {
   const links = new Map<string, string>();
   for (const place of (siblings as { items?: Place[] } | undefined)?.items ?? []) {
     if (!place.path) continue;
-    for (const name of [place.geoLocation?.name, place.geoLocation?.displayName, place.geoLocation?.displayNameAbbreviated]) {
+    // Its other names too: a place merged into this one by the import (IMP-7) is found by the names it had.
+    for (const name of [place.geoLocation?.name, place.geoLocation?.displayName, place.geoLocation?.displayNameAbbreviated, ...(place.geoLocation?.alternateNames ?? [])]) {
       if (name?.trim() && !links.has(normal(name))) links.set(normal(name), place.path);
     }
   }

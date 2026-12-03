@@ -307,6 +307,25 @@ test("MODEL-6: a discarded model's entries aren't loaded, and a reference to one
   }
 });
 
+test("IMP-7, IMP-8: entries merged into one aren't loaded and their references lead to the kept one; one nothing refers to is left out", async () => {
+  const fresh = await createTestDb({ template: schema });
+  try {
+    const other = createCms({ config, db: fresh });
+    const loaded = await load(source, { cms: other, mapping, analysis, index, state: emptyState(), merge: { topic: { key: () => "one" } }, dropUnreferenced: { "theme-color": (color) => color["500"] === "#d4a72c" } });
+    // Rainfall is used by more published entries than Rivers, so it is kept.
+    expect(loaded.issues["merge.topic"]).toMatchObject({ count: 1, samples: [`${IDS.topicRain} ← ${IDS.topicRivers} (1)`] });
+    expect(await other.get(IDS.topicRivers, "published")).toBeNull();
+    expect((await other.get(IDS.questionWithLegacy, "published"))?.data).toMatchObject({ topic: IDS.topicRain });
+    expect(loaded.issues["reference.dangling"]?.samples.join()).not.toContain(IDS.topicRivers);
+    expect(loaded.issues["dropped.theme-color"]?.count).toBe(1);
+    const [moss, yellow] = index.filter((entry) => entry.model === "theme-color");
+    expect(await other.get(yellow!.id, "published")).toBeNull();
+    expect(await other.get(moss!.id, "published")).not.toBeNull();
+  } finally {
+    await fresh.close();
+  }
+});
+
 test("MODEL-2, MODEL-3: a model left out by name is listed with why, and one holding entries stops the load", async () => {
   const listed = await load(source, { cms, mapping, analysis, index, state, models: ["theme-color"], leaveOut: { "empty-model": "nothing reads it" } });
   expect(listed.issues["schema.left-out"]?.samples).toEqual(["empty-model: nothing reads it"]);

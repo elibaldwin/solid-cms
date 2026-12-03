@@ -5,7 +5,7 @@ import { e2eDatabase, expect, openEditor, test } from "@cms/e2e";
 test.describe.configure({ mode: "serial" });
 test.use({ javaScriptEnabled: false });
 
-test("PICK-1, COMP-2, MATCH-8: a table's tabs and See all work with no script, a press anywhere on a row opens it to its details, and a row naming another place links to its page", async ({ page }, testInfo) => {
+test("PICK-1, COMP-2, MATCH-8: a table's tabs and See all work with no script, a press anywhere on a row opens it to its details, and a row naming another place, by any of its names, links to its page", async ({ page }, testInfo) => {
   execFileSync("bun", ["e2e/components-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
   await page.goto("/answers/reef/coral-point");
   const most = page.getByRole("table", { name: "Fish counted, by place: Most" });
@@ -35,7 +35,9 @@ test("PICK-1, COMP-2, MATCH-8: a table's tabs and See all work with no script, a
   await expect(fewest).toBeVisible();
   await expect(most).toBeHidden();
   await expect(page.getByText("Counted in spring")).toBeHidden();
-  await expect(fewest.getByRole("row")).toHaveText([/Sand\sFlats\s*40/]);
+  await expect(fewest.getByRole("row")).toHaveText([/Sand\sFlats\s*40/, /Kelp\sHarbor\s*60/]);
+  // IMP-7: a place merged into Kelp Cove by the import is still named by its old name.
+  await expect(fewest.getByRole("link", { name: "Kelp Harbor" })).toHaveAttribute("href", "/answers/reef/kelp-cove");
 });
 
 test("QUIET-3, COMP-2: the A/B test draws its control only, the chat entry sends nothing, and the dropdown list opens with no script", async ({ page }, testInfo) => {
