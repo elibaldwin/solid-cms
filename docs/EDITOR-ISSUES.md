@@ -744,3 +744,11 @@ The owner, pointing at two "Keep exploring" cards whose thumbnails are a magnify
 Cause: the banner icons fill their shapes with `currentColor` and draw their lines in black (118 of the 128 stored SVG files use `currentColor`). The page banner asks for its icon with the theme's icon colour; the card draws the stored file as a plain image, where `currentColor` is black. It has been so since the banner icon became a card's stand-in (THUMB-1, M62); the live card never draws the banner icon, so there is nothing of live's to match.
 
 Default taken: the card draws the icon in the colour its page's banner gives it. Now THUMB-4, in M67.
+
+## 64. Local time in the picker, Pacific time on the site (2026-12-02)
+
+I had asked whether the date-and-time field should say "UTC" or take local time, and said that the site draws dates by the UTC day. The owner first: "how much lift would it be for the date/time field to take local time, but still store as UTC?", then:
+
+"use local time for the picker (the picker should also legibly display the user's time zone so they know it's local time), store it as UTC, and then render the display date using pacific time (since USAFacts hq is based in pacific time)"
+
+Now TZ-1 to TZ-4 (section 3.18), in M68. What I added on my own reading, for the owner to undo: a value the export gives at exactly midnight UTC is a day someone picked, so the import keeps that day in Pacific time (TZ-3; otherwise 237 article dates would show the day before); a day with no time is never moved; the field says so when the site will show another day than the one entered (TZ-4). What changes against the live site: 50 articles' published dates, whose time falls in the Pacific evening, show the day before live's.
