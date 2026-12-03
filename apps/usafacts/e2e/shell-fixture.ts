@@ -53,4 +53,17 @@ if (header) {
   await cms.save("region-header", { ...header, blocks: header.blocks.map((block) => (block.type === "SiteHeader" ? { ...block, props: { ...block.props, newsletterText: "Get the tide letter", newsletterSecondaryText: archive } } : block)) });
   await cms.publish("region-header");
 }
+// PROTO-4: a fragment to preview on its own, in a box and among the made-up page's cards.
+await put("fragment", 30, {
+  name: "Tide tile",
+  blocks: [
+    {
+      id: "tile",
+      type: "Box",
+      props: {},
+      styles: { "": { padding: { token: "spacing.S" }, "border-radius": { token: "radius.md" }, "background-color": { token: "palette.grey.20" } } },
+      slots: { children: [{ id: "tile-number", type: "BigNumber", props: { value: "4.2", unit: "m", sentence: "the highest tide this year" } }] },
+    },
+  ],
+});
 await db.close();

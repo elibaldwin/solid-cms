@@ -229,6 +229,8 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   // Read by the document's listeners, which are not reactive scopes.
   let comparing = false;
   const [hovered, setHovered] = createSignal<string | null>(null);
+  /** Whether the pointer is over the fragment in scope: with nothing selected, its boundary shows only then (PROTO-4). */
+  const [overScope, setOverScope] = createSignal(false);
   const [parent, setParentSignal] = createSignal<number | null>(null);
   // The same width for the observer, which is not a reactive scope: only a width the handle made is sent back.
   let parentWidth: number | null = null;
@@ -431,7 +433,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     });
     const boundaryMark = createMemo(() => {
       const now = scope();
-      if (!now) return null;
+      if (!now || (!selected() && !overScope())) return null;
       const { instance, fragment } = now;
       return { rect: () => registry.rectOf(scope()?.instance ?? instance), label: boundaryLabel(fragment) };
     });
@@ -722,6 +724,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
       const target = event.target as Node;
       // The region's Edit button is on the overlay: reaching it keeps the region outlined.
       if (overlayHost.contains(target)) return;
+      setOverScope(inScope(target));
       const region = regionAt(target) ?? null;
       setHoveredRegion(region);
       // A page's own field, marked outside every block, is outlined with its name, as a block is.
@@ -736,6 +739,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     true,
   );
   document.addEventListener("pointerleave", () => {
+    setOverScope(false);
     setHovered(null);
     setHoveredRegion(null);
     setHoveredField(null);
@@ -766,8 +770,12 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
       // With a region in scope, a click on the page around it goes back to the page.
       if (scoped && regionOfFragment(config, scoped.fragment) && !inScope(target)) return emit({ type: "page", block: pageBlockAt(target) });
       const block = view.blockAt(target) ?? null;
-      // With a fragment in scope, a click on the page around it selects nothing and changes nothing.
-      if (scoped && block === null && registry.blockAt(target) !== undefined) return;
+      // With a fragment in scope, a click on the page around it selects nothing, as Escape does, and changes nothing else (PROTO-4).
+      if (scoped && block === null && registry.blockAt(target) !== undefined) {
+        setSelected(null);
+        emit({ type: "select", block: null });
+        return;
+      }
       setSelected(block);
       emit({ type: "select", block });
       const text = marked(target);

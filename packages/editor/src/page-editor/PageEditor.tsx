@@ -842,6 +842,9 @@ export function PageEditor(props: {
               tools={isFragment() && !within && !region ? <FragmentPreview session={session} fragment={props.id} bridge={bridge} /> : undefined}
               schemes={schemes ? <SchemeControl session={session} onScheme={chooseScheme} /> : undefined}
               onStage={(element) => (stage = element)}
+              onBackground={() => {
+                if (!selectedRegion()) session.select(null);
+              }}
               onScale={setCanvasScale}
             >
               <BlockToolbar session={session} bridge={bridge} frame={preview.element} stage={() => stage} menu={() => blockMenu(actions)} />

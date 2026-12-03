@@ -298,11 +298,21 @@ test.describe("fragments in the editor", () => {
     await expect(outline(page).getByRole("treeitem")).toHaveText([/Section/, /Rich text/, /Button/]);
     const inPlace = page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
     await expect(inPlace.getByRole("heading", { name: "Fragment lab" })).toBeVisible();
-    await expect(inPlace.locator('[data-cms-overlay] [data-cms-overlay-label="fragment"]')).toHaveText("Fragment: Lab note");
-    // The page around it is out of reach.
+    // PROTO-4: with nothing selected and the pointer elsewhere, nothing of the editor's is drawn on the fragment; over it, its boundary shows.
+    const boundary = inPlace.locator('[data-cms-overlay] [data-cms-overlay-label="fragment"]');
+    await expect(boundary).toHaveCount(0);
+    await inPlace.getByRole("link", { name: "Read on" }).hover();
+    await expect(boundary).toHaveText("Fragment: Lab note");
+    // What is inside is the fragment's blocks, selected and edited as blocks are.
+    await inPlace.getByRole("link", { name: "Read on" }).click();
+    await expect(outlineRow(page, "Button")).toHaveAttribute("aria-selected", "true");
+    // The page around it is out of reach: a click there selects nothing, as Escape does, and the fragment stays in scope.
     await inPlace.getByRole("heading", { name: "Fragment lab" }).click();
     await expect(outline(page).getByRole("treeitem", { selected: true })).toHaveCount(0);
-    // What is inside is the fragment's blocks, selected and edited as blocks are.
+    await page.getByRole("tab", { name: "Outline" }).hover();
+    await expect(inPlace.locator("[data-cms-overlay] [data-cms-overlay-label]")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/admin\/pages\/page-fragment-lab\/fragments\/fraglabnote\/frag-lab-note/);
+    await expect(outline(page).getByRole("treeitem")).toHaveText([/Section/, /Rich text/, /Button/]);
     await inPlace.getByRole("link", { name: "Read on" }).click();
     await expect(outlineRow(page, "Button")).toHaveAttribute("aria-selected", "true");
     await page.getByLabel("Label", { exact: true }).fill("Read more");

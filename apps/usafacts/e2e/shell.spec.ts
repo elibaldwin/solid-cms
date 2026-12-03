@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { e2eDatabase, expect, test } from "@cms/e2e";
+import { e2eDatabase, expect, outline, outlineRow, test } from "@cms/e2e";
 
 // SHELL-2: an answer page's shell draws what isn't a block, from the page's fields and its queries, in one read.
 // One after another: both make the same invented content.
@@ -214,4 +214,77 @@ test("BRAND-2: the editor carries USAFacts' name, mark and magenta in both theme
   } finally {
     await signedOut.close();
   }
+});
+
+test("PROTO-4: in each of the fragment preview's views a click outside the fragment selects nothing and changes nothing else, and then nothing of the editor's is drawn on it until the pointer is over it", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.goto(`/admin/fragments/s${"30".padStart(31, "0")}`);
+  await expect(outlineRow(page, "Box")).toBeVisible();
+  const frame = page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
+  const drawn = frame.locator("[data-cms-overlay] [data-cms-overlay-label]");
+  const number = frame.locator(".uf-big-number");
+  const away = async () => {
+    const panel = await page.getByRole("tab", { name: "Outline" }).boundingBox();
+    await page.mouse.move(panel!.x + 4, panel!.y + 4);
+  };
+  const check = async (view: string, outside: () => Promise<void>) => {
+    await number.click();
+    await expect(outline(page).getByRole("treeitem", { selected: true }), view).toHaveCount(1);
+    await expect(drawn.first(), view).toBeVisible();
+    const url = page.url();
+    await outside();
+    await expect(outline(page).getByRole("treeitem", { selected: true }), view).toHaveCount(0);
+    await away();
+    await expect(drawn, view).toHaveCount(0);
+    // The fragment is still what is edited, and the page around it is as it was.
+    expect(page.url(), view).toBe(url);
+    await expect(outlineRow(page, "Box"), view).toBeVisible();
+    await expect(number, view).toBeVisible();
+    // Over the fragment, its outline shows again.
+    await number.hover();
+    await expect(drawn.first(), view).toBeVisible();
+    await away();
+  };
+  // On its own the fragment fills the preview, so outside it is the canvas around the preview.
+  const stage = page.locator(".cms-canvas-stage");
+  const corner = async () => {
+    const box = await stage.boundingBox();
+    await stage.click({ position: { x: 8, y: box!.height - 8 } });
+  };
+  await check("on its own", corner);
+  const preview = page.getByRole("group", { name: "Fragment preview" });
+  await preview.getByLabel("Parent width").fill("400");
+  await expect.poll(() => number.evaluate((element) => Math.round(element.getBoundingClientRect().width))).toBeLessThanOrEqual(400);
+  await check("in a box", corner);
+  // In a box, the space beside the box is the preview's page.
+  await check("beside its box", async () => {
+    // The preview is scaled to fit: a position is in the editor's pixels.
+    const body = await frame.locator("body").boundingBox();
+    await frame.locator("body").click({ position: { x: body!.width - 40, y: 8 } });
+  });
+  await preview.getByRole("combobox", { name: "Show the fragment" }).selectOption({ label: "Among cards" });
+  // A made-up card around the fragment: a block of the page around it.
+  await expect
+    .poll(() =>
+      frame.locator("body").evaluate(() => {
+        const tile = document.querySelector(".uf-big-number")?.parentElement;
+        if (!tile) return false;
+        const card = [...document.querySelectorAll("div")].find((element) => {
+          if (element.closest("header, footer, [data-cms-overlay]") || element.contains(tile) || tile.contains(element)) return false;
+          return getComputedStyle(element).backgroundColor !== "rgba(0, 0, 0, 0)" && (element as HTMLElement).offsetHeight > 150;
+        });
+        card?.setAttribute("data-test-card", "");
+        return !!card;
+      }),
+    )
+    .toBe(true);
+  const card = frame.locator("[data-test-card]");
+  await expect(card).toBeVisible();
+  await check("among cards", () => card.click({ position: { x: 4, y: 4 } }));
+  // With a fragment in scope its boundary shows while something in it is selected, and the boundary is gone with the selection.
+  await number.click();
+  await expect(frame.locator('[data-cms-overlay] [data-cms-overlay-label="fragment"]')).toHaveText("Fragment: Tide tile");
+  await card.click({ position: { x: 4, y: 4 } });
+  await away();
+  await expect(frame.locator('[data-cms-overlay] [data-cms-overlay-label="fragment"]')).toHaveCount(0);
 });

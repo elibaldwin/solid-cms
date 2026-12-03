@@ -26,6 +26,8 @@ export function Canvas(props: {
   /** The preview's color scheme, resolved to light or dark. */
   scheme: "light" | "dark";
   onStage: (stage: HTMLDivElement) => void;
+  /** A click on the stage around the preview, outside the device: it selects nothing, as Escape does (PROTO-4). */
+  onBackground?: () => void;
   /** Told the scale the preview is drawn at, whenever it changes. */
   onScale?: (scale: number) => void;
   /** Drawn over the stage: the block toolbar. */
@@ -132,6 +134,10 @@ export function Canvas(props: {
           props.onStage(element);
         }}
         class="cms-canvas-stage"
+        onClick={(event) => {
+          const target = event.target as Element;
+          if (target === event.currentTarget || target.classList.contains("cms-device-column")) props.onBackground?.();
+        }}
       >
         <div class="cms-device-column" style={{ width: `${Math.round(state().viewport.width * scale())}px` }}>
           <div class="cms-ruler" style={{ "--cms-ruler-step": `${RULER_STEP * scale()}px` }}>
