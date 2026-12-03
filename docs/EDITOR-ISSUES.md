@@ -891,3 +891,11 @@ The owner: "hmm what's the complexity on those platform changes? both sound reas
 
 Now ISLAND-1 to ISLAND-6, as M73, after M72. The inline stylesheet is not in it: measured here, and not yet asked about.
 
+
+## 76. Long runs and hangs the owner had to catch (2026-12-03)
+
+The owner, after asking "progress?" and being told the build session's measurement held 15 GB and had not moved for seven minutes: "I've had to intervene quite a few times over the course of this project to prevent overly long verification runs and things hanging without being noticed either by you or the cli session. I don't know exactly what changes need to be made but I'd appreciate if I had to intervene on this type of thing less often."
+
+What led to this one: DEPS-4 as first written asked for every page of the full import to be read three times, and nobody had worked out that one read takes 45 minutes; the rerun then kept every page's dependency list. Earlier ones: the fidelity run growing from 5 to 16 minutes and being asked for eight times in a day (2026-11-25, FID-17), and a bun process at 16 GB (2026-12-02, MEM-1).
+
+Now GUARD-1 (a long run stops itself on time, memory or silence) and GUARD-2 (a new kind of run is costed on a small part first), first in M71. The spec's owner also estimates what a check costs before asking for it, and keeps a watch of its own on the build session's runs.
