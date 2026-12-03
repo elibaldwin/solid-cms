@@ -43,8 +43,9 @@ await answer(12, "Water in Kelp Point", { geoLocation: id(4) });
 await article(13, "A hidden reef story", { isHiddenFromKeepExploring: true });
 await article(14, "Reef pictures", { contentFormat: "viz-lab-page" });
 await put("basic-page", 15, { title: "Reef hub", path: "/reef-hub", category: id(1), contentFormat: "hub-page", searchable: true });
-await answer(16, "Water in Coral Bay", { geoLocation: id(3) });
-await answer(17, "Water in the United States", { geoLocation: id(5) });
+// THUMB-4: two cards with no card image stand their banner's icon in, one in a theme and one in none.
+await answer(16, "Water in Coral Bay", { geoLocation: id(3), pageBanner: { pageBannerIcon: { asset: id(8) }, pageBannerTheme: "GREEN" } });
+await answer(17, "Water in the United States", { geoLocation: id(5), pageBanner: { pageBannerIcon: { asset: id(8) } } });
 await article(18, "A reef story", {});
 // The pages read.
 await answer(20, "Reefs in Coral Bay", { question: id(6), geoLocation: id(3), secondaryCategory: id(2), blocks: [text("lead", "Coral Bay has eleven reefs.")] });

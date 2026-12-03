@@ -1,10 +1,10 @@
 import { editable } from "@cms/solid/edit";
 import type { ImageAsset } from "@cms/solid/image";
 import { For, Show } from "solid-js";
-import { bannerTheme } from "./theme";
+import { bannerTheme, bannerIconUrl } from "./theme";
 import { publicHref } from "../../links";
 import { part } from "../../fidelity";
-import { BannerWaves, bannerIconUrl } from "../answer/TitleBanner";
+import { BannerWaves } from "../answer/TitleBanner";
 import { BreadcrumbLd, currentPath } from "../../ld";
 
 export interface Crumb {

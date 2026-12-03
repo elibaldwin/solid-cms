@@ -37,3 +37,12 @@ test("THUMB-2: every query that reads a page's card image reads its share image 
   expect(sites.length).toBeGreaterThan(10);
   expect(missing).toEqual([]);
 });
+
+// THUMB-4: a banner icon on a card is drawn in the color its page's banner gives it, not in black.
+test("THUMB-4: a banner icon on a card asks for its theme's icon color, indigo's where the page names none", () => {
+  const icon = (url: string) => ({ asset: { id: "icon", url, mime: "image/svg+xml" } });
+  expect(pictureOf({ pageBanner: { pageBannerIcon: icon("/media/globe.svg"), pageBannerTheme: "GREEN" } })?.image.url).toBe("/media/globe.svg?color=428D7D");
+  expect(pictureOf({ pageBanner: { pageBannerIcon: icon("/media/globe.svg"), pageBannerTheme: "Lavender" } })?.image.url).toBe("/media/globe.svg?color=DC9CFA");
+  expect(pictureOf({ pageBanner: { pageBannerIcon: icon("/media/globe.svg") } })?.image.url).toBe("/media/globe.svg?color=5F70FF");
+  expect(pictureOf({ pageBanner: { pageBannerIcon: icon("/media/globe.png"), pageBannerTheme: "GREEN" } })?.image.url).toBe("/media/globe.png");
+});

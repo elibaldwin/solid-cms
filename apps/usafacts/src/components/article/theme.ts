@@ -1,3 +1,4 @@
+import { tokenValue } from "../../design/token-value";
 import { tokenAliases } from "../../schema/tokens";
 
 const SCALES = new Set(["grey", "orange", "red", "magenta", "purple", "indigo", "blue", "green", "lavender", "olive", "yellow"]);
@@ -20,3 +21,9 @@ export const bannerTheme = (value: unknown): string => {
   const theme = typeof value === "string" ? value.toLowerCase().replaceAll("_", "-") : "";
   return THEMES.has(theme) ? theme : "indigo";
 };
+
+/** A banner's icon in its theme: its own black lines stay, and what it draws in currentColor takes the theme's icon color. */
+export function bannerIconUrl(theme: string, url: string): string {
+  const color = tokenValue(`banner.${theme}.icon`)?.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)?.[1];
+  return color && /\.svg(?:$|\?)/i.test(url) && !url.includes("?") ? `${url}?color=${color}` : url;
+}

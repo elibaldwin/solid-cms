@@ -1,20 +1,14 @@
 import type { ImageAsset } from "@cms/solid/image";
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
-import { tokenValue } from "../../design/token-value";
 import { useShell } from "./shell";
 import { publicHref } from "../../links";
 import { part } from "../../fidelity";
 import { Icon } from "../../icons/Icon";
 import { BreadcrumbLd, currentPath } from "../../ld";
+import { bannerIconUrl } from "../article/theme";
 
 const THEMES = new Set(["indigo", "green", "purple", "lavender", "blue", "dark-magenta", "brand-content"]);
-
-/** A banner's icon in its theme: its own black lines stay, and what it draws in currentColor takes the theme's icon color. */
-export function bannerIconUrl(theme: string, url: string): string {
-  const color = tokenValue(`banner.${theme}.icon`)?.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)?.[1];
-  return color && /\.svg(?:$|\?)/i.test(url) && !url.includes("?") ? `${url}?color=${color}` : url;
-}
 
 /** The wave across a banner, in its theme's wave color: one drawing for a phone, one from md, the large one from lg up. */
 export function BannerWaves() {

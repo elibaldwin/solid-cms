@@ -3,5 +3,5 @@
  * image. Every list that draws a page's picture reads these, so none can leave one out (THUMB-2).
  */
 export const CARD_PICTURE = { articleCardImage: true, seoImage: true } as const;
-/** The banner, whose icon stands in for a missing card image, on the page types that have one. */
+/** The banner, whose icon stands in for a missing card image, in its theme's color (THUMB-4), on the page types that have one. */
 export const BANNER_PICTURE = { pageBanner: true } as const;
