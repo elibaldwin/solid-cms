@@ -805,3 +805,10 @@ Now SIGNUP-1 to SIGNUP-3, in M68. My reading, for the owner to undo: the 55 link
 The owner, told of that reading: "yeah it's fine to include those links. we're not actually triggering the tracker ourselves en masse by including them on the page". Settled.
 
 Noted, not acted on: one issue's stored address (October 5, 2026) carries a person's email address in its query, on the live site too.
+
+## 70. The live site's favicon, and USAFacts' marks in the editor (2026-12-03)
+
+The owner: "oh I've been meaning to mention, at some point it would be nice to get the favicon from the live site applied to ours, and maybe integrate usafacts icons / logos in the CMS ui similar to how the demo sites do."
+
+The usafacts app sets no icon and no editor theme; the three demos set a product name, a mark and an accent. Live's favicon files aren't in the reference checkout or the kept copies, so they are asked from usafacts.org once each. Now BRAND-1 and BRAND-2, as M69, after M68.
+
