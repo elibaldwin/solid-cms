@@ -270,3 +270,23 @@ Smaller:
 - Not ours: one chart on "Are wages keeping up with inflation?" logs a path with NaN inside Flourish's frame, on the site as in the editor.
 
 Held up well: two sessions on one page (the second is told and blocked), undo and redo, insert, duplicate, copy and paste, delete, review changes, discard, restore between versions, redirects' refusals (built-in pages, published pages, loops), new-page address checks, delete dialogs, no overflow at 1024 or 768.
+
+### 8.7 Second QA pass of 2026-12-02: Style tab, drag and drop, assets (at f023132)
+
+The areas the first pass didn't reach, on the measure copy (remade after; the four test uploads were removed from the media folder).
+
+Faults:
+
+1. **The preview applies a custom CSS value before it is checked.** In Style › Custom CSS, a value with a closing brace in it (on a `--name` property, or typed as the property's name) leaves the block's rule in the preview's stylesheet: `red } body { display:none` blanks the whole preview. Nothing is stored: the server refuses the save, the editor says "This can't be saved yet" with a link to the field, and leaving is blocked until it is fixed or undone. The preview should refuse what the server refuses.
+2. **An asset's unsaved details are lost on leaving.** Alt text, credit and folder typed on an asset's page are dropped by "← Assets" with no warning (the same fault as SAFE-13 on New forms).
+3. **Escape doesn't cancel a drag.** A drag started in the outline or the Insert panel drops wherever the pointer is released; only releasing off a target cancels.
+
+Smaller:
+
+- A Grid Item can be dropped at the top level of a page, outside any Layout Grid; nothing says which parents a block belongs in.
+- Uploading the same file twice makes two assets with the same name, which the picker can't tell apart.
+- There is no way to replace an asset's file; a new upload has a new address.
+- In the spacing popover, choosing "All sides" changes nothing until the next value is entered.
+- Words, for the copy round: a file named .png that isn't an image is refused with ".png files can't be uploaded. Images … can."; the save refusal reads "Styles/base/ q: is not a valid raw value" (the property's dashes are gone).
+
+Held up well: spacing tokens and custom values (a negative becomes 0) reach the preview; a value set at a breakpoint or for Hover applies only there; the colour picker takes only colours; every style is checked again on the server. Outline drags reorder, move between parents, refuse a block into itself, and undo; Insert items drop into the preview where pointed; the device handle resizes. Uploads refuse other file types, a file that isn't what its name says, and anything over 25 MB, each with the reason; an SVG with a script in it is served sandboxed and the script doesn't run; addresses that climb out of the media folder are 404. An asset in use can't be deleted, and the dialog lists where it is used; deleting an unused one removes its file.
