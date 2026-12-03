@@ -252,16 +252,32 @@ describe("PLAT-3: resized copies", () => {
     expect(plain.srcset?.split(", ").map((entry) => entry.split(" ")[1])).toEqual(["320w", "480w", "640w", "768w", "1024w", "1280w", "1600w"]);
     expect(plain).toMatchObject({ width: 1600, height: 800 });
 
-    // A square crop of a 1600 by 800 image has 800 pixels to give.
+    // A square crop of a 1600 by 800 image has 800 pixels to give: all of them, asked for at the next width up (PIX-1).
     const square = imageSource(asset, { ratio: "1:1" });
-    expect(square.src).toBe(`${url()}?w=768&ar=1x1&f=5-10&fm=webp`);
-    expect(square).toMatchObject({ width: 768, height: 768 });
+    expect(square.src).toBe(`${url()}?w=1024&ar=1x1&f=5-10&fm=webp`);
+    expect(square.srcset?.split(", ").map((entry) => entry.split(" ")[1])).toEqual(["320w", "480w", "640w", "768w", "800w"]);
+    expect(square).toMatchObject({ width: 800, height: 800 });
+    expect(await read(await get(square.src))).toMatchObject({ width: 800, height: 800 });
     // Every URL it names is one the media route serves.
     for (const entry of square.srcset!.split(", ")) expect((await get(entry.split(" ")[0]!)).status).toBe(200);
 
     // An asset that is only a URL, or isn't a raster image, is used as it is.
     expect(imageSource({ url: "/demo/mug.svg", width: 120, height: 90, mime: "image/svg+xml" })).toEqual({ src: "/demo/mug.svg", width: 120, height: 90 });
     expect(imageSource({ url: "https://example.com/a.jpg", mime: "image/jpeg", width: 10, height: 10 })).toEqual({ src: "https://example.com/a.jpg", width: 10, height: 10 });
+  });
+
+  test("PIX-1: an image whose width isn't an allowed one is offered at its own width as its largest size, and comes back as it is", async () => {
+    const card = await library.upload({ name: "card.jpg", data: await quarters(448, 298) });
+    const asset = (await ctx.cms.find(assetType, { where: { id: card }, select: { url: true, width: true, height: true, mime: true, focalX: true, focalY: true, storageKey: true } }))[0]!;
+    const source = imageSource(asset);
+    expect(source.srcset).toBe(`${asset.url}?w=320&fm=webp 320w, ${asset.url}?w=480&fm=webp 448w`);
+    expect(source).toMatchObject({ src: `${asset.url}?w=480&fm=webp`, width: 448, height: 298 });
+    expect(await read(await get(source.src))).toMatchObject({ width: 448, height: 298 });
+    // An allowed width is listed once; wider than the widest allowed, the list ends there.
+    const exact = (await ctx.cms.find(assetType, { where: { id: await library.upload({ name: "exact.jpg", data: await quarters(640, 400) }) }, select: { url: true, width: true, height: true, mime: true, storageKey: true } }))[0]!;
+    expect(imageSource(exact).srcset?.split(", ").map((entry) => entry.split(" ")[1])).toEqual(["320w", "480w", "640w"]);
+    const wide = imageSource({ ...exact, width: 2400, height: 1500 });
+    expect(wide).toMatchObject({ width: 2000, height: 1250 });
   });
 
   test("an image narrower than the smallest width names its own width in its srcset, and comes back at that size", async () => {

@@ -85,7 +85,8 @@ export interface ImageSource {
 
 /**
  * What an `<img>` needs to show an asset responsively: a `src`, a `srcset` of the allowed widths up to the image's
- * own, and the width and height that reserve its space. An asset that can't be resized gets its own URL and size.
+ * own and then the image at its own width (PIX-1), and the width and height that reserve its space. An asset that
+ * can't be resized gets its own URL and size.
  */
 export function imageSource(
   asset: { url: string; width?: number; height?: number; mime?: string; focalX?: number; focalY?: number; storageKey?: string },
@@ -95,23 +96,17 @@ export function imageSource(
   if (!resizable) return { src: asset.url, width: asset.width, height: asset.height };
   const own = { width: asset.width!, height: asset.height! };
   const frame = options.ratio ? cropRect(own, ratioOf(options.ratio)) : own;
-  // Never wider than the pixels there are.
-  const fitting = (options.widths ?? IMAGE_WIDTHS).filter((width) => width <= frame.width);
+  const allowed = options.widths ?? IMAGE_WIDTHS;
   const focal = { x: asset.focalX, y: asset.focalY };
   const url = (width: number) => `${asset.url}?${variantQuery({ width, ratio: options.ratio, format: options.format ?? "webp" }, focal)}`;
-  // An image narrower than the smallest width comes back at its own size (it is never enlarged), so its srcset names
-  // that size: a larger one would have the browser draw it that many times smaller.
-  if (fitting.length === 0) {
-    const smallest = url((options.widths ?? IMAGE_WIDTHS)[0]!);
-    const own = { width: Math.floor(frame.width), height: Math.floor(frame.height) };
-    return { src: smallest, srcset: `${smallest} ${own.width}w`, ...own };
-  }
-  const widths = fitting;
-  const largest = widths[widths.length - 1]!;
-  return {
-    src: url(largest),
-    srcset: widths.map((width) => `${url(width)} ${width}w`).join(", "),
-    width: largest,
-    height: Math.round((largest * frame.height) / frame.width),
-  };
+  const sized = (width: number) => ({ width, height: Math.round((width * frame.height) / frame.width) });
+  // Never wider than the pixels there are.
+  const sizes = allowed.filter((width) => width <= frame.width).map((width) => ({ url: url(width), ...sized(width) }));
+  // PIX-1: an image whose width isn't an allowed one is offered at its own width too, as its largest size. The route
+  // serves only allowed widths and never enlarges, so it is asked for at the next one up and comes back as it is.
+  const whole = Math.floor(frame.width);
+  const above = allowed.find((width) => width > frame.width);
+  if (above !== undefined && !sizes.some((size) => size.width === whole)) sizes.push({ url: url(above), width: whole, height: Math.floor(frame.height) });
+  const largest = sizes.at(-1)!;
+  return { src: largest.url, srcset: sizes.map((size) => `${size.url} ${size.width}w`).join(", "), width: largest.width, height: largest.height };
 }

@@ -23,9 +23,9 @@ test("PLAT-3: an uploaded image gets a srcset, sizes, and the width and height t
 
 test("PLAT-3: a crop names its shape and the focal point, and reserves the cropped shape", () => {
   const { img, dispose } = mount(() => <Image asset={photo} ratio="1:1" alt="" loading="eager" />);
-  // A square from 1600 by 1000 has 1000 pixels a side, so 768 is the widest listed width that fits.
-  expect(img?.getAttribute("src")).toBe("/media/a1/harbor.jpg?w=768&ar=1x1&f=20-70&fm=webp");
-  expect([img?.getAttribute("width"), img?.getAttribute("height")]).toEqual(["768", "768"]);
+  // A square from 1600 by 1000 has 1000 pixels a side: all of them, asked for at the next listed width up (PIX-1).
+  expect(img?.getAttribute("src")).toBe("/media/a1/harbor.jpg?w=1024&ar=1x1&f=20-70&fm=webp");
+  expect([img?.getAttribute("width"), img?.getAttribute("height")]).toEqual(["1000", "1000"]);
   expect(img?.getAttribute("alt")).toBe("");
   expect(img?.getAttribute("loading")).toBe("eager");
   expect(img?.style.objectFit).toBe("");

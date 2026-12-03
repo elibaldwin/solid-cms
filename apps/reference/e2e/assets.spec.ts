@@ -114,15 +114,16 @@ test("PLAT-2 and PLAT-3: an asset field picks from the library, the page shows r
   // The preview renders it as the published page will: resized copies, the space reserved, the alt text from the asset.
   // It asks the server what the new asset is first, which takes longer while every app's tests run at once.
   await expect(image).toHaveAttribute("alt", "A red lighthouse", { timeout: 15_000 });
-  await expect(image).toHaveAttribute("srcset", /\?w=320&fm=webp 320w, .*\?w=768&fm=webp 768w$/);
-  await expect(image).toHaveAttribute("width", "768");
-  await expect(image).toHaveAttribute("height", "512");
+  // Its own 900 pixels are the largest size, asked for at the next width up (PIX-1).
+  await expect(image).toHaveAttribute("srcset", /\?w=320&fm=webp 320w, .*\?w=768&fm=webp 768w, \S+\?w=1024&fm=webp 900w$/);
+  await expect(image).toHaveAttribute("width", "900");
+  await expect(image).toHaveAttribute("height", "600");
   await expect(image).toHaveJSProperty("complete", true);
   expect(await image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   // A shape crops it, around its focal point.
   await panel.getByLabel("Shape", { exact: true }).selectOption("1:1");
-  await expect(image).toHaveAttribute("src", /\?w=480&ar=1x1&f=26-80&fm=webp$/);
-  await expect(image).toHaveAttribute("height", "480");
+  await expect(image).toHaveAttribute("src", /\?w=640&ar=1x1&f=26-80&fm=webp$/);
+  await expect(image).toHaveAttribute("height", "600");
   await saved(page);
 
   // A file uploaded from the picker is chosen at once.

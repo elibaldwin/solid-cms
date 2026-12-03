@@ -57,7 +57,7 @@ test("PLAT-5: content blocks render what they are given and nothing more", () =>
   );
   const photo = { id: "a1", type: "asset", url: "/media/a1/pier.jpg", width: 800, height: 600, alt: "A pier", mime: "image/jpeg", storageKey: "a1/pier.jpg" };
   const image = render(block("Image", { image: photo, shape: "1:1", caption: "The pier at dusk" }));
-  expect(image).toMatch(/^<figure class="cms-image"><img src="\/media\/a1\/pier\.jpg\?w=480&amp;ar=1x1&amp;f=50-50&amp;fm=webp" srcset="[^"]+" sizes="100vw" width="480" height="480" alt="A pier" loading="lazy" decoding="async"><figcaption>The pier at dusk<\/figcaption><\/figure>$/);
+  expect(image).toMatch(/^<figure class="cms-image"><img src="\/media\/a1\/pier\.jpg\?w=640&amp;ar=1x1&amp;f=50-50&amp;fm=webp" srcset="[^"]+" sizes="100vw" width="600" height="600" alt="A pier" loading="lazy" decoding="async"><figcaption>The pier at dusk<\/figcaption><\/figure>$/);
   expect(render(block("Button", { label: "Read on", to: { type: "internal", ref: "p1", href: "/about" } }))).toBe('<a class="cms-button" href="/about"><span>Read on</span></a>');
   expect(render(block("Button", { label: "Docs", to: { type: "external", url: "https://example.com", href: "https://example.com" }, variant: "secondary", newTab: true }))).toBe(
     '<a class="cms-button" data-variant="secondary" href="https://example.com" target="_blank" rel="noopener"><span>Docs</span></a>',
