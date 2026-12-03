@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, outlineRow, showInsert, showOutline, test } from "@cms/e2e";
+import { expect, outlineRow, publish, showInsert, showOutline, test } from "@cms/e2e";
 
 const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });
 const surface = (page: Page) => panel(page).getByRole("textbox", { name: "Body" });
@@ -91,7 +91,7 @@ test("RT-1 to RT-3: marks and headings the field allows, colors from its tokens 
   await expect(toolbar(page).locator("[data-legacy-count]")).toHaveCount(0);
   await expect(surface(page).locator(".cms-rich-legacy")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   const html = await (await request.get(path)).text();
   const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
@@ -159,7 +159,7 @@ test("RT-1 and RT-3: the field draws colored text in the editor's own text color
   await page.keyboard.press("Escape");
 
   // Saved, the color and the highlight are still the text's.
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   const html = await (await request.get(path)).text();
   expect(html).toMatch(/<span style="color:var\(--color-surface\)">pale<\/span>/);

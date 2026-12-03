@@ -1,5 +1,5 @@
 import type { Frame, Page } from "@playwright/test";
-import { expect, openEditor, outlineRow, test, chooseEntries } from "@cms/e2e";
+import { chooseEntries, expect, openEditor, outlineRow, publish, test } from "@cms/e2e";
 
 // The rich text tests have a page of their own ("/text-lab") and build on each other's content.
 test.describe.configure({ mode: "serial" });
@@ -117,7 +117,7 @@ test("PLAT-4: the editor in the props panel formats text, links it, and places i
 
   // Published, it is plain HTML: the page link by its path, the image with its sizes, the blocks as their components.
   await openEditor(page, "page-text-lab");
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   const html = await (await request.get("/text-lab")).text();
   const main = /<main>([\s\S]*)<\/main>/.exec(html)![1]!.replace(/<!--.*?-->/g, "");

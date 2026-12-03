@@ -177,10 +177,11 @@ test("DIFF-7: any two versions are compared, from the history, and the list is s
   await expect(dialog.getByRole("list", { name: "Changes" }).locator("ins")).toHaveText(/three/);
   await dialog.getByRole("button", { name: "Close" }).click();
 
-  // Reviewing before publishing: the same list, with Publish beside it.
+  // Reviewing before publishing, from the dialog Publish opens: the same list, with Publish beside it.
   await page.goto(`/admin/pages/${made.id}`);
   await page.getByRole("button", { name: "More actions" }).click();
-  await page.getByRole("menuitem", { name: "Review and publish…" }).click();
+  await page.getByRole("menuitem", { name: "Publish…", exact: true }).click();
+  await page.getByRole("dialog", { name: /^Publish “/ }).getByRole("button", { name: "Review changes" }).click();
   await expect(changes(page).getByRole("list", { name: "Changes" }).locator("ins")).toHaveText(/three/);
   await changes(page).getByRole("button", { name: "Publish", exact: true }).click();
   await expect(changes(page)).toHaveCount(0);

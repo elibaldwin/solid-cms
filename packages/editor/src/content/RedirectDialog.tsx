@@ -2,6 +2,7 @@ import { Button, Callout, Dialog, Field, Input } from "@cms/ui";
 import { Show, createEffect, createSignal } from "solid-js";
 import type { EditorApi, RedirectRow } from "../api";
 import { useEnv } from "../shell/env";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 /** How a redirect is given back by Undo: to the page it followed, or to its address. */
 export const redirectTarget = (row: RedirectRow): string | { page: string } => (row.page ? { page: row.page.id } : (row.url ?? row.to ?? ""));
@@ -27,6 +28,25 @@ export async function removeRedirect(api: Pick<EditorApi, "removeRedirect" | "ad
         }),
     },
   });
+}
+
+/** CONFIRM-2: asks before a redirect is removed, naming its address and where it leads. */
+export function RemoveRedirectDialog(props: { row: RedirectRow | undefined; onConfirm: (row: RedirectRow) => void; onClose: () => void }) {
+  const leads = (row: RedirectRow) => {
+    if (!row.page) return `Visitors to ${row.path} are sent to ${row.url ?? row.to ?? ""}.`;
+    return row.to ? `Visitors to ${row.path} are sent to “${row.page.label}” at ${row.to}.` : `It leads to “${row.page.label}”, which isn't published.`;
+  };
+  return (
+    <ConfirmDialog open={props.row !== undefined} title={`Remove the redirect from ${props.row?.path ?? ""}?`} confirm="Remove redirect" onConfirm={() => props.row && props.onConfirm(props.row)} onClose={props.onClose}>
+      <Show when={props.row}>
+        {(row) => (
+          <p>
+            {leads(row())} Once it's removed, the address leads nowhere.
+          </p>
+        )}
+      </Show>
+    </ConfirmDialog>
+  );
 }
 
 /** Where a redirect's form starts its To field: the page's address, or the address it leads to. */

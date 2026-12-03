@@ -1,4 +1,4 @@
-import { expect, test } from "@cms/e2e";
+import { expect, publish, test } from "@cms/e2e";
 
 // UI-9: a list of what is wrong that takes you to each problem, errors beside their fields, and a toast for what
 // was done.
@@ -21,7 +21,7 @@ test("UI-9: a form's problems are listed, each a link to its field, and a save i
   await expect(page).toHaveURL(/\/admin\/content\/category\/[\w-]{8,}$/);
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(toasts(page).filter({ hasText: "Draft saved" })).toBeVisible();
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(toasts(page).filter({ hasText: "Published" })).toBeVisible();
 });
 
@@ -52,7 +52,7 @@ test("UI-9: on the canvas, a problem with a page field leads to the Page tab and
   expect(page.url()).toBe(here);
 
   await page.getByLabel("Title", { exact: true }).fill("Feedback page");
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(toasts(page).filter({ hasText: "Published" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Problems" })).toHaveCount(0);
 });

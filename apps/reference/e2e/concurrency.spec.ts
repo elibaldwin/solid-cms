@@ -1,4 +1,4 @@
-import { expect, test } from "@cms/e2e";
+import { expect, publish, test } from "@cms/e2e";
 
 // PG-8: two people editing one draft. Whoever saves second, from a copy older than the first one's save, is refused
 // with a clear message and a way to reload; nothing the first one saved is lost.
@@ -24,7 +24,7 @@ test("PG-8: a form saved over someone else's newer save is refused, and reloads 
   await expect(other.getByRole("status")).toHaveText("Not saved · edited by someone else");
   // Publishing the stale copy is refused the same way. Its answer is waited for, so it can't arrive after the reload.
   const answered = other.waitForResponse((response) => response.url().includes("/admin/api/publishEntry"));
-  await other.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(other);
   await answered;
   await expect(conflict).toBeVisible();
   await conflict.getByRole("button", { name: "Reload" }).click();

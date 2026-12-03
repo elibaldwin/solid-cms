@@ -21,7 +21,8 @@ test("ROUTE-1 and ROUTE-5: a code page is drawn in the layout from its queries, 
   expect((await request.get("/archive/more")).status()).toBe(404);
 
   // Cached as any page, and listed in the sitemap.
-  expect((await request.get("/archive")).headers()["x-cms-cache"]).toBe("hit");
+  // A publish elsewhere, by a test running beside this one, empties it: asked again, it is cached.
+  await expect.poll(async () => (await request.get("/archive")).headers()["x-cms-cache"]).toBe("hit");
   const origin = new URL(page.url()).origin;
   const sitemap = await (await request.get("/sitemap.xml")).text();
   expect(sitemap).toContain(`<loc>${origin}/archive</loc>`);
@@ -53,6 +54,7 @@ test("ROUTE-2: a page or a redirect can't take a code page's address, a redirect
   expect(moved.status()).toBe(301);
   expect(moved.headers().location).toBe("/archive");
   await page.getByRole("row").filter({ hasText: "/route-old-archive" }).getByRole("button", { name: "Remove the redirect from /route-old-archive" }).click();
+  await page.getByRole("dialog", { name: "Remove the redirect from /route-old-archive?" }).getByRole("button", { name: "Remove redirect" }).click();
   await expect(page.getByText("Redirect removed")).toBeVisible();
 
   // A link field offers it as "A page built into the site", by its label, and keeps it.

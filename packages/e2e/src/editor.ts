@@ -22,6 +22,12 @@ export async function pageAction(page: Page, name: "Discard draft" | "Unpublish"
  * Opens the visual editor for a page and waits until the preview has rendered it.
  * With `fresh`, any draft left by an earlier test is discarded first, so the page starts as published.
  */
+/** Presses Publish (the bar's, a form's or the named one) and then Publish in the dialog that asks first (CONFIRM-1). */
+export async function publish(page: Page, name = "Publish"): Promise<void> {
+  await page.getByRole("button", { name, exact: true }).click();
+  await page.getByRole("dialog", { name: /^Publish “/ }).getByRole("button", { name: "Publish", exact: true }).click();
+}
+
 export async function openEditor(page: Page, id: string, options: { fresh?: boolean } = {}): Promise<Frame> {
   await page.goto(`/admin/pages/${id}`);
   const firstBlock = outline(page).getByRole("treeitem").first();

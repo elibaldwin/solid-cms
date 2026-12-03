@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, showInsert, test, chooseEntries } from "@cms/e2e";
+import { chooseEntries, expect, publish, showInsert, test } from "@cms/e2e";
 
 const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });
 
@@ -45,7 +45,7 @@ test("STYLEUI-9: an element chosen from the component's list, an anchor per bloc
   await page.getByRole("tab", { name: "Style" }).click();
   await page.getByRole("region", { name: "Styles" }).getByRole("radiogroup", { name: "Variant" }).getByRole("radio", { name: "Ghost" }).click();
 
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.locator(".cms-publication")).toHaveText("Published");
 
   // Published: the article and the button carry their anchors, the button its variant, and a link to an anchor lands on it.

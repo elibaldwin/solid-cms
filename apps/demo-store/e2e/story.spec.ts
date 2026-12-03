@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, outline, outlineRow, showInsert, showOutline, test, chooseEntries } from "@cms/e2e";
+import { chooseEntries, expect, outline, outlineRow, publish, showInsert, showOutline, test } from "@cms/e2e";
 
 // DEMO-STORE-5: a merchandiser builds a campaign page from starter blocks and store components, picks products from
 // the commerce platform, styles it with the store's tokens and publishes it.
@@ -63,7 +63,7 @@ test("DEMO-STORE-5: a campaign page from starter blocks and store components, wi
   await expect(frame().getByRole("heading", { name: "A weekend in the bothy" })).toHaveCSS("color", "rgb(168, 78, 42)");
   await expect(outline(page).getByRole("treeitem")).toHaveCount(4);
 
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.locator(".cms-publication")).toHaveText("Published");
 
   // The published page: what was composed, with today's price, and the script of the one island it has, the basket.

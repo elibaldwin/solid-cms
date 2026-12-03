@@ -38,6 +38,7 @@ test("REDIR-2: the Redirects screen lists redirects, searches them, adds one and
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await expect((await request.get("/redir-elsewhere", { maxRedirects: 0 })).headers().location).toBe("https://example.org/landing");
   await row("/redir-elsewhere").getByRole("button", { name: "Remove the redirect from /redir-elsewhere" }).click();
+  await page.getByRole("dialog", { name: "Remove the redirect from /redir-elsewhere?" }).getByRole("button", { name: "Remove redirect" }).click();
   await expect(page.getByText("Redirect removed")).toBeVisible();
   await expect(page.locator("tbody tr")).toHaveText([/No redirects match/]);
   expect((await request.get("/redir-elsewhere", { maxRedirects: 0 })).status()).toBe(404);

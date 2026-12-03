@@ -5,7 +5,7 @@ import type { RedirectQuery, RedirectRow } from "../api";
 import { PageHeader } from "../shell/AppShell";
 import { useEnv } from "../shell/env";
 import { useListAddress } from "./listAddress";
-import { AddRedirectDialog, removeRedirect } from "./RedirectDialog";
+import { AddRedirectDialog, RemoveRedirectDialog, removeRedirect } from "./RedirectDialog";
 
 /** Who or what made a redirect, as the list says it. */
 export const madeByLabel = (row: Pick<RedirectRow, "madeBy" | "createdBy">) => (row.madeBy === "move" ? "Page moved" : row.madeBy === "import" ? "From a file" : (row.createdBy ?? "Someone"));
@@ -22,6 +22,7 @@ export function RedirectList() {
   const [version, setVersion] = createSignal(0);
   const [adding, setAdding] = createSignal(false);
   const [editing, setEditing] = createSignal<RedirectRow>();
+  const [removing, setRemoving] = createSignal<RedirectRow>();
   const reload = () => setVersion((count) => count + 1);
   // Server function arguments travel as JSON, which has no undefined: optional keys are left out.
   const list = createMemo(() => {
@@ -82,7 +83,7 @@ export function RedirectList() {
             <Button size="sm" variant="ghost" aria-label={`Edit the redirect from ${row.path}`} onClick={() => setEditing(row)}>
               Edit
             </Button>
-            <Button size="sm" variant="ghost" aria-label={`Remove the redirect from ${row.path}`} onClick={() => void removeRedirect(env.api, toast, row, reload)}>
+            <Button size="sm" variant="ghost" aria-label={`Remove the redirect from ${row.path}`} onClick={() => setRemoving(row)}>
               Remove
             </Button>
           </div>
@@ -141,6 +142,14 @@ export function RedirectList() {
           footer={<Pager page={address.view().page} size={address.size()} total={list().total ?? list().rows.length} onPage={address.page} onSize={address.setSize} />}
         />
       </Loading>
+      <RemoveRedirectDialog
+        row={removing()}
+        onConfirm={(row) => {
+          setRemoving(undefined);
+          void removeRedirect(env.api, toast, row, reload);
+        }}
+        onClose={() => setRemoving(undefined)}
+      />
       <AddRedirectDialog
         open={editing() !== undefined}
         editing={editing()}

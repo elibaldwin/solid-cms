@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from "@playwright/test";
-import { expect, openEditor, outlineRow, test, chooseEntries } from "@cms/e2e";
+import { chooseEntries, expect, openEditor, outlineRow, publish, test } from "@cms/e2e";
 
 // DEMO-NEWS-6: a reporter's afternoon, from a new story to the front page.
 const TITLE = "Gull Point light shines again after storm repairs";
@@ -64,7 +64,7 @@ test("DEMO-NEWS-6: write a story with a photo and a pull quote, link it, publish
   await expect(frame.getByRole("heading", { name: "Related stories" })).toBeVisible();
 
   // 3. Published.
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   const story = await (await request.get(PATH)).text();
   expect(story).toContain(TITLE);
@@ -86,7 +86,7 @@ test("DEMO-NEWS-6: write a story with a photo and a pull quote, link it, publish
   const preview = page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
   await expect(preview.locator(".ledger-lead-title")).toHaveText(TITLE);
   await expect(page.locator(".cms-save-state")).not.toHaveAttribute("data-state", "clean");
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.locator(".cms-save-state")).toHaveAttribute("data-state", "clean");
   const front = await request.get("/");
   expect(front.headers()["x-cms-cache"]).toBe("miss");

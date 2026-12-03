@@ -1,4 +1,4 @@
-import { expect, test } from "@cms/e2e";
+import { expect, publish, test } from "@cms/e2e";
 
 test("PLAT-10: canonical and Open Graph meta from the SEO fields; a page hidden from search leaves the sitemap", async ({ page, request }, testInfo) => {
   const path = `/seo-${testInfo.project.name}`;
@@ -13,7 +13,7 @@ test("PLAT-10: canonical and Open Graph meta from the SEO fields; a page hidden 
   await page.getByRole("tab", { name: "Page" }).click();
   const fields = page.getByRole("complementary", { name: "Properties" }).getByRole("group", { name: "Search engines" });
   await fields.getByLabel("SEO description", { exact: true }).fill("We read every message.");
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.locator(".cms-publication")).toHaveText("Published");
 
   // Published, the head says where the page lives and what a link preview shows.
@@ -33,7 +33,7 @@ test("PLAT-10: canonical and Open Graph meta from the SEO fields; a page hidden 
   await page.getByRole("tab", { name: "Page" }).click();
   await fields.getByLabel("Hide from search engines").check();
   await expect(page.getByRole("region", { name: "Search preview" })).toContainText("Hidden from search engines");
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   await expect.poll(listed).toBe(false);

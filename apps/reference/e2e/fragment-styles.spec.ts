@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, outline, outlineRow, showInsert, showOutline, test } from "@cms/e2e";
+import { expect, outline, outlineRow, publish, showInsert, showOutline, test } from "@cms/e2e";
 
 const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });
 
@@ -36,7 +36,7 @@ test("FRAG-4: a style offered as a parameter is set per place from the site's to
   await offer.getByRole("button", { name: "Add style parameter" }).click();
   await expect(panel(page).getByRole("region", { name: "Parameters" })).toContainText("Section › Background color");
   // A page shows a fragment as published (OWN-1), so it is published before its places can use the new parameter.
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   await page.getByRole("button", { name: "Back to the page" }).click();
 
@@ -53,7 +53,7 @@ test("FRAG-4: a style offered as a parameter is set per place from the site's to
   // Published, the page carries the value in its own CSS, under this place's class.
   await page.goto(editorUrl);
   await expect(outline(page).getByRole("treeitem").first()).toBeVisible();
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   await page.goto(`/style-parameters-${stamp}`);
   await expect(page.locator("main section").first()).toHaveCSS("background-color", "rgb(243, 240, 232)");

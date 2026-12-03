@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "@cms/e2e";
+import { expect, publish, test } from "@cms/e2e";
 
 /** A new page of its own, made in the editor and left open there. */
 async function newPage(page: Page, title: string, path: string): Promise<void> {
@@ -129,7 +129,7 @@ test("UNDO-1, UNDO-2, SCHED-5: discarding asks first, naming the last publish an
   const stamp = Date.now().toString(36);
   const title = `Harvest fair ${stamp}`;
   await newPage(page, title, `/harvest-fair-${stamp}`);
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   const status = page.locator(".cms-publication");
   await expect(status).toHaveText("Published");
   await page.getByRole("tab", { name: "Page" }).click();

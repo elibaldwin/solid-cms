@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, outlineRow, showInsert, showOutline, test } from "@cms/e2e";
+import { expect, outlineRow, publish, showInsert, showOutline, test } from "@cms/e2e";
 
 const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });
 
@@ -55,7 +55,7 @@ test("MEDIA-1, MEDIA-2 and FIELD-1: an image from the library or from a URL, and
   // The preview asks the server what the new asset is, which takes a while when every app's tests run at once.
   await expect(frame().locator("main figure img").nth(1)).toHaveAttribute("srcset", /\?w=320/, { timeout: 30_000 });
 
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   await page.goto(path);
   const published = page.locator("main figure img");

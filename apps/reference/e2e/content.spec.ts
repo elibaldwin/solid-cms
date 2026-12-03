@@ -1,4 +1,4 @@
-import { expect, test, chooseEntries } from "@cms/e2e";
+import { chooseEntries, expect, publish, test } from "@cms/e2e";
 import { headerDeps } from "./pages";
 
 // These tests create and change structured entries, so they run one after another.
@@ -97,7 +97,7 @@ test("EDIT-11 and DATA-3: a form made from the schema creates, validates, publis
   await expect(page).toHaveURL(/\/admin\/content\/product\/[\w-]{8,}$/);
   await expect(page.getByRole("heading", { name: "Edit product" })).toBeVisible();
   await expect(page.locator(".cms-publication")).toHaveText("Draft");
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.locator(".cms-publication")).toHaveText("Published");
 
@@ -135,12 +135,12 @@ test("DATA-6, HIST-1 and HIST-2: a form's history is a table on the page, listin
   const versions = page.getByRole("region", { name: "History" });
   await expect(versions).toContainText("Not published yet");
 
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   await page.getByLabel("Name", { exact: true }).fill("Grace Hopper");
   await page.getByLabel("Bio", { exact: true }).fill("Wrote a compiler.");
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   const rows = versions.locator("tbody tr");
@@ -184,7 +184,7 @@ test("CACHE-1: a new entry that a page's query matches purges that page, and so 
   // A draft is on no published page.
   expect((await listed()).cache).toBe("hit");
 
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   const after = await listed();

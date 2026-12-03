@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { expect, test } from "@cms/e2e";
+import { expect, publish, test } from "@cms/e2e";
 
 // BAR-1, BAR-2: the editor's top bar and the canvas's bar, with the longest title and unpublished changes, at the widths
 // the editor is used at: no control over another, each inside its bar and on screen, the cut title whole in a tooltip.
@@ -45,7 +45,7 @@ test("BAR-1 and BAR-2: the page editor's bars, with a long title and unpublished
   await dialog.getByLabel("Address", { exact: true }).fill(`/long-title-${Date.now().toString(36)}`);
   await dialog.getByRole("button", { name: "Create page" }).click();
   await expect(page).toHaveURL(/\/admin\/pages\/[\w-]{8,}(\?|$)/);
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.locator(".cms-topbar .cms-publication")).toHaveText("Published");
   await page.getByRole("tab", { name: "Page" }).click();
   await page.getByLabel("Title", { exact: true }).fill(`${TITLE}, again`);

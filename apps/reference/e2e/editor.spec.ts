@@ -1,5 +1,5 @@
 import type { Locator } from "@playwright/test";
-import { canonical, expect, openEditor, outline, outlineRow, pageAction, showInsert, showOutline, test, chooseEntries } from "@cms/e2e";
+import { canonical, chooseEntries, expect, openEditor, outline, outlineRow, pageAction, publish, showInsert, showOutline, test } from "@cms/e2e";
 import { components } from "./pages";
 
 test("the page list links to the editor without a page load", async ({ page }) => {
@@ -461,7 +461,7 @@ test.describe("editing the sandbox page", () => {
     await expect(preview).toContainText("18 / 60 characters");
 
     // Published, the fields reach the page's head. The page was published before too, so wait for this publish to finish.
-    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await publish(page);
     await expect(page.getByRole("status")).toHaveText("Saved");
     await expect(page.locator(".cms-publication")).toHaveText("Published");
     const html = await (await request.get("/sandbox")).text();
@@ -639,7 +639,7 @@ test.describe("editing the sandbox page", () => {
     expect(await live(`/sandbox?preview=${token.slice(0, -2)}xx`)).not.toContain(subtitle);
     expect(await live(`/about?preview=${token}`)).not.toContain(subtitle);
 
-    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await publish(page);
     await expect(publication).toHaveText("Published");
     expect(await live("/sandbox")).toContain(subtitle);
 
@@ -657,7 +657,7 @@ test.describe("editing the sandbox page", () => {
     // Leave the page as the other tests expect it.
     await selectHero();
     await panel.getByLabel("subtitle").fill("Editor tests change this page.");
-    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await publish(page);
     await expect(publication).toHaveText("Published");
     expect(await live("/sandbox")).toContain("Editor tests change this page.");
   });

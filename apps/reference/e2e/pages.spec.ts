@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, outline, test } from "@cms/e2e";
+import { expect, outline, publish, test } from "@cms/e2e";
 
 // These tests make, move, copy and delete pages of their own, one after another.
 test.describe.configure({ mode: "serial" });
@@ -40,7 +40,7 @@ test("PLAT-6: a page is made from a type and a template, at an address that foll
   await expect(frame.getByRole("heading", { level: 1 })).toHaveText("A new campaign");
   await expect(page.locator(".cms-publication")).toHaveText("Draft");
   expect((await request.get("/spring-sale")).status()).toBe(404);
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   expect(await (await request.get("/spring-sale")).text()).toContain("A new campaign");
 });
@@ -58,7 +58,7 @@ test("PLAT-6: moving a published page leaves a redirect from where it was", asyn
   expect((await request.get("/spring-sale", { maxRedirects: 0 })).status()).toBe(200);
   expect((await request.get("/sale")).status()).toBe(404);
 
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   const old = await request.get("/spring-sale?utm_source=mail", { maxRedirects: 0 });
   expect(old.status()).toBe(301);

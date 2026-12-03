@@ -8,6 +8,7 @@ import { For, Loading, Match, Show, Switch, createEffect, createMemo, createSign
 import type { PageSummary } from "../api";
 import { DiscardDialog, UnpublishDialog } from "../content/ConfirmDialog";
 import { DeletePageDialog, DuplicateDialog, onceFields } from "../content/PageDialogs";
+import { PublishDialog } from "../content/PublishDialog";
 import { ScheduleDialog } from "../content/ScheduleDialog";
 import { EntryStatus, saveLabel } from "../content/Status";
 import { extensionsOf, type EditorContext } from "../extensions";
@@ -532,9 +533,19 @@ export function PageEditor(props: {
     if (made.ok) opened(made.id);
     else toast?.show({ title: "Not copied", description: made.issues.map((issue) => issue.message).join("; "), tone: "danger" });
   };
-  // What the draft changes (DIFF-1), read once it is saved; when reviewing, with Publish in it (DIFF-7).
-  const [diffing, setDiffing] = createSignal<{ review: boolean } | null>(null);
+  // What the draft changes (DIFF-1), read once it is saved; reached from the Publish dialog, with Publish in it (DIFF-7).
+  const [diffing, setDiffing] = createSignal<{ review: boolean; region?: RegionDef } | null>(null);
   const seeChanges = (review: boolean) => void session.save().then(() => setDiffing({ review }));
+  // CONFIRM-1: every Publish asks first, the page's and a region's, in one dialog.
+  const [publishing, setPublishing] = createSignal<{ region?: RegionDef } | null>(null);
+  const publishNow = () =>
+    void (hasChanges(session.state) ? session.publish() : Promise.resolve(false)).then((ok) => ok && toast?.show({ title: "Published", description: "Visitors see this version now.", tone: "success" }));
+  const publishChosen = (chosen?: RegionDef) => (chosen ? publishRegion(chosen) : publishNow());
+  const askToPublish = (chosen?: RegionDef) => {
+    const target = chosen ? regionSessions.get(chosen.name) : session;
+    if (!target || !hasChanges(target.state)) return;
+    void target.save().then(() => setPublishing(chosen ? { region: chosen } : {}));
+  };
   const actions: PageActions = {
     session,
     id: untrack(() => props.id),
@@ -549,7 +560,7 @@ export function PageEditor(props: {
     presets,
     extensions,
     context: editorContext,
-    publish: () => void (hasChanges(session.state) ? session.publish() : Promise.resolve(false)).then((ok) => ok && toast?.show({ title: "Published", description: "Visitors see this version now.", tone: "success" })),
+    publish: () => askToPublish(),
     viewDraft: () => void viewDraft(),
     duplicate: () => void duplicate(),
     leaveFor: (url) => void leaveFor(url),
@@ -565,7 +576,6 @@ export function PageEditor(props: {
       discarding: () => setDiscarding(true),
       unpublishing: () => setUnpublishing(true),
       changes: () => seeChanges(false),
-      reviewing: () => seeChanges(true),
       leftTab: setLeftTab,
       rightTab: setRightTab,
     },
@@ -631,7 +641,7 @@ export function PageEditor(props: {
               {(asked) => (
                 <Loading>
                   <DiffView
-                    id={props.id}
+                    id={asked().region?.fragment ?? props.id}
                     width={state.viewport.width}
                     scheme={scheme()}
                     onClose={() => setDiffing(null)}
@@ -639,12 +649,35 @@ export function PageEditor(props: {
                       asked().review
                         ? () => {
                             setDiffing(null);
-                            actions.publish();
+                            publishChosen(asked().region);
                           }
                         : undefined
                     }
                   />
                 </Loading>
+              )}
+            </Show>
+            <Show when={publishing()}>
+              {(asked) => (
+                <PublishDialog
+                  open
+                  entry={asked().region?.fragment ?? props.id}
+                  title={asked().region?.label ?? title()}
+                  noun={asked().region?.label.toLowerCase() ?? noun()}
+                  published={(asked().region ? regionSessions.get(asked().region!.name)!.state : state).published}
+                  path={asked().region || isFragment() ? undefined : (state.doc?.fields.path as string | undefined)}
+                  onConfirm={() => {
+                    const chosen = asked().region;
+                    setPublishing(null);
+                    publishChosen(chosen);
+                  }}
+                  onReview={() => {
+                    const chosen = asked().region;
+                    setPublishing(null);
+                    setDiffing(chosen ? { review: true, region: chosen } : { review: true });
+                  }}
+                  onClose={() => setPublishing(null)}
+                />
               )}
             </Show>
             <CommandPalette open={palette()} commands={() => pageCommands(actions)} onClose={() => setPalette(false)} />
@@ -656,7 +689,7 @@ export function PageEditor(props: {
               onCreate={createFragment}
             />
             <Show when={canReview(state)}>
-              <Button variant="secondary" icon={FileDiff} disabled={state.status !== "ready"} onClick={() => seeChanges(true)}>
+              <Button variant="secondary" icon={FileDiff} disabled={state.status !== "ready"} onClick={() => seeChanges(false)}>
                 Review changes
               </Button>
             </Show>
@@ -827,7 +860,7 @@ export function PageEditor(props: {
                 />
               }
             >
-              {(chosen) => <RegionInspector session={regionSessions.get(chosen.name)!} region={chosen} onPublish={() => publishRegion(chosen)} canvasRich={canvasRich} />}
+              {(chosen) => <RegionInspector session={regionSessions.get(chosen.name)!} region={chosen} onPublish={() => askToPublish(chosen)} canvasRich={canvasRich} />}
             </Show>
           </Panel>
         </div>

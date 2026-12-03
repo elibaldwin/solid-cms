@@ -9,6 +9,7 @@ import { DeletePageDialog } from "./PageDialogs";
 import { EntryStatus, saveLabel } from "./Status";
 import { canReview, createDraft, hasChanges, type DraftFields } from "./draft";
 import { HistoryTable } from "./HistoryTable";
+import { PublishDialog } from "./PublishDialog";
 import { PageHead, PageHeader } from "../shell/AppShell";
 import { useEnv } from "../shell/env";
 import { describeIssue, typeLabel } from "../shell/labels";
@@ -66,7 +67,8 @@ export function EntryForm(props: { type: string; id: string | null }) {
   });
   const [scheduling, setScheduling] = createSignal(false);
   // What a draft changes, or what one version changed from the one before it (DIFF-1, DIFF-5, DIFF-7).
-  const [diffing, setDiffing] = createSignal<{ from?: VersionSide; to?: VersionSide } | null>(null);
+  const [diffing, setDiffing] = createSignal<{ from?: VersionSide; to?: VersionSide; review?: boolean } | null>(null);
+  const [publishing, setPublishing] = createSignal(false);
   const [deleting, setDeleting] = createSignal(false);
   const [discarding, setDiscarding] = createSignal(false);
   const [unpublishing, setUnpublishing] = createSignal(false);
@@ -266,6 +268,23 @@ export function EntryForm(props: { type: string; id: string | null }) {
                 <UnpublishDialog open={unpublishing()} entry={props.id!} noun={label().toLowerCase()} title={`Unpublish “${entryTitle()}”?`} onConfirm={() => void unpublish()} onClose={() => setUnpublishing(false)}>
                   <p>Visitors will stop seeing it right away. It isn't deleted. It stays here as a draft, and its history is retained.</p>
                 </UnpublishDialog>
+                <PublishDialog
+                  open={publishing()}
+                  entry={props.id!}
+                  title={entryTitle()}
+                  noun={label().toLowerCase()}
+                  published={state.published}
+                  path={typeof state.data.path === "string" ? state.data.path : undefined}
+                  onConfirm={() => {
+                    setPublishing(false);
+                    void run(drafts.publish(), "Published");
+                  }}
+                  onReview={() => {
+                    setPublishing(false);
+                    setDiffing({ review: true });
+                  }}
+                  onClose={() => setPublishing(false)}
+                />
                 <DeletePageDialog page={deleting() ? { id: props.id!, title: entryTitle() } : null} noun={label().toLowerCase()} onClose={() => setDeleting(false)} onDeleted={() => env.router.navigate(listUrl(), { force: true })} />
                 {/* The main action keeps the one before it on its row (FILL-2). */}
                 <span class="cms-form-main">
@@ -277,7 +296,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
                       Review changes
                     </Button>
                   </Show>
-                  <Button variant="primary" disabled={!hasChanges(state)} onClick={() => void run(drafts.publish(), "Published")}>
+                  <Button variant="primary" disabled={!hasChanges(state)} onClick={() => void drafts.settle().then(() => setPublishing(true))}>
                     Publish
                   </Button>
                 </span>
@@ -323,7 +342,20 @@ export function EntryForm(props: { type: string; id: string | null }) {
           <Show when={diffing()}>
             {(asked) => (
               <Loading>
-                <DiffView id={props.id!} from={asked().from} to={asked().to} onClose={() => setDiffing(null)} />
+                <DiffView
+                  id={props.id!}
+                  from={asked().from}
+                  to={asked().to}
+                  onClose={() => setDiffing(null)}
+                  onPublish={
+                    asked().review
+                      ? () => {
+                          setDiffing(null);
+                          void run(drafts.publish(), "Published");
+                        }
+                      : undefined
+                  }
+                />
               </Loading>
             )}
           </Show>

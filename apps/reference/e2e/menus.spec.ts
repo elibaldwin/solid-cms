@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test, chooseEntries } from "@cms/e2e";
+import { chooseEntries, expect, publish, test } from "@cms/e2e";
 import { headerDeps } from "./pages";
 
 // The second test changes a menu of its own ("lab"), which only "/menu-lab" shows.
@@ -52,7 +52,7 @@ test("PLAT-7: a menu is a list that is reordered by dragging or from the keyboar
   const under = added.locator(".cms-list-input > .cms-list-item").first();
   await under.getByLabel("Label", { exact: true }).fill("Archive");
   await under.getByLabel("To address", { exact: true }).fill("https://example.com/archive");
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.locator(".cms-publication")).toHaveText("Published");
 

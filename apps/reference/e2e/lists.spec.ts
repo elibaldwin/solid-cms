@@ -1,4 +1,4 @@
-import { expect, test, chooseEntries } from "@cms/e2e";
+import { chooseEntries, expect, test } from "@cms/e2e";
 
 // UI-8: the structured-data screens. A list's columns are chosen, searches saved, and several entries published or
 // unpublished at once; a form groups its fields, shows some only when they apply, keeps its actions in reach and

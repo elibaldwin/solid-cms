@@ -1,5 +1,5 @@
 import type { APIRequestContext } from "@playwright/test";
-import { expect, test } from "@cms/e2e";
+import { expect, publish, test } from "@cms/e2e";
 import { headerDeps } from "./pages";
 
 async function get(request: APIRequestContext, path: string) {
@@ -24,7 +24,7 @@ test("CACHE-2 to 4: pages carry their dependency set as cache tags; publishing p
   const name = `Category ${Date.now()}`;
   await page.goto("/admin/content/category/cat-cache");
   await page.getByLabel("Name", { exact: true }).fill(name);
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.locator(".cms-publication")).toHaveText("Published");
 

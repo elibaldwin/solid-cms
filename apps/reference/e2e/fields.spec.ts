@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, outlineRow, showInsert, showOutline, test } from "@cms/e2e";
+import { expect, outlineRow, publish, showInsert, showOutline, test } from "@cms/e2e";
 
 const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });
 
@@ -30,7 +30,7 @@ test("the M22 SHOULDs: a multi-select, hosts an image may come from, a file from
   await panel(page).getByRole("radiogroup", { name: "Image source" }).getByRole("radio", { name: "From a URL" }).click();
   await panel(page).getByLabel("Address", { exact: true }).fill("https://elsewhere.example.com/chart.png");
   await expect(panel(page)).toContainText("is on elsewhere.example.com, which this site doesn't take images from");
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.locator(".cms-publication")).not.toHaveText("Published");
   await panel(page).getByLabel("Address", { exact: true }).fill(`${origin}/demo/mug.svg`);
   await expect(panel(page)).not.toContainText("which this site doesn't take images from");
@@ -67,7 +67,7 @@ test("the M22 SHOULDs: a multi-select, hosts an image may come from, a file from
   await page.getByRole("menu", { name: "Highlight" }).getByRole("menuitemcheckbox", { name: "Theme: Mint" }).click();
   await expect(frame().locator('main mark[data-highlight-theme="MINT"]')).toHaveCSS("background-color", "rgb(187, 247, 208)");
 
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   const html = await (await request.get(path)).text();
   expect(html).toContain('data-kinds="Chart Map"');
@@ -110,7 +110,7 @@ test("RT-6: paragraphs are set in and back out from the toolbar and the keyboard
   await expect(frame().locator('main p[data-indent="2"]')).toHaveText("Set in");
   await expect(frame().locator("main p", { hasText: "Flush" })).not.toHaveAttribute("data-indent");
 
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   const html = (await (await request.get(path)).text()).replace(/<!--.*?-->/g, "");
   expect(html).toMatch(/<p data-indent="2" style="--cms-indent: ?2;?">Set in<\/p>/);
@@ -163,7 +163,7 @@ test("RT-4: a table of a header row and rows of cells, its rows and columns adde
   await page.keyboard.press("Alt+Shift+Backspace");
   await expect(table.locator("tbody tr")).toHaveCount(2);
 
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   const html = (await (await request.get(path)).text()).replace(/<!--.*?-->/g, "");
   expect(/<table>[\s\S]*?<\/table>/.exec(html)?.[0]).toBe(

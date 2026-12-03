@@ -1,5 +1,5 @@
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
-import { canonical, expect, openEditor, outline, outlineRow, showInsert, showOutline, test, chooseEntries } from "@cms/e2e";
+import { canonical, chooseEntries, expect, openEditor, outline, outlineRow, publish, showInsert, showOutline, test } from "@cms/e2e";
 
 // DEMO-FOOD-8: the restaurant's editor story. A dish is added to a menu and another marked sold out; a "Valentine's
 // prix fixe" page is built from a template, rearranged, laid out for tablets, given a hover state, checked in the
@@ -31,14 +31,14 @@ test("DEMO-FOOD-8: a dish and a sold-out mark on a menu, and a Valentine's page 
   await assets.getByRole("button", { name: /^Choose salad\.jpg/ }).click();
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page.getByRole("heading", { name: "Edit dish" })).toBeVisible();
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.locator(".cms-publication")).toHaveText("Published");
 
   await page.goto("/admin/content/menuSection/section-wharf-dinner-small-plates");
   const dishes = page.getByRole("group", { name: "Dishes" });
   await chooseEntries(page, dishes, ["Beet tartare"]);
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.locator(".cms-publication")).toHaveText("Published");
 
@@ -46,7 +46,7 @@ test("DEMO-FOOD-8: a dish and a sold-out mark on a menu, and a Valentine's page 
   await page.getByRole("searchbox").fill("Charred carrots");
   await page.getByRole("link", { name: "Charred carrots" }).click();
   await page.getByRole("checkbox", { name: "Sold out" }).check();
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.locator(".cms-publication")).toHaveText("Published");
 
@@ -107,7 +107,7 @@ test("DEMO-FOOD-8: a dish and a sold-out mark on a menu, and a Valentine's page 
   await expect.poll(() => frame().evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe("rgb(16, 22, 20)");
 
   // 7. Published.
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   const editorCss = await frame().locator("#cms-styles").textContent();
@@ -170,7 +170,7 @@ test("REGION-3: one click on the site header in a page's preview selects it, wit
   await expect(book).toHaveText("Book with us");
   await expect(tree.getByRole("treeitem")).not.toHaveCount(blocks);
   // Its Publish publishes the region, on every page.
-  await region.getByRole("button", { name: "Publish site header" }).click();
+  await publish(page, "Publish site header");
   await expect.poll(async () => (await request.get("/our-story")).text()).toContain("Book with us<");
   await expect(page.getByRole("button", { name: "Site header, on every page" })).toBeVisible();
   // A change left as a draft shows here, marked, and stays out of the page's publish.
@@ -185,7 +185,7 @@ test("REGION-3: one click on the site header in a page's preview selects it, wit
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(tree.getByRole("treeitem")).toHaveCount(blocks);
   await expect(book).toHaveText("Book with us tonight");
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   const home = await (await request.get("/")).text();

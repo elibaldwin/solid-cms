@@ -1,7 +1,7 @@
 import { Button, Section, Skeleton, useToast } from "@cms/ui";
 import { Plus } from "@cms/ui/icons";
 import { For, Loading, Show, createMemo, createSignal } from "solid-js";
-import { AddRedirectDialog, removeRedirect } from "../content/RedirectDialog";
+import { AddRedirectDialog, RemoveRedirectDialog, removeRedirect } from "../content/RedirectDialog";
 import { madeByLabel } from "../content/RedirectList";
 import { useEnv } from "../shell/env";
 import type { RedirectRow } from "../api";
@@ -13,6 +13,7 @@ export function PageRedirects(props: { page: string; label: string }) {
   const [version, setVersion] = createSignal(0);
   const [adding, setAdding] = createSignal(false);
   const [editing, setEditing] = createSignal<RedirectRow>();
+  const [removing, setRemoving] = createSignal<RedirectRow>();
   const reload = () => setVersion((count) => count + 1);
   const list = createMemo(() => (version(), env.api.pageRedirects(props.page)));
   return (
@@ -30,7 +31,7 @@ export function PageRedirects(props: { page: string; label: string }) {
                   <Button size="sm" variant="ghost" aria-label={`Edit the redirect from ${row.path}`} onClick={() => setEditing(row)}>
                     Edit
                   </Button>
-                  <Button size="sm" variant="ghost" aria-label={`Remove the redirect from ${row.path}`} onClick={() => void removeRedirect(env.api, toast, row, reload)}>
+                  <Button size="sm" variant="ghost" aria-label={`Remove the redirect from ${row.path}`} onClick={() => setRemoving(row)}>
                     Remove
                   </Button>
                 </Show>
@@ -45,6 +46,14 @@ export function PageRedirects(props: { page: string; label: string }) {
         </Show>
         </Loading>
       </div>
+      <RemoveRedirectDialog
+        row={removing()}
+        onConfirm={(row) => {
+          setRemoving(undefined);
+          void removeRedirect(env.api, toast, row, reload);
+        }}
+        onClose={() => setRemoving(undefined)}
+      />
       <AddRedirectDialog
         open={editing() !== undefined}
         page={{ id: props.page, label: props.label }}

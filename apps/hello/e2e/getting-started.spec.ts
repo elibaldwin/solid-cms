@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, outlineRow, showInsert, test } from "@cms/e2e";
+import { expect, outlineRow, publish, showInsert, test } from "@cms/e2e";
 
 // REVIEW-5: the app docs/GETTING-STARTED.md builds, doing what its last step says.
 const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });
@@ -33,7 +33,7 @@ test("REVIEW-5: the getting-started app serves its page, and an editor changes i
   await expect(panel(page).getByLabel("Title", { exact: true })).toHaveValue("Welcome aboard");
 
   // The page was published before too: wait for this publish to finish.
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   await page.goto("/");

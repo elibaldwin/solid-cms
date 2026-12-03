@@ -44,9 +44,8 @@ export interface PageActions {
     /** Asks before discarding (UNDO-1) or unpublishing (UNDO-4), saying what goes. */
     discarding(): void;
     unpublishing(): void;
-    /** What the draft changes (DIFF-1); reviewing, with Publish beside the list (DIFF-7). */
+    /** What the draft changes (DIFF-1). Publish asks first, in a dialog that opens the same review with Publish in it (CONFIRM-1). */
     changes(): void;
-    reviewing(): void;
     leftTab(tab: "outline" | "insert"): void;
     rightTab(tab: "page"): void;
   };
@@ -99,7 +98,7 @@ export function pageMenu(actions: PageActions): MenuItem[] {
   const fragment = actions.isFragment();
   return [
     { label: "See what changed", disabled: !canReview(state), onSelect: () => actions.show.changes() },
-    { label: "Review and publish…", disabled: !canReview(state), onSelect: () => actions.show.reviewing() },
+    { label: "Publish…", disabled: !hasChanges(state), onSelect: () => actions.publish() },
     // A pending save goes first, so the dialog speaks of the draft as it is.
     { label: "Discard draft…", disabled: !state.published || !state.draft, onSelect: () => void session.settle().then(() => actions.show.discarding()) },
     { label: "Unpublish…", disabled: !state.published, onSelect: () => actions.show.unpublishing() },
@@ -120,12 +119,11 @@ export function pageCommands(actions: PageActions): Command[] {
   const fragment = actions.isFragment();
   const go = (label: string, url: string, keywords?: string): Command => ({ id: `go-${url}`, group: "Go to", label, ...(keywords ? { keywords } : {}), run: () => actions.leaveFor(url) });
   return [
-    ...(hasChanges(session.state) ? [{ id: "publish", group: "Action", label: "Publish", run: () => actions.publish() }] : []),
+    ...(hasChanges(session.state) ? [{ id: "publish", group: "Action", label: "Publish…", run: () => actions.publish() }] : []),
     { id: "save", group: "Action", label: "Save draft", run: () => void session.save() },
     ...(canReview(session.state)
       ? [
-          { id: "changes", group: "Action", label: "See what changed", keywords: "diff compare", run: () => actions.show.changes() },
-          { id: "review", group: "Action", label: "Review and publish…", run: () => actions.show.reviewing() },
+          { id: "changes", group: "Action", label: "See what changed", keywords: "diff compare review", run: () => actions.show.changes() },
         ]
       : []),
     { id: "about", group: "Go to", label: fragment ? "About this fragment" : "About this page", keywords: "details history redirects addresses", run: () => actions.leaveFor(aboutUrl(actions)) },

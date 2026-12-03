@@ -1,4 +1,4 @@
-import { expect, test } from "@cms/e2e";
+import { expect, publish, test } from "@cms/e2e";
 
 test("EXT-4: the editor needs a sign-in, and the sign-in form works without JavaScript", { tag: "@smoke" }, async ({ browser }, testInfo) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
@@ -55,7 +55,7 @@ test("EXT-4: access rules decide what a signed-in user may do", async ({ browser
   await expect(page.getByRole("status")).toHaveText("Saved");
 
   // ...but publishing is for admins, by the rule in cms.config.ts.
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.getByRole("status")).toHaveText("Not saved");
   await expect(page.getByRole("list", { name: "Problems" })).toContainText("Not allowed to publish author");
   await context.close();

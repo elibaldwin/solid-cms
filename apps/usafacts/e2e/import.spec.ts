@@ -1,6 +1,6 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { e2eDatabase, expect, outlineRow, test } from "@cms/e2e";
+import { e2eDatabase, expect, outlineRow, publish, test } from "@cms/e2e";
 
 // IMP-6: a page brought in by the importer, from a small invented export shaped like this site's, is edited and published.
 const database = (project: string) => e2eDatabase("usafacts", project);
@@ -46,7 +46,7 @@ test("IMP-6 and COVER-3: an imported page opens in the editor with placeholders,
   await outlineRow(page, "Builder:mutation").click();
   await panel(page).getByLabel("Selector", { exact: true }).fill("Rain falls hard");
   await expect(frame().locator('[data-component="Builder:Mutation"]')).toContainText("Rain falls hard");
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.locator(".cms-publication")).toHaveText("Published");
 

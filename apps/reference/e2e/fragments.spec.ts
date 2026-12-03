@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { expect, openEditor, outline, outlineRow, showInsert, showOutline, test } from "@cms/e2e";
+import { expect, openEditor, outline, outlineRow, publish, showInsert, showOutline, test } from "@cms/e2e";
 
 test("FRAG-6: a fragment placed twice renders inline with each place's parameters, and the island inside it hydrates both times", async ({ page, request }) => {
   await page.goto("/fragments");
@@ -217,7 +217,7 @@ test.describe("fragments in the editor", () => {
     await saved(page);
 
     // It is not published yet, so the page can't be published with it (FETCH-5).
-    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await publish(page);
     await expect(page.getByRole("list", { name: "Problems" })).toContainText("points at something that isn't published yet");
 
     // Undo puts the blocks back. The fragment stays, as an entry of its own.
@@ -235,7 +235,7 @@ test.describe("fragments in the editor", () => {
     await expect(page).toHaveURL(/\/admin\/fragments\//);
     await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
     await expect(page.getByRole("note").filter({ hasText: "Editing fragment, used on 1 page" }).getByRole("link", { name: "Fragment lab" })).toBeVisible();
-    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await publish(page);
     await expect(page.locator(".cms-publication")).toHaveText("Published");
     await page.getByRole("button", { name: "About this fragment" }).click();
     await expect(page.getByRole("heading", { name: "Referenced by" })).toBeVisible();
@@ -278,7 +278,7 @@ test.describe("fragments in the editor", () => {
     await expect(frame.getByRole("link", { name: "Read on" })).toHaveAttribute("href", "https://example.com/elsewhere");
     await saved(page);
 
-    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await publish(page);
     await expect(page.locator(".cms-publication")).toHaveText("Published");
     const html = await (await request.get("/fragment-lab")).text();
     expect(html).toContain("<h2>Kept</h2>");
@@ -357,7 +357,7 @@ test.describe("fragments in the editor", () => {
     const alone = page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
     await expect(alone.getByRole("link", { name: "Read more" })).toBeVisible();
     await expect(alone.locator("#cms-root header, #cms-root footer, #cms-root h1")).toHaveCount(0);
-    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await publish(page);
     await expect(page.locator(".cms-publication")).toHaveText("Published");
     const after = await request.get("/fragment-lab");
     expect(after.headers()["x-cms-cache"]).toBe("miss");

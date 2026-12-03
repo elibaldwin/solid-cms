@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "@cms/e2e";
+import { expect, publish, test } from "@cms/e2e";
 
 // KEEP-1 to KEEP-3: a page's editor is kept while the person looks elsewhere, Back finds it as it was, and it is never
 // shown stale.
@@ -60,7 +60,7 @@ test("KEEP-1 and KEEP-2: Back from a list finds the editor as it was, with no lo
   await expect(page.locator(".cms-kept")).toHaveCount(1);
 
   // Saved and published here, then away and back: nothing changed that this copy doesn't know.
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await publish(page);
   await expect(page.locator(".cms-topbar .cms-publication")).toHaveText("Published");
   await page.locator(".cms-crumb-home").click();
   await page.goBack();
