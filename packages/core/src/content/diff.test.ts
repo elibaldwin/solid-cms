@@ -9,7 +9,7 @@ import { diffEntry, wordDiff, type Change } from "./diff";
 
 const rich = (...paragraphs: string[]): RichTextDoc => ({ type: "doc", content: paragraphs.map((text) => ({ type: "paragraph", content: [{ type: "text", text }] })) });
 const config = defineConfig({
-  types: [type("dataset", { name: f.text(), rows: f.number(), source: f.ref("source", { select: { name: true } }), live: f.boolean() }), type("source", { name: f.text() })],
+  types: [type("dataset", { name: f.text(), rows: f.number(), source: f.ref("source", { select: { name: true } }), live: f.boolean(), updated: f.datetime(), day: f.date() }), type("source", { name: f.text() })],
   pages: [page("landing", { route: "/*path", fields: { title: f.text(), path: f.text(), theme: f.select(["light", "dark"], { labels: { light: "Light", dark: "Dark" } }) }, allow: ["Hero", "Text", "Columns"] })],
   components: [
     comp("Hero", { heading: f.text(), picture: f.image(), align: f.select(["start", "center"], { labels: { start: "Left", center: "Centered" } }) }),
@@ -93,5 +93,10 @@ test("DIFF-5: an entry with no page is told as each field's old value and new va
     { kind: "field", path: "rows", label: "Rows", change: { kind: "value", before: "120", after: "132" } },
     { kind: "field", path: "source", label: "Source", change: { kind: "entries", before: ["source-bls"], after: ["source-fed"] } },
     { kind: "field", path: "live", label: "Live", change: { kind: "value", before: "No", after: "Yes" } },
+  ]);
+  // TZ-1: dates are marked as dates, for the editor to write in its reader's time.
+  expect(diffEntry(config, "dataset", { ...before, updated: "2026-11-25T08:00:00+00:00", day: "2025-04-02" }, { ...before, updated: "2025-04-03T17:00:00.000Z", day: "2025-04-03" })).toEqual([
+    { kind: "field", path: "updated", label: "Updated", change: { kind: "value", when: "datetime", before: "2026-11-25T08:00:00+00:00", after: "2025-04-03T17:00:00.000Z" } },
+    { kind: "field", path: "day", label: "Day", change: { kind: "value", when: "date", before: "2025-04-02", after: "2025-04-03" } },
   ]);
 });

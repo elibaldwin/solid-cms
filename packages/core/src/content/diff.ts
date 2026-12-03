@@ -13,7 +13,8 @@ export type WordPart = { op: "same" | "out" | "in"; text: string };
 export type ChangeValue =
   | { kind: "text"; parts: WordPart[] }
   | { kind: "image"; before?: { asset?: string; url?: string } | undefined; after?: { asset?: string; url?: string } | undefined }
-  | { kind: "value"; before: string; after: string }
+  /** `when`: the values are a date ("YYYY-MM-DD") or a date and time (ISO), for the host to write in its reader's time (TZ-1). */
+  | { kind: "value"; before: string; after: string; when?: "date" | "datetime" }
   /** Entries referred to, by id; the host names them. */
   | { kind: "entries"; before: string[]; after: string[] }
   /** Something with no words of its own (a JSON value): only that it changed. */
@@ -186,6 +187,7 @@ function fieldChanges(field: AnyField | undefined, path: string, label: string, 
     return [{ path, label, change: items1 === items2 ? { kind: "changed" } : { kind: "value", before: items1 === 1 ? "1 item" : `${items1} items`, after: items2 === 1 ? "1 item" : `${items2} items` } }];
   }
   if (kind === "json" || kind === "blocks") return [{ path, label, change: { kind: "changed" } }];
+  if (kind === "date" || kind === "datetime") return [{ path, label, change: { kind: "value", when: kind, before: scalar(field, before), after: scalar(field, after) } }];
   if ((kind === "text" || kind === undefined) && (typeof before === "string" || typeof after === "string") && !(field?.options as { address?: boolean } | undefined)?.address)
     return [{ path, label, change: { kind: "text", parts: wordDiff(typeof before === "string" ? before : "", typeof after === "string" ? after : "") } }];
   return [{ path, label, change: { kind: "value", before: scalar(field, before), after: scalar(field, after) } }];

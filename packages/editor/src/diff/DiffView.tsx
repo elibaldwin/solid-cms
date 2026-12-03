@@ -6,6 +6,7 @@ import type { EntryChanges, VersionSide } from "../api";
 import { createPreviewFrame } from "../page-editor/preview";
 import { presetsOf } from "../page-editor/viewport";
 import { useEnv } from "../shell/env";
+import { whenText } from "./when";
 
 type Mode = "side" | "slider";
 type Drawn = NonNullable<EntryChanges["drawn"]>;
@@ -46,6 +47,8 @@ function shortened(parts: readonly WordPart[]): WordPart[] {
 }
 
 function ChangeDetail(props: { change: ChangeValue; data: EntryChanges }) {
+  const env = useEnv();
+  const written = (value: string) => (props.change.kind === "value" ? whenText(value, props.change.when, env.config.site?.timeZone) : value);
   const picture = (side: { asset?: string; url?: string } | undefined) => (side?.asset ? props.data.assets[side.asset] : side?.url ? { url: side.url, name: side.url } : undefined);
   const names = (ids: readonly string[]) => ids.map((id) => props.data.entries[id] ?? "An entry that no longer exists").join(", ") || "None";
   return (
@@ -92,10 +95,10 @@ function ChangeDetail(props: { change: ChangeValue; data: EntryChanges }) {
       <Match when={props.change.kind === "value" && props.change}>
         {(value) => (
           <p class="cms-diff-value">
-            <span class="cms-diff-old">{value().before || "Empty"}</span>
+            <span class="cms-diff-old">{written(value().before) || "Empty"}</span>
             <span aria-hidden="true"> → </span>
             <span class="cms-sr-only"> changed to </span>
-            <span class="cms-diff-new">{value().after || "Empty"}</span>
+            <span class="cms-diff-new">{written(value().after) || "Empty"}</span>
           </p>
         )}
       </Match>

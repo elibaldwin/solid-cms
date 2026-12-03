@@ -137,7 +137,7 @@ test("DIFF-5: an entry with no page to draw gets the list alone, each field's ol
   await page.goto(`/admin/content/notice/${made.id as string}`);
   await page.getByRole("button", { name: "Published · unpublished changes" }).click();
   const dialog = changes(page);
-  await expect(dialog.getByRole("list", { name: "Changes" }).locator(":scope > li")).toHaveText([/^Title\s*Kiosk closed\s*Put in: early\s/, /^On\s*2026-04-01\s*→\s*changed to\s*2026-04-02$/, /^Data\s*Changed$/]);
+  await expect(dialog.getByRole("list", { name: "Changes" }).locator(":scope > li")).toHaveText([/^Title\s*Kiosk closed\s*Put in: early\s/, /^On\s*Apr 1, 2026\s*→\s*changed to\s*Apr 2, 2026$/, /^Data\s*Changed$/]);
   await expect(dialog.locator("iframe")).toHaveCount(0);
 });
 
