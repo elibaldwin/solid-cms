@@ -764,3 +764,11 @@ What I found: the process was gone and nothing recorded its memory, so it isn't 
 I proposed two fixes; the owner: "ok go ahead and resume with those two fixes first". Now MEM-1 and MEM-2, first in M68.
 
 Also settled here on my own reading, from the build session's findings for M68, for the owner to undo: a rewrite older than its published page isn't loaded as that page's changes (one article); a draft a save would refuse is reported, not loaded (about six); a day picked at midnight Eastern or Central keeps its day, as one picked at midnight UTC does (TZ-3); FeaturedVisualization's title and description are built.
+
+## 66. A card's picture is less sharp than live's (2026-12-02)
+
+The owner, pointing at the Debate card's picture under "Featured" on the home page (`img.uf-fancy-card-desktop`, asked for at `?w=320`): "why is the resolution of this image lower than what appears in the same card on the live site? is it not using the same asset? or is it being resized somehow?"
+
+Same asset, resized by us. The stored file is 448 by 297 and is the file live serves; the page offers it at 320 only, because the list of sizes stops at the last allowed width under the image's own. Now PIX-1, in M68.
+
+Noted, not acted on: for 1,181 of the export's images the downloaded file is smaller in bytes than the size Builder's library records for the upload (226 MB against 80 MB). The export took what Builder's image address returns, which is also what the live site asks for and shows (183 of 183 images on the kept copies match our files' widths), so nothing differs from live. Having the uploads as they were made would need them fetched from Builder another way, which needs the owner's word.
