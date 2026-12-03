@@ -8,6 +8,8 @@ export const servedWidth = (wanted: number): number => IMAGE_WIDTHS.find((width)
 export const IMAGE_RATIOS: readonly string[] = ["1:1", "5:4", "4:3", "3:2", "16:9", "2:1", "21:9", "4:5", "3:4", "2:3", "9:16"];
 export const IMAGE_FORMATS = ["webp", "avif", "jpeg", "png"] as const;
 export type ImageFormat = (typeof IMAGE_FORMATS)[number];
+/** Image types stored compressed with loss: at their own size, the stored file is what is sent (PIX-2). */
+export const LOSSY = ["image/jpeg", "image/webp", "image/avif"];
 /** Image types the transformer resizes. Others (SVG, GIF) are served as they are. */
 export const RESIZABLE = ["image/jpeg", "image/png", "image/webp", "image/avif", "image/tiff"];
 
@@ -85,7 +87,8 @@ export interface ImageSource {
 
 /**
  * What an `<img>` needs to show an asset responsively: a `src`, a `srcset` of the allowed widths up to the image's
- * own and then the image at its own width (PIX-1), and the width and height that reserve its space. An asset that
+ * own and then the image at its own width (PIX-1), which is the stored file where it was stored with loss and isn't
+ * cropped (PIX-2), and the width and height that reserve its space. An asset that
  * can't be resized gets its own URL and size.
  */
 export function imageSource(
@@ -107,6 +110,8 @@ export function imageSource(
   const whole = Math.floor(frame.width);
   const above = allowed.find((width) => width > frame.width);
   if (above !== undefined && !sizes.some((size) => size.width === whole)) sizes.push({ url: url(above), width: whole, height: Math.floor(frame.height) });
+  // PIX-2: at its own size and uncropped, a file stored with loss is sent as stored, by its plain address.
+  if (!options.ratio && LOSSY.includes(asset.mime ?? "") && sizes.at(-1)!.width === whole) sizes.at(-1)!.url = asset.url;
   const largest = sizes.at(-1)!;
   return { src: largest.url, srcset: sizes.map((size) => `${size.url} ${size.width}w`).join(", "), width: largest.width, height: largest.height };
 }

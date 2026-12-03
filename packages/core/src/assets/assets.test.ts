@@ -248,7 +248,9 @@ describe("PLAT-3: resized copies", () => {
   test("an image's sources list the allowed widths up to its own, with the size that reserves its space", async () => {
     const asset = (await ctx.cms.find(assetType, { where: { id }, select: { url: true, width: true, height: true, mime: true, focalX: true, focalY: true, storageKey: true } }))[0]!;
     const plain = imageSource(asset);
-    expect(plain.src).toBe(`${url()}?w=1600&fm=webp`);
+    // PIX-2: at its own size, a JPEG is the stored file.
+    expect(plain.src).toBe(url());
+    expect([...new Uint8Array(await (await get(plain.src)).arrayBuffer())]).toEqual([...(await storage.get(asset.storageKey!))!]);
     expect(plain.srcset?.split(", ").map((entry) => entry.split(" ")[1])).toEqual(["320w", "480w", "640w", "768w", "1024w", "1280w", "1600w"]);
     expect(plain).toMatchObject({ width: 1600, height: 800 });
 
@@ -270,9 +272,14 @@ describe("PLAT-3: resized copies", () => {
     const card = await library.upload({ name: "card.jpg", data: await quarters(448, 298) });
     const asset = (await ctx.cms.find(assetType, { where: { id: card }, select: { url: true, width: true, height: true, mime: true, focalX: true, focalY: true, storageKey: true } }))[0]!;
     const source = imageSource(asset);
-    expect(source.srcset).toBe(`${asset.url}?w=320&fm=webp 320w, ${asset.url}?w=480&fm=webp 448w`);
-    expect(source).toMatchObject({ src: `${asset.url}?w=480&fm=webp`, width: 448, height: 298 });
+    // PIX-2: a JPEG's own size is its stored file, untouched; a PNG's is made, asked for at the next width up.
+    expect(source.srcset).toBe(`${asset.url}?w=320&fm=webp 320w, ${asset.url} 448w`);
+    expect(source).toMatchObject({ src: asset.url, width: 448, height: 298 });
     expect(await read(await get(source.src))).toMatchObject({ width: 448, height: 298 });
+    const png = await library.upload({ name: "card.png", data: new Uint8Array(await (await import("sharp")).default(await quarters(448, 298)).png().toBuffer()) });
+    const lossless = (await ctx.cms.find(assetType, { where: { id: png }, select: { url: true, width: true, height: true, mime: true, storageKey: true } }))[0]!;
+    expect(imageSource(lossless)).toMatchObject({ src: `${lossless.url}?w=480&fm=webp`, width: 448 });
+    expect(await read(await get(imageSource(lossless).src))).toMatchObject({ width: 448, height: 298 });
     // An allowed width is listed once; wider than the widest allowed, the list ends there.
     const exact = (await ctx.cms.find(assetType, { where: { id: await library.upload({ name: "exact.jpg", data: await quarters(640, 400) }) }, select: { url: true, width: true, height: true, mime: true, storageKey: true } }))[0]!;
     expect(imageSource(exact).srcset?.split(", ").map((entry) => entry.split(" ")[1])).toEqual(["320w", "480w", "640w"]);

@@ -12,8 +12,9 @@ const photo = { url: "/media/a1/harbor.jpg", width: 1600, height: 1000, alt: "Th
 
 test("PLAT-3: an uploaded image gets a srcset, sizes, and the width and height that reserve its space", () => {
   const { img, dispose } = mount(() => <Image asset={photo} sizes="(min-width: 768px) 50vw, 100vw" />);
-  expect(img?.getAttribute("src")).toBe("/media/a1/harbor.jpg?w=1600&fm=webp");
-  expect(img?.getAttribute("srcset")?.split(", ")).toEqual([320, 480, 640, 768, 1024, 1280, 1600].map((width) => `/media/a1/harbor.jpg?w=${width}&fm=webp ${width}w`));
+  // At its own size a JPEG is the stored file (PIX-2).
+  expect(img?.getAttribute("src")).toBe("/media/a1/harbor.jpg");
+  expect(img?.getAttribute("srcset")?.split(", ")).toEqual([...[320, 480, 640, 768, 1024, 1280].map((width) => `/media/a1/harbor.jpg?w=${width}&fm=webp ${width}w`), "/media/a1/harbor.jpg 1600w"]);
   expect(img?.getAttribute("sizes")).toBe("(min-width: 768px) 50vw, 100vw");
   expect([img?.getAttribute("width"), img?.getAttribute("height")]).toEqual(["1600", "1000"]);
   expect(img?.getAttribute("alt")).toBe("The harbor");

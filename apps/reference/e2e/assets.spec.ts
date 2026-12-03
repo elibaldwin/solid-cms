@@ -114,7 +114,7 @@ test("PLAT-2 and PLAT-3: an asset field picks from the library, the page shows r
   // The preview renders it as the published page will: resized copies, the space reserved, the alt text from the asset.
   // It asks the server what the new asset is first, which takes longer while every app's tests run at once.
   await expect(image).toHaveAttribute("alt", "A red lighthouse", { timeout: 15_000 });
-  // Its own 900 pixels are the largest size, asked for at the next width up (PIX-1).
+  // Its own 900 pixels are the largest size, asked for at the next width up (PIX-1). It is a PNG, so that size is made, not the stored file (PIX-2).
   await expect(image).toHaveAttribute("srcset", /\?w=320&fm=webp 320w, .*\?w=768&fm=webp 768w, \S+\?w=1024&fm=webp 900w$/);
   await expect(image).toHaveAttribute("width", "900");
   await expect(image).toHaveAttribute("height", "600");
@@ -208,8 +208,8 @@ test("STYLEUI-1: a background image is chosen from the asset library", async ({ 
   const dialog = page.getByRole("dialog", { name: "Choose an asset" });
   await dialog.getByRole("button", { name: "Choose harbor.jpg" }).click();
   await expect(dialog).toBeHidden();
-  // The widest resized copy, covering the block.
-  expect(await frame.locator("#cms-styles").textContent()).toContain('background-image:url("/media/asset-harbor/harbor.jpg?w=1600&fm=webp")');
-  await expect(frame.locator("main section")).toHaveCSS("background-image", /\/media\/asset-harbor\/harbor\.jpg\?w=1600&fm=webp/);
+  // The image at its own size, covering the block: the stored JPEG (PIX-2).
+  expect(await frame.locator("#cms-styles").textContent()).toContain('background-image:url("/media/asset-harbor/harbor.jpg")');
+  await expect(frame.locator("main section")).toHaveCSS("background-image", /\/media\/asset-harbor\/harbor\.jpg"/);
   await expect(frame.locator("main section")).toHaveCSS("background-size", "cover");
 });

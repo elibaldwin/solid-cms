@@ -125,7 +125,7 @@ test("PLAT-4: the editor in the props panel formats text, links it, and places i
   expect(main).toContain('<p>Low water at <strong>six</strong>. <a href="https://example.com/timetable">timetable</a> See <a href="/about">about us</a></p>');
   expect(main).toContain("<ul><li><p>Ropes</p></li><li><p>Fenders</p></li></ul>");
   expect(main).toContain("<blockquote><p>Red sky at night.</p></blockquote><hr>");
-  expect(main).toMatch(/<img src="\/media\/asset-harbor\/harbor\.jpg\?w=1600&amp;fm=webp" srcset="[^"]+" sizes="[^"]+" width="1600" height="1000" alt="A harbor at sunrise"/);
+  expect(main).toMatch(/<img src="\/media\/asset-harbor\/harbor\.jpg" srcset="[^"]+" sizes="[^"]+" width="1600" height="1000" alt="A harbor at sunrise"/);
   expect(main).toContain("<figure><blockquote>The sea keeps better time.</blockquote><figcaption>Ada</figcaption></figure>");
   expect(main).toMatch(/<article>.*<h3>Mug<\/h3>/);
   expect(main).not.toMatch(/data-|contenteditable|ProseMirror|cms-rich/);
