@@ -773,6 +773,8 @@ Same asset, resized by us. The stored file is 448 by 297 and is the file live se
 
 Noted, not acted on: for 1,181 of the export's images the downloaded file is smaller in bytes than the size Builder's library records for the upload (226 MB against 80 MB). The export took what Builder's image address returns, which is also what the live site asks for and shows (183 of 183 images on the kept copies match our files' widths), so nothing differs from live. Having the uploads as they were made would need them fetched from Builder another way, which needs the owner's word.
 
+After PIX-1 was built I told the owner that the full-size copy is a re-encode of the stored file (8,654 bytes against 10,892), where live serves the stored file as it is. The owner: "yeah serve the stored file untouched at its own size". Now PIX-2, in M68. My reading, for the owner to undo: it applies to files already compressed with loss (JPEG, WebP, AVIF); a PNG is still converted, since that is its first compression, not its second.
+
 ## 67. The home page's newsletter block at tablet widths (2026-12-02)
 
 The owner, pointing at the newsletter block on the home page (`div.uf-layout` holding `InlineNewsletterHighlight`), at about 920 px: "just noticed this homepage newsletter component is missing bottom spacing at tablet screen sizes". The email field ends flush against the blue section under it.
@@ -780,3 +782,5 @@ The owner, pointing at the newsletter block on the home page (`div.uf-layout` ho
 What I found:
 - The live site is the same. The block stores `bottomSpacing: false` and a bottom margin of 3.75rem for phones only; live's component leaves room under the field only from lg (its 141 px for the swoosh). Replaying the kept copy of the live home page at 920 px shows the field's bottom on the block's bottom edge, as ours: nothing under it from 768 to 1279 px. So ours matches live, and the gap is in the content and the component as live has them. Whether to fix it here, and how, is with the owner.
 - A difference that is ours: the block's title. Live draws "Our government is complex. Our data doesn't have to be."; ours draws "Sign up for our public policy newsletter". Now DEF-1, in M68.
+
+The owner, told that live has the same gap: "oh my bad, didn't realize the live site has the same issue". Left as it is.
