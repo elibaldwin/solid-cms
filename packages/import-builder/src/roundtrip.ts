@@ -57,7 +57,7 @@ function names(source: unknown, stored: Record<string, unknown>): boolean {
  * or yes-or-no as text, a date as ISO, an asset's address to the image or file that names it, HTML to a document with
  * the same text, a color to its token, and an address to a link.
  */
-function same(source: unknown, stored: unknown, palette: ReadonlyMap<string, string>, site?: SiteLinks): boolean {
+export function same(source: unknown, stored: unknown, palette: ReadonlyMap<string, string>, site?: SiteLinks): boolean {
   if (isReference(source)) return typeof source.id === "string" && (stored === source.id || (isRecord(stored) && stored.id === source.id));
   if (source === stored) return true;
   // LINK-1: an address on the site's own hosts is stored as its path, or as a link to its page's entry; HTML with its links' hrefs so.
@@ -76,7 +76,9 @@ function same(source: unknown, stored: unknown, palette: ReadonlyMap<string, str
   if (typeof stored === "string" || typeof stored === "number" || typeof stored === "boolean") {
     if (String(source) === String(stored) || (typeof stored === "number" && String(source).trim() !== "" && Number(source) === stored)) return true;
     const date = new Date(source);
-    return typeof stored === "string" && /^\d{4}-\d\d-\d\d/.test(stored) && !Number.isNaN(date.getTime()) && date.toISOString().startsWith(stored);
+    if (typeof stored !== "string" || Number.isNaN(date.getTime()) || !/^\d{4}-\d\d-\d\d/.test(stored)) return false;
+    // A day is the instant's ISO day; a time is the same instant in any of its written forms ("+00:00" or "Z").
+    return date.toISOString().startsWith(stored) || (stored.includes("T") && new Date(stored).getTime() === date.getTime());
   }
   if (typeof source !== "string" || !isRecord(stored)) return false;
   if (stored.type === "doc") return squeeze(htmlText(parseFragment(source) as unknown as HtmlNode)) === squeeze(docText(stored));
