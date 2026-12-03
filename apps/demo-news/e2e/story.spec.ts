@@ -1,9 +1,9 @@
 import type { APIRequestContext, Page } from "@playwright/test";
-import { chooseEntries, expect, openEditor, outlineRow, publish, test } from "@cms/e2e";
+import { attempt, chooseEntries, expect, openEditor, outlineRow, publish, test } from "@cms/e2e";
 
 // DEMO-NEWS-6: a reporter's afternoon, from a new story to the front page.
 const TITLE = "Gull Point light shines again after storm repairs";
-const PATH = "/news/gull-point-light-shines-again";
+const STORY = "/news/gull-point-light-shines-again";
 const LINKED = "/coast/seal-pup-season-begins-gull-point";
 const cache = async (request: APIRequestContext, path: string) => (await request.get(path)).headers()["x-cms-cache"];
 const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });
@@ -11,6 +11,7 @@ const toolbar = (page: Page) => panel(page).getByRole("toolbar", { name: "Body f
 
 test("DEMO-NEWS-6: write a story with a photo and a pull quote, link it, publish it, lead with it; exactly the pages that show it change", async ({ page, request }) => {
   test.setTimeout(90_000);
+  const PATH = `${STORY}${attempt(test.info())}`;
   // Every page involved, and some that aren't, are in the site's cache to begin with.
   const shown = ["/", "/news", LINKED];
   const unrelated = ["/sports", "/business/second-gear-bike-shop-opens-lantern-row", "/authors/june-oakes", "/tags/regatta", "/coast"];

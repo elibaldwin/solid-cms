@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, outlineRow, showInsert, showOutline, test } from "@cms/e2e";
+import { attempt, expect, outlineRow, showInsert, showOutline, test } from "@cms/e2e";
 
 const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });
 
@@ -10,7 +10,7 @@ test("GEN-5 and INSERT-4: the generated app opens in the editor and offers 100+ 
   const dialog = page.getByRole("dialog", { name: "New page" });
   await dialog.getByLabel("Type", { exact: true }).selectOption("basic-page");
   await dialog.getByLabel("Title", { exact: true }).fill("A first page");
-  await dialog.getByLabel("Address", { exact: true }).fill(`/generated-${testInfo.project.name}`);
+  await dialog.getByLabel("Address", { exact: true }).fill(`/generated-${testInfo.project.name}${attempt(testInfo)}`);
   await dialog.getByRole("button", { name: "Create page" }).click();
   await expect(page).toHaveURL(/\/admin\/pages\/[\w-]{8,}(\?|$)/);
   await expect.poll(() => page.frames().some((candidate) => candidate.url().includes("/admin/preview"))).toBe(true);

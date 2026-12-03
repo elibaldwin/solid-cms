@@ -1,7 +1,7 @@
-import { expect, publish, test } from "@cms/e2e";
+import { attempt, expect, publish, test } from "@cms/e2e";
 
 test("PLAT-10: canonical and Open Graph meta from the SEO fields; a page hidden from search leaves the sitemap", async ({ page, request }, testInfo) => {
-  const path = `/seo-${testInfo.project.name}`;
+  const path = `/seo-${testInfo.project.name}${attempt(testInfo)}`;
   await page.goto("/admin");
   await page.getByRole("button", { name: "New page" }).click();
   const dialog = page.getByRole("dialog", { name: "New page" });

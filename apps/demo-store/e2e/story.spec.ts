@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { chooseEntries, expect, outline, outlineRow, publish, showInsert, showOutline, test } from "@cms/e2e";
+import { attempt, chooseEntries, expect, outline, outlineRow, publish, showInsert, showOutline, test } from "@cms/e2e";
 
 // DEMO-STORE-5: a merchandiser builds a campaign page from starter blocks and store components, picks products from
 // the commerce platform, styles it with the store's tokens and publishes it.
@@ -7,12 +7,13 @@ const panel = (page: Page) => page.getByRole("complementary", { name: "Propertie
 
 test("DEMO-STORE-5: a campaign page from starter blocks and store components, with products picked from the platform", async ({ page, request }) => {
   test.setTimeout(90_000);
+  const path = `/campaigns/winter-bothy${attempt(test.info())}`;
   await page.goto("/admin");
   await page.getByRole("button", { name: "New page" }).click();
   const dialog = page.getByRole("dialog", { name: "New page" });
   await dialog.getByLabel("Type", { exact: true }).selectOption("landing");
   await dialog.getByLabel("Title", { exact: true }).fill("Winter bothy weekend");
-  await dialog.getByLabel("Address", { exact: true }).fill("/campaigns/winter-bothy");
+  await dialog.getByLabel("Address", { exact: true }).fill(path);
   await dialog.getByRole("button", { name: "Create page" }).click();
   await expect(page).toHaveURL(/\/admin\/pages\/[\w-]{8,}(\?|$)/);
   const frame = () => page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
@@ -71,9 +72,9 @@ test("DEMO-STORE-5: a campaign page from starter blocks and store components, wi
   page.on("request", (request) => {
     if (request.resourceType() === "script") scripts.push(new URL(request.url()).pathname);
   });
-  await page.goto("/campaigns/winter-bothy", { waitUntil: "networkidle" });
+  await page.goto(path, { waitUntil: "networkidle" });
   await expect(page.getByRole("heading", { name: "A weekend in the bothy" })).toHaveCSS("color", "rgb(168, 78, 42)");
   await expect(page.locator(".fern-spotlight h3")).toHaveText(chosen);
   await expect(page.locator(".fern-card-title")).toHaveText(["Larchfold 2 tent"]);
-  expect((await request.get("/campaigns/winter-bothy")).headers()["cache-tag"]).toContain("external:commerce:");
+  expect((await request.get(path)).headers()["cache-tag"]).toContain("external:commerce:");
 });

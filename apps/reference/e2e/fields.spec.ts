@@ -1,11 +1,11 @@
 import type { Page } from "@playwright/test";
-import { expect, outlineRow, publish, showInsert, showOutline, test } from "@cms/e2e";
+import { attempt, expect, outlineRow, publish, showInsert, showOutline, test } from "@cms/e2e";
 
 const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });
 
 test("the M22 SHOULDs: a multi-select, hosts an image may come from, a file from anywhere, raw HTML kept inert, and a highlight theme", async ({ page, request }, testInfo) => {
   test.setTimeout(90_000);
-  const path = `/fields-${testInfo.project.name}`;
+  const path = `/fields-${testInfo.project.name}${attempt(testInfo)}`;
   await page.goto("/admin");
   await page.getByRole("button", { name: "New page" }).click();
   const dialog = page.getByRole("dialog", { name: "New page" });
@@ -81,7 +81,7 @@ test("the M22 SHOULDs: a multi-select, hosts an image may come from, a file from
 });
 
 test("RT-6: paragraphs are set in and back out from the toolbar and the keyboard, and the page says how far", async ({ page, request }, testInfo) => {
-  const path = `/indent-${testInfo.project.name}`;
+  const path = `/indent-${testInfo.project.name}${attempt(testInfo)}`;
   await page.goto("/admin");
   await page.getByRole("button", { name: "New page" }).click();
   const dialog = page.getByRole("dialog", { name: "New page" });
@@ -118,7 +118,7 @@ test("RT-6: paragraphs are set in and back out from the toolbar and the keyboard
 });
 
 test("RT-4: a table of a header row and rows of cells, its rows and columns added and removed from the keyboard", async ({ page, request }, testInfo) => {
-  const path = `/table-${testInfo.project.name}`;
+  const path = `/table-${testInfo.project.name}${attempt(testInfo)}`;
   await page.goto("/admin");
   await page.getByRole("button", { name: "New page" }).click();
   const dialog = page.getByRole("dialog", { name: "New page" });

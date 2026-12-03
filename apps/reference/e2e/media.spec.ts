@@ -1,11 +1,11 @@
 import type { Page } from "@playwright/test";
-import { expect, outlineRow, publish, showInsert, showOutline, test } from "@cms/e2e";
+import { attempt, expect, outlineRow, publish, showInsert, showOutline, test } from "@cms/e2e";
 
 const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });
 
 test("MEDIA-1, MEDIA-2 and FIELD-1: an image from the library or from a URL, and a color from the tokens or of its own, saved and published", async ({ page, request }, testInfo) => {
   test.setTimeout(90_000);
-  const path = `/media-${testInfo.project.name}-${testInfo.repeatEachIndex}`;
+  const path = `/media-${testInfo.project.name}-${testInfo.repeatEachIndex}${attempt(testInfo)}`;
   await page.goto("/admin");
   await page.getByRole("button", { name: "New page" }).click();
   const dialog = page.getByRole("dialog", { name: "New page" });

@@ -1,10 +1,22 @@
 import type { Page } from "@playwright/test";
-import { expect, outlineRow, publish, showInsert, showOutline, test } from "@cms/e2e";
+import { attempt, expect, outlineRow, publish, showInsert, showOutline, test } from "@cms/e2e";
 
 const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });
 const surface = (page: Page) => panel(page).getByRole("textbox", { name: "Body" });
 const toolbar = (page: Page) => panel(page).getByRole("toolbar", { name: "Body formatting" });
 const tool = (page: Page, name: string) => toolbar(page).getByRole("button", { name, exact: true });
+
+/** Waits until the caret is in the field, inside an element `selector` matches. */
+const caretIn = (page: Page, selector: string) =>
+  expect
+    .poll(() =>
+      surface(page).evaluate((element, inside) => {
+        const node = getSelection()?.anchorNode;
+        const at = node instanceof Element ? node : node?.parentElement;
+        return Boolean(document.activeElement === element && at && element.contains(at) && at.closest(inside));
+      }, selector),
+    )
+    .toBe(true);
 
 /** Pastes HTML into the focused editor, as the browser would from the clipboard. */
 const pasteHtml = (page: Page, html: string) =>
@@ -33,7 +45,7 @@ async function richPage(page: Page, title: string, path: string) {
 }
 
 test("RT-1 to RT-3: marks and headings the field allows, colors from its tokens only, a pasted off-palette color flagged and snapped", async ({ page, request }, testInfo) => {
-  const path = `/rich-style-${testInfo.project.name}`;
+  const path = `/rich-style-${testInfo.project.name}${attempt(testInfo)}`;
   await page.goto("/admin");
   await page.getByRole("button", { name: "New page" }).click();
   const dialog = page.getByRole("dialog", { name: "New page" });
@@ -108,7 +120,7 @@ test("RT-1 to RT-3: marks and headings the field allows, colors from its tokens 
 });
 
 test("RT-1 and RT-3: the field draws colored text in the editor's own text color and every highlight in one tint, in both themes; the colors stay in the text and the menus tick them", async ({ page, request }, testInfo) => {
-  const path = `/rich-colors-${testInfo.project.name}`;
+  const path = `/rich-colors-${testInfo.project.name}${attempt(testInfo)}`;
   const frame = await richPage(page, "Rich colors", path);
   await surface(page).click();
   // Arrow keys only: Home and End don't move the caret on every platform.
@@ -145,15 +157,15 @@ test("RT-1 and RT-3: the field draws colored text in the editor's own text color
     expect(await drawn()).toEqual({ pale: true, marked: true, theme });
   }
 
-  // The menus say which highlight and color the cursor is in.
-  await surface(page).focus();
-  await press("ArrowLeft", 1);
-  await press("ArrowRight", 2);
+  // The menus say which highlight and color the cursor is in. The caret is put in each word by a click, and the menu
+  // waits for it to be there: where the field puts its caret back as it takes focus isn't the same every time.
+  await surface(page).locator("mark").click();
+  await caretIn(page, "mark");
   await tool(page, "Highlight").click();
   await expect(page.getByRole("menu", { name: "Highlight" }).getByRole("menuitemcheckbox", { checked: true })).toHaveText("yellow");
   await page.keyboard.press("Escape");
-  await surface(page).focus();
-  await press("ArrowLeft", "le ma".length);
+  await surface(page).locator('[data-mark="textColor"]').click();
+  await caretIn(page, '[data-mark="textColor"]');
   await tool(page, "Text color").click();
   await expect(page.getByRole("menu", { name: "Text color" }).getByRole("menuitemcheckbox", { checked: true })).toHaveText("surface");
   await page.keyboard.press("Escape");

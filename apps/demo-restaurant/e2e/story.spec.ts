@@ -1,5 +1,5 @@
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
-import { canonical, chooseEntries, expect, openEditor, outline, outlineRow, publish, showInsert, showOutline, test } from "@cms/e2e";
+import { attempt, canonical, chooseEntries, expect, openEditor, outline, outlineRow, publish, showInsert, showOutline, test } from "@cms/e2e";
 
 // DEMO-FOOD-8: the restaurant's editor story. A dish is added to a menu and another marked sold out; a "Valentine's
 // prix fixe" page is built from a template, rearranged, laid out for tablets, given a hover state, checked in the
@@ -59,13 +59,14 @@ test("DEMO-FOOD-8: a dish and a sold-out mark on a menu, and a Valentine's page 
   await expect(page.locator(".salt-dish", { hasText: "Charred carrots" })).toContainText("Sold out");
 
   // 2. A page from the "Prix fixe" template.
+  const valentines = `/valentines${attempt(test.info())}`;
   await page.goto("/admin");
   await page.getByRole("button", { name: "New page" }).click();
   const dialog = page.getByRole("dialog", { name: "New page" });
   await dialog.getByLabel("Type", { exact: true }).selectOption("landing");
   await dialog.getByRole("radio", { name: /Prix fixe/ }).check();
   await dialog.getByLabel("Title", { exact: true }).fill("Valentine's prix fixe");
-  await dialog.getByLabel("Address", { exact: true }).fill("/valentines");
+  await dialog.getByLabel("Address", { exact: true }).fill(valentines);
   await dialog.getByRole("button", { name: "Create page" }).click();
   await expect(page).toHaveURL(/\/admin\/pages\/[\w-]{8,}(\?|$)/);
   const id = new URL(page.url()).pathname.split("/").pop()!;
@@ -116,7 +117,7 @@ test("DEMO-FOOD-8: a dish and a sold-out mark on a menu, and a Valentine's page 
   for (const scheme of ["light", "dark"] as const) {
     const visitor = await browser.newContext({ colorScheme: scheme });
     const live = await visitor.newPage();
-    await live.goto("/valentines", { waitUntil: "networkidle" });
+    await live.goto(valentines, { waitUntil: "networkidle" });
     const published = { dom: await live.locator("main").evaluate(canonical), css: await live.locator("#cms-styles").textContent(), background: await live.evaluate(() => getComputedStyle(document.documentElement).backgroundColor) };
     await visitor.close();
     expect(published.css).toBe(editorCss);
