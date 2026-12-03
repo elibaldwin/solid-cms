@@ -802,4 +802,6 @@ All three confirmed against the kept copy of the live page:
 
 Now SIGNUP-1 to SIGNUP-3, in M68. My reading, for the owner to undo: the 55 link to the tracking address as live's do. Sending them to the newsletter itself would mean asking Klaviyo's tracking host where each one leads, once, which needs the owner's word.
 
+The owner, told of that reading: "yeah it's fine to include those links. we're not actually triggering the tracker ourselves en masse by including them on the page". Settled.
+
 Noted, not acted on: one issue's stored address (October 5, 2026) carries a person's email address in its query, on the live site too.
