@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { CLIENT_ENTRY, cmsEditor, type CmsEditorOptions } from "@cms/editor/vite";
 import solid from "@solidjs/vite-plugin";
@@ -90,15 +90,34 @@ export function unwatchedData(): Plugin {
 /** Where a run of verify builds and caches, so two runs on one machine don't overwrite each other's (TEST-2). */
 export const runDist = () => (process.env.CMS_RUN_ID ? `dist/e2e-${process.env.CMS_RUN_ID}` : "dist");
 
+/** The port the app's dev server is started on: the one its `dev` script names, or Vite's default. */
+function usualPort(root: string): number {
+  const scripts = existsSync(resolve(root, "package.json")) ? (JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")) as { scripts?: { dev?: string } }).scripts : undefined;
+  return Number(/--port[= ](\d+)/.exec(scripts?.dev ?? "")?.[1] ?? 5173);
+}
+
+/**
+ * DEV-1: where a run caches its dependencies. Only the app's dev server on its usual port uses Vite's own folder;
+ * anything started beside it has one of its own, which the next of its kind reuses: a run of verify or check by its run
+ * id, another dev server (the one a spec run starts, say) by its port, and a build.
+ */
+export function depsCacheDir(run: { id?: string; command: "serve" | "build"; port?: number; usual: number }): string | undefined {
+  if (run.id) return `node_modules/.vite-${run.id}`;
+  if (run.command === "build") return "node_modules/.vite-build";
+  const port = run.port ?? 5173;
+  return port === run.usual ? undefined : `node_modules/.vite-${port}`;
+}
+
 function runDirs(): Plugin {
   return {
     name: "cms-host-run-dirs",
-    config() {
+    config(user, { command }) {
       const run = process.env.CMS_RUN_ID;
-      if (!run) return undefined;
+      const cacheDir = depsCacheDir({ id: run, command, port: user.server?.port, usual: usualPort(user.root ?? process.cwd()) });
+      if (!run) return cacheDir ? { cacheDir } : undefined;
       const dist = runDist();
       return {
-        cacheDir: `node_modules/.vite-${run}`,
+        cacheDir,
         build: { outDir: `${dist}/client` },
         environments: { client: { build: { outDir: `${dist}/client` } }, ssr: { build: { outDir: `${dist}/server` } } },
       };

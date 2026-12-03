@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "vite";
-import { serverEnv, unwatchedData } from "./vite";
+import { depsCacheDir, serverEnv, unwatchedData } from "./vite";
 
 const dirs: string[] = [];
 afterAll(async () => {
@@ -42,4 +42,15 @@ test("MEM-2: a file written under the app's .data doesn't reach the dev server's
   } finally {
     await server.close();
   }
+});
+
+test("DEV-1: only the dev server on the app's usual port caches dependencies in Vite's own folder; a run, another server and a build each have one of their own, the same each time", () => {
+  const usual = 4600;
+  expect(depsCacheDir({ command: "serve", port: 4600, usual })).toBeUndefined();
+  expect(depsCacheDir({ command: "serve", port: 4698, usual })).toBe("node_modules/.vite-4698");
+  expect(depsCacheDir({ command: "serve", port: 4620, usual })).toBe("node_modules/.vite-4620");
+  expect(depsCacheDir({ command: "serve", usual })).toBe("node_modules/.vite-5173");
+  expect(depsCacheDir({ command: "serve", usual: 5173 })).toBeUndefined();
+  expect(depsCacheDir({ id: "r0", command: "serve", port: 4620, usual })).toBe("node_modules/.vite-r0");
+  expect(depsCacheDir({ command: "build", usual })).toBe("node_modules/.vite-build");
 });
