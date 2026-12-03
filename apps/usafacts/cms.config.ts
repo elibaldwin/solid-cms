@@ -1,4 +1,4 @@
-import { defineConfig, region } from "@cms/core";
+import { defineConfig, purgeTargetsFromEnv, region } from "@cms/core";
 import { codePages, colorAliases, components, highlightThemes, pages, remoteHosts, tokenAliases, tokens, types } from "./src/schema";
 import { siteFooter, siteHeader } from "./src/components/site";
 import { iconInput } from "./src/editor/icon-input";
@@ -11,6 +11,8 @@ import { SITE_ZONE } from "./src/dates";
 // The schema is source kept by hand (src/schema), ejected from the Builder import (BASE-1, DECISIONS 0118). A change to it
 // needs a migration.
 export default defineConfig({
+  // PURGE-1: Cloudflare, as the live site uses, when CMS_CLOUDFLARE_ZONE and CMS_CLOUDFLARE_TOKEN are set; nothing is sent otherwise.
+  purge: () => purgeTargetsFromEnv(),
   components: [...components, siteHeader, siteFooter],
   // The side navigation's groups of types, by what refers to what (GROUP-3): each type declares its group in types.ts.
   // The made-up pages the fragment editor can show a fragment in (PROTO-2).

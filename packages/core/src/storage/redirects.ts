@@ -184,8 +184,8 @@ export function parseRedirectFile(text: string): { lines: RedirectLine[]; proble
 /** One line of a redirects file: quoted where a value holds a comma or a quote. */
 export const redirectFileLine = (from: string, to: string) => [from, to].map((value) => (/[",]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value)).join(",");
 
-/** `onChange` is called once after each call that changed any redirect: once for a whole import. */
-export function createRedirects(config: Pick<CmsConfig, "pages">, db: Db, onChange?: () => void, codeAt?: (path: string) => Promise<CodePageDef | undefined>): Redirects {
+/** `onChange` is called once after each call that changed any redirect, with the addresses whose answer changed: once for a whole import. */
+export function createRedirects(config: Pick<CmsConfig, "pages">, db: Db, onChange?: (paths: string[]) => void | Promise<void>, codeAt?: (path: string) => Promise<CodePageDef | undefined>): Redirects {
   const pageTables = [...config.pages.keys()].map((name) => quote(tableName(name)));
   // A redirect names the page, so it leads to wherever that page is published now, however often it has moved.
   const pathOf = (id: string) => (pageTables.length > 0 ? `coalesce(${pageTables.map((table) => `(select p.path from ${table} p where p.entry_id = ${id} and p.stage = 'published')`).join(", ")})` : "null");
@@ -330,10 +330,11 @@ export function createRedirects(config: Pick<CmsConfig, "pages">, db: Db, onChan
     },
     async add(from, to, options = {}) {
       const result = await db.transaction((tx) => add(tx, from, to, options.user ?? null, options.madeBy ?? "person"));
-      if (result.ok && result.changed) onChange?.();
+      if (result.ok && result.changed) await onChange?.([result.redirect.path]);
       return result;
     },
     async edit(path, input, to) {
+      const was = redirectPath(path) ?? path;
       let result: RedirectResult;
       try {
         result = await db.transaction(async (tx): Promise<RedirectResult> => {
@@ -360,13 +361,13 @@ export function createRedirects(config: Pick<CmsConfig, "pages">, db: Db, onChan
         if (error instanceof Refused) return { ok: false, problem: error.message };
         throw error;
       }
-      if (result.ok && result.changed) onChange?.();
+      if (result.ok && result.changed) await onChange?.([...new Set([was, result.redirect.path])]);
       return result;
     },
     async remove(path) {
       const from = redirectPath(path) ?? path;
       const { rows } = await db.query(`delete from ${REDIRECTS} where path = $1 returning path`, [from]);
-      if (rows.length > 0) onChange?.();
+      if (rows.length > 0) await onChange?.([from]);
       return rows.length > 0;
     },
     async importLines(lines, options = {}) {
@@ -412,7 +413,7 @@ export function createRedirects(config: Pick<CmsConfig, "pages">, db: Db, onChan
         }
         return result;
       });
-      if (done.added.length + done.changed.length > 0) onChange?.();
+      if (done.added.length + done.changed.length > 0) await onChange?.([...done.added, ...done.changed]);
       return done;
     },
     async ends() {

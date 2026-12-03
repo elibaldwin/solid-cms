@@ -18,6 +18,10 @@ export const IMPORT_COLUMNS = "cms_import_columns";
 export const PROVENANCE = "cms_provenance";
 /** The asset library's folders, kept on their own so an empty one stays (ASSET-10). */
 export const FOLDERS = "cms_folders";
+/** Tags waiting to be purged at a CDN, one row per target and tag (PURGE-2). */
+export const PURGES = "cms_purges";
+/** Each purge target's rate and how its calls have been going. */
+export const PURGE_TARGETS = "cms_purge_targets";
 
 const snake = (name: string) => name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 /** The one mapping from names in the config to names in SQL (SAFE-9). `defineConfig` refuses names that collide in it. */

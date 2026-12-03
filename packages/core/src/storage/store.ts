@@ -172,6 +172,8 @@ export interface ImportOptions {
   source?: string;
   /** Rewrites entries edited in the CMS since their import, which are otherwise left as they are and reported. */
   overwriteEdits?: boolean;
+  /** What it purges at the CDN: the tags of what it changed, unless whoever runs it asks for one full purge (PURGE-2). */
+  purge?: "tags" | "everything";
 }
 
 /** An entry an import brought in, as its provenance records it. */
@@ -256,7 +258,8 @@ export interface Store {
   /** The entries a source's imports brought in, by their provenance. */
   importedEntries(source: string): Promise<ImportedEntry[]>;
   /** Removes entries one by one (SAFE-3). One that something else still references stays, and is said. */
-  removeEntries(ids: readonly string[]): Promise<{ removed: string[]; refused: { id: string; message: string }[] }>;
+  /** `purge` is as an import's: its tags at the CDN, or one full purge in their place. */
+  removeEntries(ids: readonly string[], options?: Pick<ImportOptions, "purge">): Promise<{ removed: string[]; refused: { id: string; message: string }[] }>;
 }
 
 export function createStore(config: CmsConfig, db: Db, migrations: readonly Migration[] = [], codeAt?: (path: string) => Promise<CodePageDef | undefined>): Store {

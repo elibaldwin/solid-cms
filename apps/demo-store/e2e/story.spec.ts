@@ -76,5 +76,5 @@ test("DEMO-STORE-5: a campaign page from starter blocks and store components, wi
   await expect(page.getByRole("heading", { name: "A weekend in the bothy" })).toHaveCSS("color", "rgb(168, 78, 42)");
   await expect(page.locator(".fern-spotlight h3")).toHaveText(chosen);
   await expect(page.locator(".fern-card-title")).toHaveText(["Larchfold 2 tent"]);
-  expect((await request.get(path)).headers()["cache-tag"]).toContain("external:commerce:");
+  expect((await request.get(path)).headers()["x-cms-tags"]).toContain("external:commerce:");
 });

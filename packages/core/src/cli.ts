@@ -10,6 +10,7 @@ import type { CmsConfig } from "./schema/config";
 import { refillRegions } from "./regions-refill";
 import { createCms, ensureRegions } from "./server";
 import { parseRedirectFile, redirectFileLine } from "./storage/redirects";
+import { purgeCommand } from "./purge-command";
 
 /** Makes the layout regions' fragments a migration or a seed left missing (LAYOUT-1). */
 async function regions(db: Db, config: CmsConfig, refill = false): Promise<void> {
@@ -34,6 +35,7 @@ Commands
   check --content                  Count the rich text values that are in no design token, by entry
   redirects import <file>          Register the redirects in a file of "from, to" lines (CSV). The same file twice changes nothing
   redirects export [file]          Write every redirect as "from, to" lines, to the file or to the screen
+  purge --everything               Purge every page: each server's cache, and the CDN's when a purge target is set. A deploy runs it
   import builder <command> …       Import a Builder.io export (needs @cms/import-builder in the app; "cms import builder --help")
   db:prepare                       Create the app's database if it is missing, migrate it, and seed it if it is empty
   db:reset                         Drop and create the app's database, migrate it and seed it
@@ -127,6 +129,7 @@ async function main(): Promise<number> {
       return 0;
     }
     if (command === "redirects") return await redirects(db, config);
+    if (command === "purge") return await purgeCommand(db, config, args.slice(1));
     if (command === "check") {
       const issues = await check(db, config, migrations);
       for (const issue of issues) console.log(`${issue.type} "${issue.entry}" (${issue.where}) ${issue.path}: ${issue.message}`);

@@ -1,3 +1,4 @@
+import type { PurgeTarget } from "../cache/purge";
 import type { Lifetimes, Seconds } from "./lifetimes";
 import { FRAGMENT, type Block } from "./blocks";
 import type { CodePageDef } from "./code-pages";
@@ -195,6 +196,11 @@ export interface CmsConfigInput<Impl> {
   layout?: { regions?: Readonly<Record<string, RegionInput>> };
   /** How long a page may be kept, by a browser and by a CDN (FRESH-1); a page type or code page sets its own over it. None when left out. */
   cache?: Lifetimes;
+  /**
+   * Where purges go (PURGE-1): `() => purgeTargetsFromEnv()`, or `() => cloudflare({ … })`. Called on the server only, once.
+   * Nothing is sent when it is left out or gives none.
+   */
+  purge?: () => PurgeTarget | readonly PurgeTarget[] | undefined;
 }
 
 /**
@@ -453,6 +459,8 @@ export interface CmsConfig<Impl = unknown> {
   readonly regions: ReadonlyMap<string, RegionDef>;
   /** How long a page may be kept, in seconds (FRESH-1): the site's, and each page type's and code page's own. */
   readonly cache: { readonly site: Seconds; readonly byType: ReadonlyMap<string, Seconds> };
+  /** Where purges go (PURGE-1): the targets the config names, made the first time they are asked for. */
+  purgeTargets(): readonly PurgeTarget[];
   /** What a user may style on a component of a page type: the component's own sections, narrowed by the host's rule. */
   stylesFor(context: { user: CmsUser | null; type: string; component: string }): ResolvedStyleRules;
   /** The hooks that apply to a type, in order: the config's own, then each plugin's. */

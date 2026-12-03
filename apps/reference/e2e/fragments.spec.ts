@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { expect, openEditor, outline, outlineRow, publish, showInsert, showOutline, test } from "@cms/e2e";
+import { expect, openEditor, outline, outlineRow, publish, showInsert, showOutline, test, tagNames } from "@cms/e2e";
 
 test("FRAG-6: a fragment placed twice renders inline with each place's parameters, and the island inside it hydrates both times", async ({ page, request }) => {
   await page.goto("/fragments");
@@ -28,7 +28,7 @@ test("FRAG-6: a fragment placed twice renders inline with each place's parameter
   await expect(first).toHaveAttribute("data-clicks", "1");
 
   // The page depends on both fragments and on what each place's parameters point at: an entry's own tag, or one of its views.
-  const tags = ((await request.get("/fragments")).headers()["cache-tag"] ?? "").split(",").map((tag) => tag.split("~")[0]);
+  const tags = tagNames((await request.get("/fragments")).headers()["x-cms-tags"]).map((tag) => tag.split("~")[0]);
   expect(tags).toEqual(expect.arrayContaining(["frag-promo", "frag-badge", "prod-mug", "prod-tote", "page-shop", "page-fragments"]));
 });
 

@@ -6,7 +6,7 @@
 // pages nearest it: its own page, the pages that refer to it, and up to 200 sharing its question.
 // Progress is in .data/progress.json, the numbers in .data/deps.json. It stops itself above 2 GB. Never part of verify.
 import { createPostgresDb } from "@cms/core/postgres";
-import { cacheTagHeaders, createCms, type InvalidationEvent } from "@cms/core/server";
+import { addressTag, createCms, tagHeaders, type InvalidationEvent } from "@cms/core/server";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import config from "../cms.config";
@@ -163,7 +163,9 @@ const readAll = async (paths: readonly string[], count: (index: number, deps: st
       while (next < paths.length) {
         const index = next++;
         const { deps } = await cms.fetchPage(paths[index]!);
-        count(index, deps, new Set(cacheTagHeaders(deps)["Cache-Tag"].split(",")));
+        // What its response carries: its names (and its address's, PURGE-3), or `all` when they are over the budget.
+        const names = [...deps, addressTag(paths[index]!)];
+        count(index, deps, tagHeaders(names, config.purgeTargets())["Cache-Tag"] === "all" ? new Set(["all"]) : new Set(names));
         if (++done % 100 === 0) {
           await progress(step, done, paths.length);
           await memory();

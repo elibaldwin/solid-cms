@@ -4,9 +4,9 @@ import type { Seconds } from "../schema/lifetimes";
 export const NO_STORE = "no-store";
 
 /**
- * The `Cache-Control` of a page: its own lifetimes over the site's, field by field. A page that draws a list allowed to
- * go stale (FRESH-2) is kept no longer than that list's tolerance, whatever else is set. With nothing set and no
- * tolerance, there is none (CACHE-4). A browser told nothing keeps nothing once anything else is set.
+ * The `Cache-Control` of a page: its own lifetimes over the site's, value by value; a value set nowhere is left out. A
+ * page that draws a list allowed to go stale (FRESH-2) is kept no longer than that list's tolerance, whatever else is
+ * set. With nothing set and no tolerance, there is none (CACHE-4).
  */
 export function cacheControl(site: Seconds, own: Seconds | undefined, tolerance?: number): string | undefined {
   const merged = { ...site, ...own };
@@ -14,7 +14,7 @@ export function cacheControl(site: Seconds, own: Seconds | undefined, tolerance?
   const cdn = cap(merged.cdn);
   const browser = merged.browser === undefined ? undefined : cap(merged.browser);
   const parts: string[] = [];
-  if (browser !== undefined || cdn !== undefined || merged.staleWhileRevalidate !== undefined || merged.staleIfError !== undefined) parts.push(`max-age=${browser ?? 0}`);
+  if (browser !== undefined) parts.push(`max-age=${browser}`);
   if (cdn !== undefined) parts.push(`s-maxage=${cdn}`);
   if (merged.staleWhileRevalidate !== undefined) parts.push(`stale-while-revalidate=${merged.staleWhileRevalidate}`);
   if (merged.staleIfError !== undefined) parts.push(`stale-if-error=${merged.staleIfError}`);

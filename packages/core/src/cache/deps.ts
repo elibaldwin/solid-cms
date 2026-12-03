@@ -35,6 +35,9 @@ export const viewTag = (id: string, key: string): string => `${id}~${key}`;
 /** The tag of a page's globals of a type: a change to an entry of the type can change which one a global picks. */
 export const globalTag = (type: string): string => `g:${type}`;
 
+/** What every answer at an address carries (PURGE-3): the page there, a redirect from it, or "not found". */
+export const addressTag = (path: string): string => `a:${path}`;
+
 export interface View {
   key: string;
   watched: ReadonlySet<string>;
@@ -127,6 +130,8 @@ export async function viewTags(config: Config, db: Pick<Db, "query">, changes: r
   for (const change of changes) {
     tags.add(change.id);
     tags.add(globalTag(change.type));
+    // A page that comes, goes or moves changes what its addresses answer, the old and the new (PURGE-3).
+    if (config.pages.has(change.type)) for (const data of [change.before, change.after]) if (typeof data?.path === "string") tags.add(addressTag(data.path));
     const changed = changedFields(change);
     if (changed === "all") cameOrWent.push(change.id);
     for (const view of byType.get(change.type) ?? []) {

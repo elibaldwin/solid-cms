@@ -1,9 +1,9 @@
-import { querySites } from "../schema/queries";
+import type { PurgeTarget } from "../cache/purge";
 import { lifetimeSeconds, seconds } from "../schema/lifetimes";
 import { FRAGMENT, FRAGMENT_TYPE, walkBlocks } from "../schema/blocks";
 import { ELEMENT_CHOICES, type ComponentDef, type SlotMap } from "../schema/component";
 import { f, isQuery, type FieldMap } from "../schema/fields";
-import { checkQueries } from "../schema/queries";
+import { checkQueries, querySites } from "../schema/queries";
 import type { CodePageDef } from "../schema/code-pages";
 import { HIDDEN_PROPERTY, resolveStyleRules } from "../style/sections";
 import { validateStyles } from "../style/styles";
@@ -250,6 +250,7 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
   for (const def of components.values()) checkVariants(def, tokens);
   const regions = checkRegions(input, types, pages, components);
   const codePages = checkCodePages(input, types, regions);
+  let targets: readonly PurgeTarget[] | undefined;
   const config: CmsConfig<Impl> = {
     types,
     pages,
@@ -272,6 +273,7 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
       site: lifetimeSeconds(input.cache, "The site's cache"),
       byType: new Map([...pages.values(), ...codePages.values()].filter((def) => def.cache).map((def) => [def.name, lifetimeSeconds(def.cache, `"${def.name}"'s cache`)])),
     },
+    purgeTargets: () => (targets ??= purgeTargetsOf(input.purge)),
     stylesFor: (context) => resolveStyleRules(components.get(context.component)?.styleSections, input.styleRules?.(context)),
     hooksFor: (type) => [input.hooks, ...plugins.map((plugin) => plugin.hooks)].flatMap((hooks) => [hooks?.["*"], hooks?.[type]]).filter((hooks) => hooks !== undefined),
     accessFor: (type) => [input.access, ...plugins.map((plugin) => plugin.access)].flatMap((rules) => [rules?.["*"], rules?.[type]]).filter((rules) => rules !== undefined),
@@ -283,4 +285,14 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
   for (const site of querySites(config)) if (site.query.tolerance !== undefined) seconds(site.query.tolerance, `Query "${site.component}.${site.prop}"'s tolerance`);
   checkEmbeds(config);
   return config;
+}
+
+/** The targets a config names, each under a name of its own. */
+function purgeTargetsOf(purge: CmsConfigInput<unknown>["purge"]): readonly PurgeTarget[] {
+  const made = purge?.();
+  const targets = made === undefined ? [] : "send" in made ? [made as PurgeTarget] : [...(made as readonly PurgeTarget[])];
+  const names = targets.map((target) => target.name);
+  const twice = names.find((name, index) => names.indexOf(name) !== index);
+  if (twice) throw new ConfigError(`Two purge targets are named "${twice}": give one a name of its own.`);
+  return targets;
 }

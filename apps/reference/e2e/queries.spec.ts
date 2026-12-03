@@ -1,11 +1,11 @@
 import type { APIRequestContext } from "@playwright/test";
-import { expect, openEditor, outlineRow, test, chooseEntries } from "@cms/e2e";
+import { expect, openEditor, outlineRow, test, chooseEntries, tagNames } from "@cms/e2e";
 
 const posts = (html: string) => [...html.matchAll(/<li><a href="\/blog\/[\w-]+">([^<]+)<\/a>/g)].map((match) => match[1]);
 async function get(request: APIRequestContext, path: string) {
   const response = await request.get(path);
   const headers = response.headers();
-  return { status: response.status(), cache: headers["x-cms-cache"], tags: (headers["cache-tag"] ?? "").split(","), body: await response.text() };
+  return { status: response.status(), cache: headers["x-cms-cache"], tags: tagNames(headers["x-cms-tags"]), body: await response.text() };
 }
 
 test("PLAT-1: a list is filled by a query and paged through the URL", async ({ page, request }) => {

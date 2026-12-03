@@ -68,9 +68,9 @@ test("FRESH-2: a publish that changes only a tolerant list emits no tag of a pag
 });
 
 test("FRESH-2: a page that draws a tolerant list is kept no longer than the tolerance, whether or not its type has a lifetime", () => {
-  expect(cacheControl({}, undefined, 3600)).toBe("max-age=0, s-maxage=3600");
+  expect(cacheControl({}, undefined, 3600)).toBe("s-maxage=3600");
   expect(cacheControl({ cdn: 86400, staleWhileRevalidate: 60 }, { browser: 7200 }, 3600)).toBe("max-age=3600, s-maxage=3600, stale-while-revalidate=60");
-  expect(cacheControl({ cdn: 300 }, undefined, 3600)).toBe("max-age=0, s-maxage=300");
+  expect(cacheControl({ cdn: 300 }, undefined, 3600)).toBe("s-maxage=300");
 
   let now = 0;
   const cache = createTaggedCache<string>({ now: () => now });

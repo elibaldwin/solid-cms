@@ -90,7 +90,8 @@ export function defineCmsPlaywrightConfig(options: CmsPlaywrightOptions): Playwr
     webServer: [
       {
         command: `bun run db:reset && bun --bun vite --port ${ports.dev} --strictPort`,
-        env: { DATABASE_URL: e2eDatabase(options.app, "dev"), ...moved(options.env?.dev) },
+        // CMS_EXPLAIN_TAGS: responses say what each of their cache tags stands for (x-cms-tags), which the tests read.
+        env: { DATABASE_URL: e2eDatabase(options.app, "dev"), CMS_EXPLAIN_TAGS: "1", ...moved(options.env?.dev) },
         port: ports.dev,
         reuseExistingServer: false,
         timeout,
@@ -101,7 +102,7 @@ export function defineCmsPlaywrightConfig(options: CmsPlaywrightOptions): Playwr
             {
               // A run of verify builds into a directory of its own, and serves that build (TEST-2).
               command: `bun run db:reset && bun run build && bun ${dist}/server/node.js`,
-              env: { PORT: String(ports.prod), DATABASE_URL: e2eDatabase(options.app, "prod"), ...moved(options.env?.prod) },
+              env: { PORT: String(ports.prod), DATABASE_URL: e2eDatabase(options.app, "prod"), CMS_EXPLAIN_TAGS: "1", ...moved(options.env?.prod) },
               port: ports.prod,
               reuseExistingServer: false,
               timeout,

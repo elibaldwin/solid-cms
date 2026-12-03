@@ -1,4 +1,4 @@
-import { expect, test } from "@cms/e2e";
+import { expect, test, tagNames } from "@cms/e2e";
 
 test("DEMO-STORE-2: a collection filters and sorts from its address, and keeps both across pages", async ({ page }) => {
   await page.goto("/collections/outerwear");
@@ -68,7 +68,7 @@ test("DEMO-STORE-2: the mock checkout places the order with the commerce platfor
 
 test("DEMO-STORE-3: pages are tagged with the commerce ids they show, and a story's spotlight has today's price", async ({ page, request }) => {
   // The page tags itself with every commerce id it shows, so a price change can drop exactly these pages.
-  const tags = ((await request.get("/products/larchfold-2-tent")).headers()["cache-tag"] ?? "").split(",");
+  const tags = tagNames((await request.get("/products/larchfold-2-tent")).headers()["x-cms-tags"]);
   expect(tags).toEqual(expect.arrayContaining(["external:commerce:fern-larchfold-2-tent", "external:commerce:fern-larchfold-2-footprint"]));
   await page.goto("/journal/holloway-tinworks");
   await expect(page.locator(".fern-spotlight")).toContainText("From the shop");

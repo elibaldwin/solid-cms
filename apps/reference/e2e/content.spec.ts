@@ -1,4 +1,4 @@
-import { chooseEntries, expect, publish, test } from "@cms/e2e";
+import { chooseEntries, expect, publish, test, tagNames } from "@cms/e2e";
 import { entriesOf, headerDeps } from "./pages";
 
 // These tests create and change structured entries, so they run one after another.
@@ -163,7 +163,7 @@ test("DATA-6, HIST-1 and HIST-2: a form's history is a table on the page, listin
 test("CACHE-1: a new entry that a page's query matches purges that page, and so does deleting it", { tag: "@prod" }, async ({ page, request }) => {
   const listed = async (path = "/cache-list") => {
     const response = await request.get(path);
-    return { cache: response.headers()["x-cms-cache"], tags: (response.headers()["cache-tag"] ?? "").split(","), body: await response.text() };
+    return { cache: response.headers()["x-cms-cache"], tags: tagNames(response.headers()["x-cms-tags"]), body: await response.text() };
   };
   const first = await listed();
   expect(first.body).toContain("Nothing here yet.");

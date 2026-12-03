@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { chooseEntries, expect, publish, test } from "@cms/e2e";
+import { chooseEntries, expect, publish, test, tagNames } from "@cms/e2e";
 import { headerDeps } from "./pages";
 
 // The second test changes a menu of its own ("lab"), which only "/menu-lab" shows.
@@ -18,7 +18,7 @@ test("PLAT-7: the site's header is a menu kept as content, nested, with links th
   await expect(nav.getByRole("link", { name: "Mug" })).toHaveAttribute("href", "/products/mug");
   await expect(nav.getByRole("link", { name: "Docs" })).toHaveAttribute("href", "https://example.com/docs");
   // So every page depends on the menu and on the pages it names.
-  const tags = ((await request.get("/about")).headers()["cache-tag"] ?? "").split(",");
+  const tags = tagNames((await request.get("/about")).headers()["x-cms-tags"]);
   expect(tags).toEqual(expect.arrayContaining(headerDeps));
 });
 

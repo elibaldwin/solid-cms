@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { cacheRules } from "./routes";
 
-const PAGE = "max-age=0, s-maxage=300";
+const PAGE = "s-maxage=300";
 const through = async (url: string, response: Response) =>
   (await cacheRules({ request: new Request(`http://site.test${url}`) } as Parameters<typeof cacheRules>[0], async () => response)).headers.get("cache-control");
 const page = (init: ResponseInit = {}) => new Response("<html>", { ...init, headers: { "cache-control": PAGE, ...(init.headers as Record<string, string> | undefined) } });

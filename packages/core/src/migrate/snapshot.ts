@@ -22,7 +22,7 @@ export interface Snapshot {
 }
 
 /** 1: entries, references and versions. 2: adds per-user preferences. 3: adds redirects, and an index on page paths. */
-export const SYSTEM_VERSION = 16;
+export const SYSTEM_VERSION = 17;
 /** A multi-select, or a list of text, choices or numbers: what hasAny and hasAll test. */
 const plainList = (field: AnyField) => {
   const of = field.kind === "array" ? (field as unknown as { of: AnyField }).of : undefined;

@@ -46,8 +46,11 @@ export function callEffects(call: string, args: unknown[], answer: unknown): { w
   return { writes: done ? ids(WRITES[call]?.(args) ?? []) : [], reads: ids(READS[call]?.(args) ?? []), created: made?.id ? [made.id] : [] };
 }
 
-/** A page's dependencies from its cache tags: entry ids, not the type tags its queries add. */
-export const pageReads = (cacheTag: string | undefined) => [...new Set((cacheTag ?? "").split(",").filter((tag) => tag !== "" && !tag.includes(":")).map((tag) => tag.split("~")[0]!))];
+/** What a response's tags stand for, from `x-cms-tags` ("name=tag,…"): the names, in its order (PURGE-1). */
+export const tagNames = (explained: string | undefined) => (explained ?? "").split(",").filter((each) => each !== "").map((each) => each.slice(0, each.lastIndexOf("=")));
+
+/** A page's dependencies from what its cache tags stand for: entry ids, not the list, global or address tags. */
+export const pageReads = (explained: string | undefined) => [...new Set(tagNames(explained).filter((name) => !name.includes(":")).map((name) => name.split("~")[0]!))];
 
 export const auditDir = () => process.env.CMS_E2E_AUDIT;
 

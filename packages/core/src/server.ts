@@ -1,5 +1,6 @@
+import { createPurgeQueue, type PurgeQueue } from "./cache/purge";
 import { type InvalidationEvent, type InvalidationListener } from "./cache/invalidation";
-import { viewTags } from "./cache/deps";
+import { addressTag, viewTags } from "./cache/deps";
 import { changedListTags, keysBefore } from "./cache/lists";
 import { codePageFor } from "./schema/code-pages";
 import type { Db } from "./db/types";
@@ -43,6 +44,10 @@ export interface Cms extends CmsApi {
   onInvalidate(listener: InvalidationListener): () => void;
   /** Registers a listener called once after each change to the redirects made in this process (a whole import is one). */
   onRedirectsChange(listener: () => void): () => void;
+  /** The tags waiting to be purged at the site's CDN, and what sends them (PURGE-2). Empty when no target is set. */
+  readonly purges: PurgeQueue;
+  /** Purges every page, here and at the CDN, as a deploy does (PURGE-3). */
+  purgeEverything(): Promise<void>;
   /** Resolves once other processes' invalidations are being heard (at once, unless `shareInvalidations` is on). */
   readonly listening: Promise<void>;
   /**
@@ -149,8 +154,10 @@ export function createCms(options: {
   const redirects = createRedirects(
     config,
     db,
-    () => {
+    async (paths) => {
       for (const listener of redirectListeners) listener();
+      // What the addresses answer changed: a cached redirect or "not found" there goes (PURGE-3).
+      await emit({ reason: "redirect", entry: "", tags: paths.map(addressTag) });
     },
     codeAt,
   );
@@ -168,8 +175,11 @@ export function createCms(options: {
       )
     : Promise.resolve();
 
-  async function emit(event: InvalidationEvent): Promise<void> {
+  const purges = createPurgeQueue(db, config.purgeTargets());
+  /** Tells this process's listeners, queues the tags for the CDN (or one "everything"), and tells the other processes. */
+  async function emit(event: InvalidationEvent, how: { everything?: boolean } = {}): Promise<void> {
     await Promise.all([...listeners].map((listener) => listener(event)));
+    await (how.everything ? purges.addEverything() : purges.add(event.tags));
     if (!sharing) return;
     // A notification carries at most 8000 bytes, so a long list of tags goes in several.
     for (const tags of chunkTags(event.tags)) await db.query("select pg_notify($1, $2)", [INVALIDATION_CHANNEL, JSON.stringify({ origin, event: { ...event, tags } })]);
@@ -335,13 +345,14 @@ export function createCms(options: {
       async importEntries(entries, importOptions) {
         if (enforce) throw new AccessDeniedError("create", "import");
         const result = await store.importEntries(entries, importOptions);
-        if (result.tags.length > 0) await emit({ reason: "import", entry: "", tags: result.tags });
+        // Its tags, unless whoever runs it asks for one full purge in their place (PURGE-2).
+        if (result.tags.length > 0) await emit({ reason: "import", entry: "", tags: result.tags }, { everything: importOptions?.purge === "everything" });
         return result;
       },
-      async removeEntries(ids) {
+      async removeEntries(ids, removeOptions) {
         if (enforce) throw new AccessDeniedError("update", "import");
         const result = await store.removeEntries(ids);
-        if (result.removed.length > 0) await emit({ reason: "import", entry: "", tags: result.removed });
+        if (result.removed.length > 0) await emit({ reason: "import", entry: "", tags: result.removed }, { everything: removeOptions?.purge === "everything" });
         return result;
       },
       async importedEntries(source) {
@@ -509,6 +520,8 @@ export function createCms(options: {
       redirectListeners.add(listener);
       return () => redirectListeners.delete(listener);
     },
+    purges,
+    purgeEverything: () => emit({ reason: "everything", entry: "", tags: [] }, { everything: true }),
     async runScheduled(now = new Date()) {
       const system = api(null, false);
       const done: (Scheduled & { ok: boolean })[] = [];
@@ -532,7 +545,9 @@ export function createCms(options: {
   };
 }
 
-export { cacheTagHeaders, createTaggedCache, type TaggedCache } from "./cache/tags";
+export { createTaggedCache, type TaggedCache } from "./cache/tags";
+export { addressTag } from "./cache/deps";
+export { explainTags, tagHeaders } from "./cache/purge";
 export { cacheControl, NO_STORE } from "./cache/control";
 export { type InvalidationEvent } from "./cache/invalidation";
 export { createRedirectMap, type RedirectMap } from "./cache/redirect-map";

@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, type PgColumnBuilderBase } from "drizzle-orm/pg-core";
-import { ENTRIES, FOLDERS, PREFS, PROVENANCE, REDIRECTS, REFS, SCHEDULE, VERSIONS, type ColumnType, type TableModel } from "../schema/names";
+import { ENTRIES, FOLDERS, PREFS, PROVENANCE, PURGE_TARGETS, PURGES, REDIRECTS, REFS, SCHEDULE, VERSIONS, type ColumnType, type TableModel } from "../schema/names";
 
 /** Constraint and index names, as drizzle-kit derives them. Renames have to move these by hand. */
 export const pkName = (table: string) => `${table}_entry_id_stage_pk`;
@@ -22,6 +22,7 @@ export const indexName = (table: string, column: string) => `${table}_${column}_
  * draft, so a draft taken back to what is published leaves the time as it was (CHANGED-6). 15 indexes every page type's
  * address by its parts, the tree's order a page type's list opens in (TYPES-2, TABLE-9). 16 indexes every list of plain
  * values (tags, a multi-select) for hasAny and hasAll, as the filter writes it, so a list by tag doesn't read every row (READ-2).
+ * 17 keeps the tags waiting to be purged at a CDN, and each purge target's rate and failures, so a restart loses none (PURGE-2).
  */
 export function buildTables(models: readonly TableModel[], system: number): Record<string, unknown> {
   if (system < 1) return {};
@@ -145,6 +146,29 @@ export function buildTables(models: readonly TableModel[], system: number): Reco
   if (system >= 12) {
     // A folder is a path. An asset is filed under one by its own folder field, which these rows don't replace.
     tables.folders = pgTable(FOLDERS, { path: text("path").primaryKey(), createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow() });
+  }
+  if (system >= 17) {
+    // A tag waiting to go to a target, or "*" for everything. A sender claims rows while it calls, and deletes them after.
+    tables.purges = pgTable(
+      PURGES,
+      {
+        target: text("target").notNull(),
+        tag: text("tag").notNull(),
+        queuedAt: timestamp("queued_at", { withTimezone: true }).notNull(),
+        claim: text("claim"),
+        claimedAt: timestamp("claimed_at", { withTimezone: true }),
+      },
+      (table) => [primaryKey({ columns: [table.target, table.tag] }), index(`${PURGES}_queued_idx`).on(table.target, table.queuedAt)],
+    );
+    tables.purgeTargets = pgTable(PURGE_TARGETS, {
+      target: text("target").primaryKey(),
+      tokens: doublePrecision("tokens").notNull(),
+      refilledAt: timestamp("refilled_at", { withTimezone: true }).notNull(),
+      failures: integer("failures").notNull().default(0),
+      nextAt: timestamp("next_at", { withTimezone: true }),
+      failingSince: timestamp("failing_since", { withTimezone: true }),
+      reported: boolean("reported").notNull().default(false),
+    });
   }
   for (const model of models) {
     // A page type is read by path on every request.

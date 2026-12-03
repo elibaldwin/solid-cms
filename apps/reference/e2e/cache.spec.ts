@@ -1,23 +1,29 @@
 import type { APIRequestContext } from "@playwright/test";
-import { attempt, expect, publish, test } from "@cms/e2e";
+import { attempt, expect, publish, tagNames, test } from "@cms/e2e";
 import { entriesOf, globalTags, headerDeps } from "./pages";
 
 async function get(request: APIRequestContext, path: string) {
-  const response = await request.get(path);
+  const response = await request.get(path, { maxRedirects: 0 });
   const headers = response.headers();
-  return { status: response.status(), cache: headers["x-cms-cache"], tags: headers["cache-tag"], headers, body: await response.text() };
+  return { status: response.status(), cache: headers["x-cms-cache"], tags: tagNames(headers["x-cms-tags"]), headers, body: await response.text() };
 }
 
 test("CACHE-2 to 4: pages carry their dependency set as cache tags; publishing purges exactly the pages built from the entry", { tag: "@prod" }, async ({ page, request }) => {
   const first = await get(request, "/cache-test");
   // What the page itself shows, the site's settings, and the header's menu with the pages it names.
   const deps = ["cat-cache", "page-cache-test", "prod-cache", "settings", ...headerDeps].sort();
-  const tags = first.tags!.split(",");
+  const tags = first.tags;
   expect(entriesOf(tags)).toEqual(deps);
+  // Its own address, too (PURGE-3).
+  expect(tags).toContain("a:/cache-test");
   expect(tags).toEqual(expect.arrayContaining(globalTags));
   // The product and its category are read through a reference: the page carries the view of them it reads (DEPS-1).
   expect(tags.filter((tag) => /^(prod|cat)-cache~/.test(tag))).toHaveLength(2);
-  expect(first.headers["surrogate-key"]).toBe(tags.join(" "));
+  // Sent as short tags of one length, one for each name, in both headers (PURGE-1).
+  const sent = first.headers["cache-tag"]!.split(",");
+  expect(sent).toHaveLength(tags.length);
+  expect(sent.every((tag) => /^[0-9a-z]{10}$/.test(tag))).toBe(true);
+  expect(first.headers["surrogate-key"]).toBe(sent.join(" "));
   // With no lifetimes set, nothing says how long a page may be kept (CACHE-4).
   expect(first.headers["cache-control"]).toBeUndefined();
   expect((await get(request, "/cache-test")).cache).toBe("hit");
@@ -37,7 +43,7 @@ test("CACHE-2 to 4: pages carry their dependency set as cache tags; publishing p
   expect(after.body).toContain(name);
   expect((await get(request, "/about")).cache).toBe("hit");
 
-  expect(await get(request, "/no-such-page")).toMatchObject({ status: 404, cache: "bypass" });
+  expect(await get(request, "/no-such-page")).toMatchObject({ status: 404, cache: "miss" });
 });
 
 test("FRESH-2: a list that may be stale purges no page that draws it; the page says how long it may be kept, and is read again after that", async ({ page, request }, testInfo) => {
@@ -46,7 +52,7 @@ test("FRESH-2: a list that may be stale purges no page that draws it; the page s
   const first = await get(request, path);
   const missed = Date.now();
   expect(first).toMatchObject({ status: 200, cache: "miss" });
-  expect(first.headers["cache-control"]).toBe("max-age=0, s-maxage=6");
+  expect(first.headers["cache-control"]).toBe("s-maxage=6");
   expect(first.body).not.toContain(`<li>${board}</li>`);
 
   const call = async (name: string, ...args: unknown[]) => ((await (await page.request.post(`/admin/api/${name}`, { headers: { "x-cms-editor": "1" }, data: { args } })).json()) as { value: { id?: string } }).value;
@@ -64,4 +70,44 @@ test("FRESH-2: a list that may be stale purges no page that draws it; the page s
   // Once the tolerance has passed, it is read again with the new list.
   await expect.poll(async () => (await get(request, path)).body, { timeout: 6_000 + 5_000, intervals: [1_000] }).toContain(`<li>${board}</li>`);
   expect(Date.now() - missed).toBeLessThan(6_000 + 5_000);
+});
+
+test("PURGE-3: whatever changes what an address answers purges it: a redirect added, changed or removed, a page published where there was none, and a page that moves", async ({ page, request }, testInfo) => {
+  const run = `${Date.now().toString(36)}${attempt(testInfo)}`;
+  const here = `/purge-${run}`;
+  const away = `/purge-${run}-moved`;
+  const call = async (name: string, ...args: unknown[]) => ((await (await page.request.post(`/admin/api/${name}`, { headers: { "x-cms-editor": "1" }, data: { args } })).json()) as { value: { id?: string; ok?: boolean } }).value;
+  /** Asked until it is kept, so a change after this would show as a stale answer if it purged nothing. */
+  const kept = async (path: string) => {
+    await expect.poll(async () => (await get(request, path)).cache).toBe("hit");
+    return get(request, path);
+  };
+
+  // "Not found" is kept like a page, with its address's tag.
+  const missing = await kept(here);
+  expect(missing.status).toBe(404);
+  expect(missing.tags).toContain(`a:${here}`);
+  // A redirect added, changed and removed: each answered at once.
+  expect((await call("addRedirect", here, "/about")).ok).toBe(true);
+  expect(await get(request, here)).toMatchObject({ status: 301, headers: expect.objectContaining({ location: "/about" }) });
+  expect((await kept(here)).tags).toEqual([`a:${here}`]);
+  expect((await call("editRedirect", here, here, "/shop")).ok).toBe(true);
+  expect(await get(request, here)).toMatchObject({ status: 301, headers: expect.objectContaining({ location: "/shop" }) });
+  await kept(here);
+  await call("removeRedirect", here);
+  expect((await get(request, here)).status).toBe(404);
+
+  // A page published where there was none.
+  await kept(here);
+  const made = await call("createEntry", "landingPage", { title: `Purge ${run}`, path: here, blocks: [] });
+  await call("publishEntries", [made.id]);
+  expect(await get(request, here)).toMatchObject({ status: 200, body: expect.stringContaining(`Purge ${run}`) });
+
+  // It moves: the old address leads to the new, which answers.
+  await kept(here);
+  expect((await kept(away)).status).toBe(404);
+  await call("saveDraft", made.id, { title: `Purge ${run}`, path: away, blocks: [] });
+  await call("publishEntries", [made.id]);
+  expect(await get(request, here)).toMatchObject({ status: 301, headers: expect.objectContaining({ location: away }) });
+  expect(await get(request, away)).toMatchObject({ status: 200, body: expect.stringContaining(`Purge ${run}`) });
 });

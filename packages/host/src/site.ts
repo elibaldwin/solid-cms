@@ -11,6 +11,9 @@ export interface CachedPage {
   deps: string[];
   /** Its type, for how long it may be kept (FRESH-1). */
   type?: string;
+  /** A "not found", or a redirect and where it leads (PURGE-3): kept like a page, and purged by its address. */
+  status?: 301 | 404;
+  location?: string;
   /** When it has to be read again, in ms, when it draws a list that may be stale (FRESH-2). */
   until?: number;
 }
@@ -107,7 +110,9 @@ export function createSite(options: {
     const cms = createCms({ config: options.config, db, migrations: options.migrations, shareInvalidations: !options.throwaway, ...(options.sources ? { sources: options.sources } : {}) });
     const assets = mediaLibrary(cms, options.mediaDir);
     // Publishing or unpublishing an entry drops every cached page that was built from it, directly or through references.
-    cms.onInvalidate((event) => void pageCache.invalidate(event.tags));
+    cms.onInvalidate((event) => void (event.reason === "everything" ? pageCache.clear() : pageCache.invalidate(event.tags)));
+    // Each process sends what waits for the CDN, as its rate allows (PURGE-2). Nothing when no target is set.
+    if (cms.purges.targets.length > 0 && !options.throwaway) cms.purges.start();
     if (options.throwaway) {
       await options.seed?.(cms, assets);
       await ensureRegions(cms, options.config);

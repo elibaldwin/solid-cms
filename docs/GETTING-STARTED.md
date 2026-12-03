@@ -164,6 +164,24 @@ The host package brings what every site needs on the server, with nothing to wri
 
 A site with more to do (forms, a sitemap, its own sources of data) writes `src/server/cms.ts` and `src/middleware.ts` itself, from the same parts: see the demos.
 
+### A CDN in front of the site
+
+Every page carries tags for what it was built from, short and of one length, in the headers its CDN reads; in development `x-cms-tags` says what each stands for. A publish purges exactly the pages it changed, in batches its CDN allows, and the tags waiting are kept in the database, so a restart loses none. The config says where purges go, and how long pages may be kept:
+
+```ts
+import { cloudflare, defineConfig, purgeTargetsFromEnv, webhook } from "@cms/core";
+
+export default defineConfig({
+  // Cloudflare when CMS_CLOUDFLARE_ZONE and CMS_CLOUDFLARE_TOKEN are set, a webhook with CMS_PURGE_WEBHOOK; nothing otherwise.
+  purge: () => purgeTargetsFromEnv(),
+  // Or named here: () => cloudflare({ zone, token, rate: { calls: 50, seconds: 1 } }), or () => webhook("https://…").
+  // A CDN keeps a page five minutes, and a day while the site is failing. A page type can set its own.
+  cache: { cdn: "5m", staleIfError: "1d" },
+});
+```
+
+A list that may be a little stale says so with `tolerance: "1h"` on its query: nothing that joins or leaves it purges a page, and a page that draws it is kept no longer than that. A deploy runs `cms purge --everything`. Another CDN is an adapter of its own, a `PurgeTarget`: the header its CDN reads tags from, how many a page may carry, how many one call may send and how often, and the call that sends them.
+
 ## 4. Rendering
 
 `PageView` draws a page's own fields around its blocks. The published page and the editor's preview both use it, so what an editor sees is what visitors get.

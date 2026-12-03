@@ -1,6 +1,6 @@
 /// <reference types="@solidjs/vite-plugin/virtual-modules" />
 import { blocksCss, pageCss, schemeAttribute, type Block, type CmsConfig } from "@cms/core";
-import { cacheControl, cacheTagHeaders, NO_STORE, verifyPreviewToken, type GlobalSelect, type PageResult } from "@cms/core/server";
+import { addressTag, cacheControl, explainTags, NO_STORE, tagHeaders, verifyPreviewToken, type GlobalSelect, type PageResult } from "@cms/core/server";
 import { adminEntries, frameHtml } from "@cms/editor/server";
 import { EDITOR_ENTRY, PREVIEW_ENTRY } from "@cms/editor/vite";
 import editorCss from "@cms/editor/styles.css?inline";
@@ -15,7 +15,7 @@ import Document, { type IconLink } from "./Document";
 export type { IconLink };
 import { previewSecret } from "./secret";
 import { setRedirectLookup } from "@cms/solid/links";
-import { REDIRECTS_TAG, type Site } from "./site";
+import { REDIRECTS_TAG, type CachedPage, type Site } from "./site";
 
 type RenderOptions = NonNullable<Parameters<typeof renderToStream>[1]>;
 
@@ -121,12 +121,8 @@ const defaultMeta = (result: PageResult<unknown>): PageHead => {
   return { title: fields.seoTitle || fields.title || "Not found", description: fields.seoDescription };
 };
 
-/**
- * A page response. It carries the page's dependency set as cache tags, for a CDN in front of the site, and how long it
- * may be kept when the site says (FRESH-1); with nothing said, no Cache-Control (CACHE-4).
- */
-const respond = (html: string, deps: string[], cache: "hit" | "miss" | "bypass", status = 200, control?: string) =>
-  new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "x-cms-cache": cache, ...cacheTagHeaders(deps), ...(control ? { "cache-control": control } : {}) } });
+/** In development, or with CMS_EXPLAIN_TAGS=1, a response says what each of its tags stands for (PURGE-1). */
+const EXPLAIN = process.env.NODE_ENV !== "production" || process.env.CMS_EXPLAIN_TAGS === "1";
 
 /**
  * The server entry of a site: published pages through the site's tagged cache, draft previews, redirects from moved
@@ -294,6 +290,26 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     );
   }
 
+  const targets = config.purgeTargets();
+  /**
+   * A response at an address. It carries, for a CDN in front of the site, the tags of what it was built from and of the
+   * address itself (PURGE-1, PURGE-3), and how long it may be kept when the site says (FRESH-1); with nothing said, no
+   * Cache-Control (CACHE-4).
+   */
+  const respond = (body: string | null, names: readonly string[], cache: "hit" | "miss" | "bypass", status: number, control: string | undefined, location?: string) =>
+    new Response(body, {
+      status,
+      headers: {
+        ...(body === null ? {} : { "content-type": "text/html; charset=utf-8" }),
+        ...(location ? { location } : {}),
+        "x-cms-cache": cache,
+        ...tagHeaders(names, targets),
+        ...(EXPLAIN ? { "x-cms-tags": explainTags(names) } : {}),
+        ...(control ? { "cache-control": control } : {}),
+      },
+    });
+  const siteControl = () => cacheControl(config.cache.site, undefined);
+
   // The site's stylesheet as it stands for this request: asked again each time when the app gives a function.
   let baseCss = typeof options.baseCss === "string" ? options.baseCss : "";
   const cssKey = (css: string) => {
@@ -336,7 +352,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     if (path.length > 1 && path.endsWith("/")) {
       const bare = `/${path.replace(/^\/+|\/+$/g, "")}`;
       const onward = url.searchParams.has("preview") ? null : await (await options.site.cms).redirects.resolve(bare, url.search);
-      return new Response(null, { status: 301, headers: { location: onward ?? `${bare}${url.search}` } });
+      return respond(null, [addressTag(bare)], "bypass", 301, siteControl(), onward ?? `${bare}${url.search}`);
     }
 
     // Draft previews are never cached. Published pages are, until something they were built from is published again.
@@ -346,12 +362,32 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     const keyed = Object.keys(params).length > 0 ? `${path}?${new URLSearchParams(params)}` : path;
     // A stylesheet asked for each time keys the cache too: a page cached with the old one isn't served with it.
     const key = typeof options.baseCss === "function" ? `${cssKey(baseCss)}:${keyed}` : keyed;
-    const cached = preview ? undefined : options.site.pageCache.get(key);
-    if (cached) return respond(cached.html, cached.deps, "hit", 200, cacheControl(config.cache.site, cached.type ? config.cache.byType.get(cached.type) : undefined, cached.until === undefined ? undefined : Math.max(0, Math.ceil((cached.until - Date.now()) / 1000))));
+    const found = preview ? undefined : options.site.pageCache.get(key);
+    // A redirect kept without a query isn't the answer to one with a query, whose query it carries on.
+    const cached = found?.status === 301 && url.search !== "" ? undefined : found;
+    if (cached) {
+      const left = cached.until === undefined ? undefined : Math.max(0, Math.ceil((cached.until - Date.now()) / 1000));
+      return respond(cached.status === 301 ? null : cached.html, cached.deps, "hit", cached.status ?? 200, cacheControl(config.cache.site, cached.type ? config.cache.byType.get(cached.type) : undefined, left), cached.location);
+    }
 
     // A page drawn while the redirects changed may have links to their old ends: it is served, not cached.
     const drawnWith = ends?.version;
+    const keep = (page: CachedPage, seconds?: number) => {
+      if (ends?.version === drawnWith) options.site.pageCache.set(key, page, ends ? [...page.deps, REDIRECTS_TAG] : page.deps, seconds);
+    };
     const result = await getPage(path, preview, params);
+    // Every answer at an address carries the address's own tag: the page, a redirect, or "not found" (PURGE-3).
+    const names = [...result.deps, addressTag(path)];
+    if (!result.page && !preview) {
+      // Nothing is published here. A redirect registered here, or left by a page that moved, sends the visitor on.
+      const moved = await (await options.site.cms).redirects.resolve(path, url.search);
+      if (moved) {
+        const own = [addressTag(path)];
+        // Where it leads keeps the request's query, so only one without a query is kept.
+        if (url.search === "") keep({ html: "", deps: own, status: 301, location: moved });
+        return respond(null, own, url.search === "" ? "miss" : "bypass", 301, siteControl(), moved);
+      }
+    }
     // A draft link from the editor can ask for the scheme the editor was previewing in (VIEW-9).
     const asked = url.searchParams.get("scheme");
     const scheme = preview && (asked === "light" || asked === "dark") ? asked : null;
@@ -361,16 +397,15 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
       await renderToStream(() => <NoHydration><Page result={result} clientEntry={context.clientEntry} scheme={scheme} origin={url.origin} path={url.pathname} query={url.searchParams} /></NoHydration>, renderOptions),
     )}`;
     const html = options.finishHtml ? options.finishHtml(drawn) : drawn;
+    if (preview) return respond(html, names, "bypass", result.page ? 200 : 404, NO_STORE);
     if (!result.page) {
-      // Nothing is published here. A redirect registered here, or left by a page that moved, sends the visitor on.
-      const moved = preview ? null : await (await options.site.cms).redirects.resolve(path, url.search);
-      if (moved) return new Response(null, { status: 301, headers: { location: moved } });
-      return respond(html, result.deps, "bypass", 404, preview ? NO_STORE : cacheControl(config.cache.site, undefined));
+      // "Not found" is kept like a page, until a page is published here or a redirect added (PURGE-3).
+      keep({ html, deps: names, status: 404 }, result.tolerance);
+      return respond(html, names, "miss", 404, cacheControl(config.cache.site, undefined, result.tolerance));
     }
-    if (preview) return respond(html, result.deps, "bypass", 200, NO_STORE);
     const type = result.page.type;
     const until = result.tolerance === undefined ? {} : { until: Date.now() + result.tolerance * 1000 };
-    if (ends?.version === drawnWith) options.site.pageCache.set(key, { html, deps: result.deps, type, ...until }, ends ? [...result.deps, REDIRECTS_TAG] : result.deps, result.tolerance);
-    return respond(html, result.deps, "miss", 200, cacheControl(config.cache.site, config.cache.byType.get(type), result.tolerance));
+    keep({ html, deps: names, type, ...until }, result.tolerance);
+    return respond(html, names, "miss", 200, cacheControl(config.cache.site, config.cache.byType.get(type), result.tolerance));
   };
 }

@@ -46,6 +46,8 @@ export interface LoadOptions {
   dangling?: "null" | "stub";
   /** SAFE-1: rewrite (or remove) entries edited in the CMS since their import, instead of keeping them and saying so. */
   overwriteEdits?: boolean;
+  /** PURGE-2: one full purge at the CDN in place of the tags of what it changed. */
+  purgeEverything?: boolean;
   /** LOAD-3: the asset files, and the library to put them in. */
   /** The archive with Builder's files, and `more`: folders laid out as it is, of files fetched since (FILES-3). */
   assets?: { source: ExportSource; library: AssetLibrary; more?: readonly ExportSource[] };
@@ -677,7 +679,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   const streamStarted = performance.now();
   // How many entries the stream reads, for the progress lines (the stubs come on top, and are few).
   const entriesTotal = chosen.reduce((sum, name) => sum + (options.analysis.models[name]?.entries ?? 0), 0);
-  const imports = { source: SOURCE, ...(options.overwriteEdits ? { overwriteEdits: true } : {}) };
+  const imports = { source: SOURCE, ...(options.overwriteEdits ? { overwriteEdits: true } : {}), ...(options.purgeEverything ? { purge: "everything" as const } : {}) };
   const result = await cms.importEntries(stream(), { ...imports, batchSize: options.batchSize ?? 250, onBatch: (progress) => log(`    ${Math.min(entriesTotal, progress.loaded + progress.unchanged + progress.skipped)} of ${entriesTotal} entries: ${progress.loaded} loaded, ${progress.unchanged} unchanged, ${progress.skipped} skipped`) });
   const skippedById = new Map(result.skipped.map((skip) => [skip.id, skip]));
   const modelOf = (type: string) => Object.entries(mapping.models).find(([, each]) => each === type)?.[0];
@@ -743,7 +745,10 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
       conflicts.push({ id: entry.id, type, message: "was edited in the CMS, and the export no longer has it" });
       notes.add(`entry.conflict.${type}`, "conflict", `${type} entries changed in the CMS, kept as they are (--overwrite-edits replaces them)`, `${entry.id} was edited in the CMS, and the export no longer has it`);
     }
-    const { removed, refused } = await cms.removeEntries(gone.filter((each) => !each.edited || options.overwriteEdits).map((each) => each.id));
+    const { removed, refused } = await cms.removeEntries(
+      gone.filter((each) => !each.edited || options.overwriteEdits).map((each) => each.id),
+      options.purgeEverything ? { purge: "everything" } : {},
+    );
     for (const refusal of refused) notes.add("removal.refused", "dangling", "entries the export no longer has, kept because something references them; tried again on the next sync", refusal.message);
     const types = options.index.filter((entry) => entry.model === name).length;
     report.models[name] = { read: seen.get(name) ?? 0, loaded: 0, unchanged: 0, skipped: 0, removed: removed.length, conflicts: 0 };

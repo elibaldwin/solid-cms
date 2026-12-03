@@ -10,5 +10,6 @@ import m8 from "./0009_drafts_equal_to_published";
 import m9 from "./0010_entry_time_before_draft";
 import m10 from "./0011_tree_order";
 import m11 from "./0012_list_indexes";
+import m12 from "./0013_purge_queue";
 
-export default [m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11];
+export default [m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12];

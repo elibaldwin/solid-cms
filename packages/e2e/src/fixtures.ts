@@ -37,7 +37,7 @@ export const test = base.extend<{ consoleGuard: void; signedIn: void; dataAudit:
           return async (...args: unknown[]) => {
             const answer: unknown = await (value as (...given: unknown[]) => Promise<unknown>).apply(target, args);
             const headers = (answer as { headers?: () => Record<string, string> } | undefined)?.headers;
-            if (typeof headers === "function") for (const id of pageReads(headers.call(answer)["cache-tag"])) auditLog.reads.add(id);
+            if (typeof headers === "function") for (const id of pageReads(headers.call(answer)["x-cms-tags"])) auditLog.reads.add(id);
             return answer;
           };
         },
@@ -63,7 +63,7 @@ export const test = base.extend<{ consoleGuard: void; signedIn: void; dataAudit:
             () => {},
           );
           pending.push(answered);
-        } else for (const id of pageReads(response.headers()["cache-tag"])) reads.add(id);
+        } else for (const id of pageReads(response.headers()["x-cms-tags"])) reads.add(id);
       });
       await use();
       await Promise.allSettled(pending);

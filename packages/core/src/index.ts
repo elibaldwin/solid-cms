@@ -55,3 +55,4 @@ export { blockClasses, blocksCss, blockStylesCss, breakpointsOf, formatCss, with
 export { tailwindTheme, tailwindThemeCss } from "./style/tailwind";
 export { IMAGE_WIDTHS, imageSource, servedWidth } from "./assets/variants";
 export { HIDDEN_PROPERTY, SECTION_PROPERTIES, STYLE_SECTIONS, sectionOf, type ResolvedStyleRules, type StyleSection } from "./style/sections";
+export { cloudflare, PurgeError, purgeTargetsFromEnv, webhook, type PurgeTarget } from "./cache/purge";

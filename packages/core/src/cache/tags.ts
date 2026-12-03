@@ -1,27 +1,11 @@
-
-/**
- * Cache-tag headers for a response built from a set of entries: `Cache-Tag` (comma-separated, as Cloudflare and
- * others read it) and `Surrogate-Key` (space-separated, as Fastly reads it). The host decides whether to send them.
- * Nothing here sets `Cache-Control`: how long to cache is the host's decision, not the CMS's. A response built from
- * more entries than fit in a CDN's header (16 KB, Cloudflare's and Fastly's limit) is tagged `all` instead, which a
- * purge of any entry purges too: a page listing thousands of others still answers, and is never served stale.
- */
-export function cacheTagHeaders(deps: readonly string[], options: { prefix?: string } = {}): { "Cache-Tag": string; "Surrogate-Key": string } {
-  const tags = [...new Set(deps)].sort().map((id) => `${options.prefix ?? ""}${id}`);
-  const joined = tags.join(",");
-  if (joined.length > CACHE_TAG_BYTES) return { "Cache-Tag": `${options.prefix ?? ""}all`, "Surrogate-Key": `${options.prefix ?? ""}all` };
-  return { "Cache-Tag": joined, "Surrogate-Key": tags.join(" ") };
-}
-
-/** The longest cache-tag header sent. */
-export const CACHE_TAG_BYTES = 16_000;
-
 export interface TaggedCache<Value> {
   get(key: string): Value | undefined;
   /** Stores a value together with the ids of everything it was built from; with `seconds`, for no longer than that (FRESH-2). */
   set(key: string, value: Value, tags: readonly string[], seconds?: number): void;
   /** Drops every value built from any of these ids. Returns how many were dropped. */
   invalidate(tags: readonly string[]): number;
+  /** Drops every value. */
+  clear(): void;
   readonly size: number;
 }
 
@@ -77,6 +61,11 @@ export function createTaggedCache<Value>(options: { maxBytes?: number; sizeOf?: 
       const keys = new Set(tags.flatMap((tag) => [...(keysByTag.get(tag) ?? [])]));
       for (const key of keys) drop(key);
       return keys.size;
+    },
+    clear() {
+      values.clear();
+      keysByTag.clear();
+      bytes = 0;
     },
     get size() {
       return values.size;
