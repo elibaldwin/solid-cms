@@ -2951,6 +2951,8 @@ export const imported = [
         ],
         orderBy: { $publishedAt: "desc" },
         limit: { prop: "count", default: 4, max: 12 },
+        // FRESH-2, on the owner's word: an hour stale at most, so no page that joins, leaves or changes in it purges others.
+        tolerance: "1h",
       }),
     },
   }),

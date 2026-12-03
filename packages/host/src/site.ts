@@ -9,6 +9,10 @@ type Migrations = Parameters<typeof migrate>[2];
 export interface CachedPage {
   html: string;
   deps: string[];
+  /** Its type, for how long it may be kept (FRESH-1). */
+  type?: string;
+  /** When it has to be read again, in ms, when it draws a list that may be stale (FRESH-2). */
+  until?: number;
 }
 
 /** One running site: its CMS, its uploaded files, and its cache of rendered pages. */

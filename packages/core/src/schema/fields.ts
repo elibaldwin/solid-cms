@@ -1,3 +1,4 @@
+import type { Duration } from "./lifetimes";
 import type { Block } from "./blocks";
 
 export interface FieldOptions<Stored> {
@@ -485,6 +486,8 @@ export interface QueryShape {
   search?: { url: string; needed?: boolean } | { prop: string } | undefined;
   /** More URL parameters the component reads beside its list (a form's other fields): in the list's params, and the page is cached by them. */
   params?: readonly string[];
+  /** How stale the list may be (FRESH-2): no change to it purges a page, which is kept no longer than this. Exact when left out. */
+  tolerance?: Duration;
 }
 
 /** What a query prop yields to its component. */
@@ -678,6 +681,8 @@ export const f = {
       tiers?: readonly QueryWhere[];
       /** More URL parameters the component reads beside the list, such as a form's other fields. The page is cached by them. */
       params?: readonly string[];
+      /** How stale the list may be ("1h"): nothing that joins, leaves or changes in it purges a page, which is kept no longer than this (FRESH-2). */
+      tolerance?: Duration;
     },
   ): QueryField<Target, S> {
     return {
@@ -698,6 +703,7 @@ export const f = {
         sort: options.sort ? { param: options.sort.url, options: options.sort.options as Record<string, Record<string, "asc" | "desc">>, default: options.sort.default } : undefined,
         search: options.search,
         params: options.params,
+        ...(options.tolerance !== undefined ? { tolerance: options.tolerance } : {}),
       },
     };
   },
@@ -722,6 +728,8 @@ export const f = {
       page?: { url: string; more?: boolean };
       /** Words to find in the entries' text (`?query=`), in every type it reads; with no order, best matches first. */
       search?: { url: string; needed?: boolean } | { prop: string };
+      /** How stale the list may be ("1h"): nothing that joins, leaves or changes in it purges a page, which is kept no longer than this (FRESH-2). */
+      tolerance?: Duration;
     },
   ): QueryField<string, S> {
     return {
@@ -742,6 +750,7 @@ export const f = {
         ...(options.page?.more ? { pageMore: true } : {}),
         sort: undefined,
         search: options.search,
+        ...(options.tolerance !== undefined ? { tolerance: options.tolerance } : {}),
       },
     };
   },

@@ -1,7 +1,7 @@
 import { config, site } from "@cms/host/app";
 import { auth } from "@cms/host/auth";
 import { keptJsonResponse } from "@cms/host/remote";
-import { authRoutes, editorRoutes, mediaRoute } from "@cms/host/routes";
+import { authRoutes, cacheRules, editorRoutes, mediaRoute } from "@cms/host/routes";
 import { previewSecret } from "@cms/host/secret";
 import { seoRoutes } from "@cms/seo/routes";
 import type { StartMiddleware } from "@solidjs/vite-plugin";
@@ -17,6 +17,8 @@ const fontsRoute: StartMiddleware = async (event, next) => (await fontResponse(n
 const chartDataRoute: StartMiddleware = async (event, next) => (await keptJsonResponse(CHART_DATA.dir, CHART_DATA.servedAt, new URL(event.request.url).pathname)) ?? next();
 
 export default [
+  // First, so it sees every response: what must never be kept says so (FRESH-3).
+  cacheRules,
   mediaRoute(site),
   fontsRoute,
   chartDataRoute,

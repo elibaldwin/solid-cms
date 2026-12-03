@@ -18,8 +18,8 @@ export const CACHE_TAG_BYTES = 16_000;
 
 export interface TaggedCache<Value> {
   get(key: string): Value | undefined;
-  /** Stores a value together with the ids of everything it was built from. */
-  set(key: string, value: Value, tags: readonly string[]): void;
+  /** Stores a value together with the ids of everything it was built from; with `seconds`, for no longer than that (FRESH-2). */
+  set(key: string, value: Value, tags: readonly string[], seconds?: number): void;
   /** Drops every value built from any of these ids. Returns how many were dropped. */
   invalidate(tags: readonly string[]): number;
   readonly size: number;
@@ -30,10 +30,11 @@ export interface TaggedCache<Value> {
  * With `maxBytes`, it holds at most that much (by `sizeOf`, JSON's length by default), dropping what was used least
  * recently first (ACCESS-3): keys that come from a request, like a search's `?q=`, can't grow it without end.
  */
-export function createTaggedCache<Value>(options: { maxBytes?: number; sizeOf?: (value: Value) => number } = {}): TaggedCache<Value> & { readonly bytes: number } {
+export function createTaggedCache<Value>(options: { maxBytes?: number; sizeOf?: (value: Value) => number; now?: () => number } = {}): TaggedCache<Value> & { readonly bytes: number } {
   const sizeOf = options.sizeOf ?? ((value: Value) => JSON.stringify(value)?.length ?? 0);
+  const now = options.now ?? Date.now;
   // A Map keeps insertion order: a read moves its key to the end, so the first key is the least recently used.
-  const values = new Map<string, { value: Value; tags: readonly string[]; bytes: number }>();
+  const values = new Map<string, { value: Value; tags: readonly string[]; bytes: number; until?: number }>();
   const keysByTag = new Map<string, Set<string>>();
   let bytes = 0;
   const drop = (key: string) => {
@@ -51,16 +52,20 @@ export function createTaggedCache<Value>(options: { maxBytes?: number; sizeOf?: 
     get(key) {
       const found = values.get(key);
       if (!found) return undefined;
+      if (found.until !== undefined && now() >= found.until) {
+        drop(key);
+        return undefined;
+      }
       values.delete(key);
       values.set(key, found);
       return found.value;
     },
-    set(key, value, tags) {
+    set(key, value, tags, seconds) {
       drop(key);
       const size = sizeOf(value);
       // Something larger than the whole cache isn't kept at all.
       if (options.maxBytes !== undefined && size > options.maxBytes) return;
-      values.set(key, { value, tags, bytes: size });
+      values.set(key, { value, tags, bytes: size, ...(seconds === undefined ? {} : { until: now() + seconds * 1000 }) });
       bytes += size;
       for (const tag of tags) {
         if (!keysByTag.has(tag)) keysByTag.set(tag, new Set());

@@ -533,6 +533,7 @@ export function createCms(options: {
 }
 
 export { cacheTagHeaders, createTaggedCache, type TaggedCache } from "./cache/tags";
+export { cacheControl, NO_STORE } from "./cache/control";
 export { type InvalidationEvent } from "./cache/invalidation";
 export { createRedirectMap, type RedirectMap } from "./cache/redirect-map";
 export { type GlobalSelect } from "./fetch/plan";

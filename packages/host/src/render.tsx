@@ -1,6 +1,6 @@
 /// <reference types="@solidjs/vite-plugin/virtual-modules" />
 import { blocksCss, pageCss, schemeAttribute, type Block, type CmsConfig } from "@cms/core";
-import { cacheTagHeaders, verifyPreviewToken, type GlobalSelect, type PageResult } from "@cms/core/server";
+import { cacheControl, cacheTagHeaders, NO_STORE, verifyPreviewToken, type GlobalSelect, type PageResult } from "@cms/core/server";
 import { adminEntries, frameHtml } from "@cms/editor/server";
 import { EDITOR_ENTRY, PREVIEW_ENTRY } from "@cms/editor/vite";
 import editorCss from "@cms/editor/styles.css?inline";
@@ -122,11 +122,11 @@ const defaultMeta = (result: PageResult<unknown>): PageHead => {
 };
 
 /**
- * A page response. It carries the page's dependency set as cache tags, for a CDN in front of the site.
- * It sets no Cache-Control: how long anything may be cached is the host's choice to add.
+ * A page response. It carries the page's dependency set as cache tags, for a CDN in front of the site, and how long it
+ * may be kept when the site says (FRESH-1); with nothing said, no Cache-Control (CACHE-4).
  */
-const respond = (html: string, deps: string[], cache: "hit" | "miss" | "bypass", status = 200) =>
-  new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "x-cms-cache": cache, ...cacheTagHeaders(deps) } });
+const respond = (html: string, deps: string[], cache: "hit" | "miss" | "bypass", status = 200, control?: string) =>
+  new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "x-cms-cache": cache, ...cacheTagHeaders(deps), ...(control ? { "cache-control": control } : {}) } });
 
 /**
  * The server entry of a site: published pages through the site's tagged cache, draft previews, redirects from moved
@@ -347,7 +347,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     // A stylesheet asked for each time keys the cache too: a page cached with the old one isn't served with it.
     const key = typeof options.baseCss === "function" ? `${cssKey(baseCss)}:${keyed}` : keyed;
     const cached = preview ? undefined : options.site.pageCache.get(key);
-    if (cached) return respond(cached.html, cached.deps, "hit");
+    if (cached) return respond(cached.html, cached.deps, "hit", 200, cacheControl(config.cache.site, cached.type ? config.cache.byType.get(cached.type) : undefined, cached.until === undefined ? undefined : Math.max(0, Math.ceil((cached.until - Date.now()) / 1000))));
 
     // A page drawn while the redirects changed may have links to their old ends: it is served, not cached.
     const drawnWith = ends?.version;
@@ -365,9 +365,12 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
       // Nothing is published here. A redirect registered here, or left by a page that moved, sends the visitor on.
       const moved = preview ? null : await (await options.site.cms).redirects.resolve(path, url.search);
       if (moved) return new Response(null, { status: 301, headers: { location: moved } });
-      return respond(html, result.deps, "bypass", 404);
+      return respond(html, result.deps, "bypass", 404, preview ? NO_STORE : cacheControl(config.cache.site, undefined));
     }
-    if (!preview && ends?.version === drawnWith) options.site.pageCache.set(key, { html, deps: result.deps }, ends ? [...result.deps, REDIRECTS_TAG] : result.deps);
-    return respond(html, result.deps, preview ? "bypass" : "miss");
+    if (preview) return respond(html, result.deps, "bypass", 200, NO_STORE);
+    const type = result.page.type;
+    const until = result.tolerance === undefined ? {} : { until: Date.now() + result.tolerance * 1000 };
+    if (ends?.version === drawnWith) options.site.pageCache.set(key, { html, deps: result.deps, type, ...until }, ends ? [...result.deps, REDIRECTS_TAG] : result.deps, result.tolerance);
+    return respond(html, result.deps, "miss", 200, cacheControl(config.cache.site, config.cache.byType.get(type), result.tolerance));
   };
 }

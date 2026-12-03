@@ -1,3 +1,5 @@
+import { querySites } from "../schema/queries";
+import { lifetimeSeconds, seconds } from "../schema/lifetimes";
 import { FRAGMENT, FRAGMENT_TYPE, walkBlocks } from "../schema/blocks";
 import { ELEMENT_CHOICES, type ComponentDef, type SlotMap } from "../schema/component";
 import { f, isQuery, type FieldMap } from "../schema/fields";
@@ -266,6 +268,10 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     site: { hosts: input.site?.hosts ?? [], trailingSlash: input.site?.trailingSlash ?? "never", timeZone: input.site?.timeZone ?? "UTC" },
     ...(input.styleOutput ? { styleOutput: input.styleOutput } : {}),
     regions,
+    cache: {
+      site: lifetimeSeconds(input.cache, "The site's cache"),
+      byType: new Map([...pages.values(), ...codePages.values()].filter((def) => def.cache).map((def) => [def.name, lifetimeSeconds(def.cache, `"${def.name}"'s cache`)])),
+    },
     stylesFor: (context) => resolveStyleRules(components.get(context.component)?.styleSections, input.styleRules?.(context)),
     hooksFor: (type) => [input.hooks, ...plugins.map((plugin) => plugin.hooks)].flatMap((hooks) => [hooks?.["*"], hooks?.[type]]).filter((hooks) => hooks !== undefined),
     accessFor: (type) => [input.access, ...plugins.map((plugin) => plugin.access)].flatMap((rules) => [rules?.["*"], rules?.[type]]).filter((rules) => rules !== undefined),
@@ -274,6 +280,7 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
   checkSummaries(types);
   for (const site of refSites(config)) siteProjections(config, site);
   checkQueries(config);
+  for (const site of querySites(config)) if (site.query.tolerance !== undefined) seconds(site.query.tolerance, `Query "${site.component}.${site.prop}"'s tolerance`);
   checkEmbeds(config);
   return config;
 }

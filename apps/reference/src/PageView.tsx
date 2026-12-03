@@ -80,6 +80,14 @@ export default function PageView(props: { type: string; fields: Record<string, u
             {list()}
           </section>
         </Match>
+        <Match when={props.type === "noticeBoard"}>
+          <section>
+            <h1>Notices</h1>
+            <ul class="notice-list">
+              <For each={(props.queries?.notices as List<{ title: string }> | undefined)?.items ?? []}>{(notice) => <li>{notice.title}</li>}</For>
+            </ul>
+          </section>
+        </Match>
         <Match when={props.type === "authorPage" && (props.queries?.author as List<{ name: string; bio?: string }> | undefined)?.items[0]}>
           {(found) => (
             <section>

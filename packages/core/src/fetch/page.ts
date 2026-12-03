@@ -9,7 +9,7 @@ import { externalSlots, resolveExternal, type ExternalSources } from "./external
 import { planContentUses, planPageFetch, planPageUses, planRefResolve, type GlobalSelect, type PageUses } from "./plan";
 import { applyQueryRows, openQueryResult, urlParamsGiven, type QueryRow } from "./queries";
 import { PAGE_BLOCK, querySites } from "../schema/queries";
-import { listTags } from "../cache/lists";
+import { listTags, tighter } from "../cache/lists";
 import { collectViews, globalTag, stripViews } from "../cache/deps";
 import { isQuery, type QueryList } from "../schema/fields";
 import { codePageFor, type CodePageHead } from "../schema/code-pages";
@@ -52,6 +52,8 @@ export interface PageResult<Globals = Record<string, unknown>> {
    * whose fragment has no published blocks is an empty list. Without a page (a 404), every region.
    */
   regions: Record<string, Block[]>;
+  /** In seconds, the smallest tolerance of the lists it draws that may be stale (FRESH-2): it is kept no longer than that. */
+  tolerance?: number;
 }
 
 interface RawPage extends FetchedPage {
@@ -204,11 +206,17 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
         }),
     );
     const trees = [data.blocks as Block[], ...Object.values(standalone)];
+    let tolerance: number | undefined;
+    const listed = (found: ReturnType<typeof listTags>) => {
+      for (const tag of found.tags) deps.add(tag);
+      tolerance = tighter(tolerance, found.tolerance);
+    };
     for (const tree of trees) {
-      for (const tag of listTags(config, tree, { url, page: raw ? { ...raw.fields, id: raw.id } : {} })) deps.add(tag);
+      listed(listTags(config, tree, { url, page: raw ? { ...raw.fields, id: raw.id } : {} }));
       applyQueryRows(config, tree, queries, url, pageQueries);
     }
-    if (raw) for (const tag of listTags(config, [], { url, page: { ...raw.fields, id: raw.id } }, raw.type)) deps.add(tag);
+    if (raw) listed(listTags(config, [], { url, page: { ...raw.fields, id: raw.id } }, raw.type));
+    const tolerant = tolerance === undefined ? {} : { tolerance };
     unwrapRich(config, data);
     unwrapRich(config, standalone);
     // Ids in other systems, everywhere in what was read: one call per source, after the one database round trip.
@@ -220,10 +228,10 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
     // A region's first publish has to reach pages cached while it had none.
     for (const region of drawn) deps.add(region.fragment);
     const regions = Object.fromEntries(drawn.map((region) => [region.name, standalone[region.fragment] ?? []]));
-    if (!raw) return { page: null, globals, deps: [...deps], fragments: standalone, regions };
+    if (!raw) return { page: null, globals, deps: [...deps], fragments: standalone, regions, ...tolerant };
     const { blocks, ...fields } = data;
     const queried = Object.keys(pageQueries).length > 0 ? { queries: pageQueries } : {};
-    if (code) return { page: { id: "", type: raw.type, stage: raw.stage, path: raw.path, fields, blocks: [], ...queried, head: code.def.head({ fields, queries: pageQueries }) }, globals, deps: [...deps], fragments: standalone, regions };
+    if (code) return { page: { id: "", type: raw.type, stage: raw.stage, path: raw.path, fields, blocks: [], ...queried, head: code.def.head({ fields, queries: pageQueries }) }, globals, deps: [...deps], fragments: standalone, regions, ...tolerant };
     const dates = Object.fromEntries((["createdAt", "updatedAt", "publishedAt"] as const).flatMap((name) => (typeof raw[name] === "string" ? [[name, new Date(raw[name]).toISOString()]] : [])));
     return {
       page: { id: raw.id, type: raw.type, stage: raw.stage, path: raw.path, fields, blocks: blocks as Block[], ...queried, ...dates },
@@ -231,6 +239,7 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
       deps: [...deps],
       fragments: standalone,
       regions,
+      ...tolerant,
     };
   }
 
@@ -244,7 +253,8 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
       // A code page whose `found` finds nothing leaves the address to an entry (ROUTE-2), which then changes with it too.
       if (!code?.def.found || (result.page?.queries?.[code.def.found]?.items.length ?? 0) > 0) return result;
       const entry = await read<Globals>(path, options, undefined);
-      return { ...entry, deps: [...new Set([...entry.deps, ...result.deps])] };
+      const tolerance = tighter(entry.tolerance, result.tolerance);
+      return { ...entry, deps: [...new Set([...entry.deps, ...result.deps])], ...(tolerance === undefined ? {} : { tolerance }) };
     },
 
     async resolveContent(type, data, options = {}) {

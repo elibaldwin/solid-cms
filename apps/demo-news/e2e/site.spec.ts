@@ -152,3 +152,13 @@ test("BRAND-1: the site's icon is on its pages and in the editor's tabs: the edi
   }
   expect((await page.request.get("/brand/mark.svg")).headers()["content-type"]).toContain("image/svg+xml");
 });
+
+test("FRESH-1 and FRESH-3: a story carries its type's lifetimes over the site's, other pages the site's, and the editor and a preview are never kept", async ({ request }) => {
+  const control = async (path: string) => (await request.get(path)).headers()["cache-control"];
+  expect(await control("/town-hall/dredging-deal-council-harbor-cooperative-split")).toBe("max-age=0, s-maxage=3600, stale-while-revalidate=86400, stale-if-error=86400");
+  expect(await control("/coast")).toBe("max-age=0, s-maxage=300, stale-if-error=86400");
+  expect(await control("/town-hall/dredging-deal-council-harbor-cooperative-split?preview=unsigned")).toBe("no-store");
+  expect(await control("/admin/login")).toBe("no-store");
+  const signIn = await request.post("/admin/login", { form: { username: "admin", password: "admin" }, maxRedirects: 0 });
+  expect(signIn.headers()["cache-control"]).toBe("no-store");
+});

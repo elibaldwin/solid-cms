@@ -1,3 +1,4 @@
+import type { Lifetimes, Seconds } from "./lifetimes";
 import { FRAGMENT, type Block } from "./blocks";
 import type { CodePageDef } from "./code-pages";
 import { type ComponentDef, type SlotMap } from "./component";
@@ -20,6 +21,8 @@ export interface PageTypeDef<Name extends string = string, Fields extends FieldM
   readonly regions?: readonly string[];
   /** False when its pages are never served to the public: they stay in the editor, and its preview (BASE-2). */
   readonly public?: false;
+  /** How long its pages may be kept, over the site's (FRESH-1). */
+  readonly cache?: Lifetimes;
 }
 
 /** A block of a page template: a block without an id. Each page made from the template gets ids of its own. */
@@ -64,6 +67,8 @@ export function page<const Name extends string, Fields extends FieldMap = {}>(
     regions?: readonly string[];
     /** False for pages that are only edited and previewed, never served to the public (BASE-2). */
     public?: false;
+    /** How long its pages may be kept, by a browser and by a CDN, over the site's `cache` (FRESH-1). */
+    cache?: Lifetimes;
   },
 ): PageTypeDef<Name, Fields> {
   const allow = def.allow.map((entry) => (typeof entry === "string" ? entry : entry.name));
@@ -84,6 +89,7 @@ export function page<const Name extends string, Fields extends FieldMap = {}>(
     ...(def.queries ? { queries: def.queries } : {}),
     ...(def.regions ? { regions: def.regions } : {}),
     ...(def.public === false ? { public: false as const } : {}),
+    ...(def.cache ? { cache: def.cache } : {}),
     fields: fields as unknown as Fields & PageSystemFields,
   };
 }
@@ -187,6 +193,8 @@ export interface CmsConfigInput<Impl> {
   site?: SiteRule;
   /** What the site's layout draws around every page (LAYOUT-1): each region is one component with fields, or opts in to blocks, edited from any page (REGION-1). */
   layout?: { regions?: Readonly<Record<string, RegionInput>> };
+  /** How long a page may be kept, by a browser and by a CDN (FRESH-1); a page type or code page sets its own over it. None when left out. */
+  cache?: Lifetimes;
 }
 
 /**
@@ -443,6 +451,8 @@ export interface CmsConfig<Impl = unknown> {
   readonly styleOutput?: (block: Block) => Block["styles"];
   /** The layout's regions, by name (LAYOUT-1). Empty for a site whose layout is code. */
   readonly regions: ReadonlyMap<string, RegionDef>;
+  /** How long a page may be kept, in seconds (FRESH-1): the site's, and each page type's and code page's own. */
+  readonly cache: { readonly site: Seconds; readonly byType: ReadonlyMap<string, Seconds> };
   /** What a user may style on a component of a page type: the component's own sections, narrowed by the host's rule. */
   stylesFor(context: { user: CmsUser | null; type: string; component: string }): ResolvedStyleRules;
   /** The hooks that apply to a type, in order: the config's own, then each plugin's. */

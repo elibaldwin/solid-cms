@@ -53,6 +53,8 @@ const article = page("article", {
     related: f.refs("article", { label: "Related stories", max: 4, select: teaser }),
   },
   allow: ["ShareMenu", "LinkedFrom", "Newsletter", "Factbox", "Divider"],
+  // A story changes little once it is out: a CDN keeps it an hour, and serves it a day longer while it fetches a new one.
+  cache: { cdn: "1h", staleWhileRevalidate: "1d" },
   templates: [{ name: "story", label: "Story", description: "With the share menu and what links to it.", blocks: articleBlocks }],
 });
 
@@ -196,6 +198,8 @@ const admin: AccessRule = ({ user }) => user?.role === "admin";
 export default defineConfig({
   // Search-engine fields on every page type, read by the page's head and the sitemap.
   plugins: [seo()],
+  // A CDN keeps any page five minutes, and a day while the site is failing (FRESH-1).
+  cache: { cdn: "5m", staleIfError: "1d" },
   tokens,
   // The header and footer are layout regions, each one component, edited from any page (REGION-1).
   layout: { regions: { header: region({ label: "Site header", component: header }), footer: region({ label: "Site footer", component: footer }) } },

@@ -1,3 +1,4 @@
+import type { Lifetimes } from "./lifetimes";
 import type { AnyField } from "./fields";
 import type { LooseFindOptions } from "../fetch/find";
 
@@ -34,6 +35,8 @@ export interface CodePageDef<Name extends string = string> {
   readonly head: (context: CodePageContext) => CodePageHead;
   /** The layout regions drawn around it: every one when left out. */
   readonly regions?: readonly string[];
+  /** How long it may be kept, over the site's (FRESH-1). */
+  readonly cache?: Lifetimes;
   /** For a pattern: the addresses the sitemap lists, from published content. */
   readonly paths?: (cms: { find(type: string, options?: LooseFindOptions): Promise<Record<string, unknown>[]> }) => Promise<readonly string[]>;
 }

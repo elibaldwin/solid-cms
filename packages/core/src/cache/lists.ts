@@ -5,6 +5,7 @@ import { isRef, type AnyField, type QueryList_, type QueryValue } from "../schem
 import { ENTRIES, REFS, columnName, columnType, literal, quote, tableName } from "../schema/names";
 import { pageComponent, querySites, selectOf, tiersOf, whereOf, type QuerySite } from "../schema/queries";
 import { isSource, parseWhere, type Cond } from "../schema/where";
+import { seconds } from "../schema/lifetimes";
 import { changedFields, shortHash, type EntryChange } from "./deps";
 
 // DEPS-2: a list (a query prop, a page's query) is one tag, or, when it is filtered by a value, one tag for each value
@@ -47,6 +48,8 @@ export interface ListSite {
   targets: Map<string, Read>;
   /** What it reads of the types it reaches through references, and how many references away at most. */
   reached: Map<string, Read & { depth: number }>;
+  /** How stale it may be, in seconds (FRESH-2): then it has no tag, and nothing purges a page for it. */
+  tolerance?: number;
 }
 
 const KEYED = new Set(["eq", "has", "in", "hasAny", "hasAll"]);
@@ -155,7 +158,8 @@ export function listSites(config: Config): ListSite[] {
       shown(expandProjection(config, target, selectOf(site.query, target), `Query "${site.component}.${site.prop}"`), 0, read.fields);
       targets.set(target, read);
     }
-    return { site, tag: `${LIST_TAG}${shortHash(`${site.component}.${site.prop}`)}`, key: keyOf(config, site), targets, reached };
+    const tolerance = site.query.tolerance === undefined ? {} : { tolerance: seconds(site.query.tolerance, `Query "${site.component}.${site.prop}"'s tolerance`) };
+    return { site, tag: `${LIST_TAG}${shortHash(`${site.component}.${site.prop}`)}`, key: keyOf(config, site), targets, reached, ...tolerance };
   });
   sites.set(config, found);
   return found;
@@ -245,27 +249,36 @@ function testValues(config: Config, key: Test, type: string, read: (source: { pr
   return { values, fixed };
 }
 
-/** The tags of every list on a page: its blocks' query props, and its own queries. */
-export function listTags(config: Config, blocks: readonly Block[], context: { url: Readonly<Record<string, string>>; page: Readonly<Record<string, unknown>> }, pageType?: string): string[] {
+/**
+ * The tags of every list on a page: its blocks' query props, and its own queries. A list that may be stale has none;
+ * the smallest such tolerance on the page comes back with them (FRESH-2).
+ */
+export function listTags(config: Config, blocks: readonly Block[], context: { url: Readonly<Record<string, string>>; page: Readonly<Record<string, unknown>> }, pageType?: string): { tags: string[]; tolerance?: number } {
   const tags = new Set<string>();
+  let tolerance: number | undefined;
+  const add = (list: ListSite, read: () => string[]) => {
+    if (list.tolerance === undefined) for (const tag of read()) tags.add(tag);
+    else tolerance = tighter(tolerance, list.tolerance);
+  };
   const bySite = new Map(listSites(config).map((list) => [`${list.site.component}.${list.site.prop}`, list]));
   for (const block of walkBlocks(blocks)) {
     const def = config.components.get(block.type);
     for (const prop of Object.keys(def?.props ?? {})) {
       const list = bySite.get(`${block.type}.${prop}`);
-      if (!list) continue;
-      for (const tag of readTags(config, list, (source) => ("prop" in source ? block.props[source.prop] : "url" in source ? context.url[source.url] : context.page[source.page]), def!.props)) tags.add(tag);
+      if (list) add(list, () => readTags(config, list, (source) => ("prop" in source ? block.props[source.prop] : "url" in source ? context.url[source.url] : context.page[source.page]), def!.props));
     }
   }
   if (pageType) {
     const component = pageComponent(pageType);
     for (const list of listSites(config)) {
-      if (list.site.component !== component) continue;
-      for (const tag of readTags(config, list, (source) => ("page" in source ? context.page[source.page] : "url" in source ? context.url[source.url] : undefined), {})) tags.add(tag);
+      if (list.site.component === component) add(list, () => readTags(config, list, (source) => ("page" in source ? context.page[source.page] : "url" in source ? context.url[source.url] : undefined), {}));
     }
   }
-  return [...tags];
+  return { tags: [...tags], ...(tolerance === undefined ? {} : { tolerance }) };
 }
+
+/** The smaller of two tolerances, either of which may be missing. */
+export const tighter = (a: number | undefined, b: number | undefined) => (a === undefined ? b : b === undefined ? a : Math.min(a, b));
 
 /** An entry's values of a list's key, from its data, as the statement compares them. */
 function ownKeys(config: Config, list: ListSite, id: string, type: string, data: Record<string, unknown> | null): string[] {
@@ -330,7 +343,7 @@ async function reaching(db: Pick<Queryable, "query">, ids: readonly string[], ty
 export async function keysBefore(config: Config, db: Pick<Queryable, "query">, entries: readonly { id: string; type: string }[]): Promise<Map<string, string[]>> {
   const out = new Map<string, string[]>();
   for (const list of listSites(config)) {
-    if (!list.key?.via) continue;
+    if (!list.key?.via || list.tolerance !== undefined) continue;
     for (const { id, type } of entries) if (list.targets.has(type)) out.set(`${list.tag} ${id}`, await memberKeys(config, db, list, [id]));
   }
   return out;
@@ -347,6 +360,8 @@ export async function changedListTags(config: Config, db: Pick<Db, "query">, cha
   for (const change of changes) {
     const changed = changedFields(change);
     for (const list of listSites(config)) {
+      // A list that may be stale purges nothing (FRESH-2).
+      if (list.tolerance !== undefined) continue;
       const target = list.targets.get(change.type);
       if (target && touches(target, changed)) {
         tags.add(list.tag);

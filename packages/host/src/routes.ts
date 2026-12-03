@@ -1,11 +1,33 @@
 import { isValidationError, type CmsUser } from "@cms/core";
 import { EDITOR_HEADER, isEditorCall } from "@cms/editor/calls";
+import { NO_STORE } from "@cms/core/server";
 import type { StartMiddleware } from "@solidjs/vite-plugin";
 import type { Auth } from "./auth";
 import { createEditorApi, type EditorApiOptions } from "./editor-api";
 import type { Site } from "./site";
 
 const redirect = (location: string, cookie?: string) => new Response(null, { status: 303, headers: { location, ...(cookie ? { "set-cookie": cookie } : {}) } });
+/**
+ * FRESH-3: what must never be kept says so, whatever the site's lifetimes: the editor and its calls (everything under
+ * /admin), a draft preview, a response that sets a cookie, and a failure. First in an app's middleware, so it sees
+ * every response.
+ */
+export const cacheRules: StartMiddleware = async (event, next) => {
+  const response = await next();
+  const url = new URL(event.request.url);
+  const never = url.pathname === "/admin" || url.pathname.startsWith("/admin/") || url.searchParams.has("preview") || response.status >= 500 || response.headers.has("set-cookie");
+  if (!never) return response;
+  try {
+    response.headers.set("cache-control", NO_STORE);
+    return response;
+  } catch {
+    // A response whose headers can't change (a redirect made by Response.redirect) is copied.
+    const copy = new Response(response.body, response);
+    copy.headers.set("cache-control", NO_STORE);
+    return copy;
+  }
+};
+
 export const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 /** Uploaded files and their resized copies, to anyone: they are part of the published site. */

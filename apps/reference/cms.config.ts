@@ -250,6 +250,13 @@ const archive = codePage("archive", {
   queries: { posts: f.query(blogPost, { select: postSummary, orderBy: { publishedOn: "desc" }, limit: 20, page: { url: "page" } }) },
   head: () => ({ title: "Archive", description: "Every post in the journal, newest first." }),
 });
+// The notices titled as a board, which may be a few seconds stale (FRESH-2): no notice published purges it.
+const noticeBoard = codePage("noticeBoard", {
+  label: "Notice board",
+  address: "/notices/:board",
+  queries: { notices: f.query(notice, { select: { title: true }, where: { title: { page: "board" } }, orderBy: { title: "asc" }, limit: 20, tolerance: "6s" }) },
+  head: ({ fields }) => ({ title: `Notices: ${String(fields.board)}`, noindex: true }),
+});
 // An author's page is there for each author with a handle, and for no one else.
 const authorPage = codePage("authorPage", {
   label: "Author",
@@ -298,7 +305,7 @@ export default defineConfig({
   // Editors style with the design tokens only. Raw values, and so custom CSS, are for admins.
   styleRules: ({ user }) => (user?.role === "admin" ? undefined : { raw: false }),
   types: [category, product, author, notice, blogPost, menu, fragment, siteSettings],
-  codePages: [archive, authorPage],
+  codePages: [archive, authorPage, noticeBoard],
   components: [...all, ...generic],
   pages: [
     page("landingPage", {

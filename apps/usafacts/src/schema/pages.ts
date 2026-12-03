@@ -34,6 +34,8 @@ function keepExploring(source: "answer-page" | "explanser-page") {
     ],
     orderBy: { $publishedAt: "desc" },
     limit: 4,
+    // FRESH-2, on the owner's word: an hour stale at most, so no page that joins, leaves or changes in it purges others.
+    tolerance: "1h",
   });
 }
 
@@ -366,6 +368,8 @@ export const pages = [
         ],
         orderBy: { $publishedAt: "desc" },
         limit: 4,
+        // FRESH-2: as Keep exploring under an answer, an hour stale at most.
+        tolerance: "1h",
       }),
     },
   }),
