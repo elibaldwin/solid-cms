@@ -1492,7 +1492,22 @@ export const imported = [
       }),
       // LEGACY-3: what live's featured-visualization.tsx reads: the page it leads to when no address is set, and a chart drawn in place of the image.
       page: f.ref("article-page", { select: { path: true, title: true }, label: "Page", help: "Where it leads when no destination is set." }),
-      chart: f.json({ label: "Chart", help: "A chart picked from the page. A Datawrapper chart shows in place of the image." }),
+      // IMP-9: the chart is drawn live, and a Flourish chart's data address is read on the server as an answer page's is.
+      chart: f.object(
+        {
+          kind: f.select(["flourish", "flourish-embed", "datawrapper"], { label: "Kind" }),
+          title: f.text({ label: "Title" }),
+          json: f.json({ label: "Flourish chart (JSON)" }),
+          remoteJsonUrl: f.external("flourish", { label: "Flourish chart data address" }),
+          id: f.number({ label: "Flourish ID" }),
+          flourishId: f.text({ label: "Flourish embed ID" }),
+          flourishType: f.select(["story", "visualisation"], { label: "Flourish embed kind" }),
+          embedScript: f.text({ label: "Datawrapper embed code" }),
+          hideHeaderFooter: f.boolean({ label: "Hide Datawrapper's header and footer" }),
+          hideLogo: f.boolean({ label: "Hide Datawrapper's logo" }),
+        },
+        { label: "Chart", help: "A chart picked from the page, drawn live in place of the image." },
+      ),
     },
   }),
   component(deferred(() => import("../components/cards/Featurette")), {

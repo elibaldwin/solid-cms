@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fieldsOf, fixedOf, isImageField, itemOf, type AnyField, type FieldMap } from "@cms/core";
+import { extractExternal, fieldsOf, fixedOf, isImageField, itemOf, type AnyField, type FieldMap } from "@cms/core";
 import config from "../cms.config";
 import importConfig from "../import.config";
 import { featuredTarget, isDrawable } from "../src/components/cards/featured";
@@ -91,4 +91,10 @@ test("LEGACY-3: a featured visualization leads to the page it picked when it has
   expect(featuredTarget({})).toEqual({ href: undefined, named: undefined });
   expect([chart, { kind: "flourish", id: 1 }, { kind: "flourish", json: {} }, { kind: "flourish", remoteJsonUrl: "/chart.json" }, { kind: "flourish-embed", flourishId: "1" }].map(isDrawable)).toEqual([true, true, true, true, true]);
   expect([undefined, { kind: "flourish" }, { kind: "flourish", id: "1" }, { kind: "flourish-embed" }, { kind: "datawrapper" }, { kind: "image" }].map(isDrawable)).toEqual([false, false, false, false, false, false]);
+});
+
+test("IMP-9: a featured visualization's Flourish chart by data address is read on the server, as an answer page's chart is", () => {
+  const remote = "https://staticweb.usafacts.org/flourish/invented-harbor-depths.json";
+  const blocks = [{ id: "featured", type: "FeaturedVisualization", props: { chart: { kind: "flourish", title: "Depths", remoteJsonUrl: remote, sourceBlockId: "b1" } } }];
+  expect(extractExternal(config, "basic-page", { blocks })).toEqual([expect.objectContaining({ source: "flourish", id: remote })]);
 });
