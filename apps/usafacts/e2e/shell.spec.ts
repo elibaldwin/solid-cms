@@ -60,6 +60,29 @@ test("QUIET-3: the footer's and the header's sign-up forms are drawn as the live
   expect(new URL(page.url()).pathname).toBe("/answers/tide/port-wren");
 });
 
+test("LINK-1: a link in the Subscribe sheet's text is drawn as a rich text link, at rest, under the pointer and with focus, not as the header's own", async ({ page }, testInfo) => {
+  execFileSync("bun", ["e2e/shell-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
+  // The header offers the sheet from lg up, and draws it the same at xl.
+  for (const width of [1280, 1600]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/answers/tide/port-wren");
+    await page.locator("header").getByRole("button", { name: "Subscribe" }).click();
+    const link = page.getByRole("dialog", { name: "Subscribe" }).getByRole("link", { name: "tide letter archive" });
+    const look = () => link.evaluate((a) => { const s = getComputedStyle(a); return { line: s.textDecorationLine, color: s.textDecorationColor, thickness: s.textDecorationThickness, text: s.color, margin: s.margin }; });
+    // Live's .link: a magenta underline 1.5 px thick, the text in the secondary color, its padding taken back by its margin.
+    expect(await look()).toEqual({ line: "underline", color: "rgb(225, 25, 122)", thickness: "1.5px", text: "rgb(78, 78, 78)", margin: "0px -4px -4px" });
+    // Under the pointer and with focus the text turns magenta and the underline stays.
+    await link.hover();
+    await expect.poll(look).toMatchObject({ line: "underline", text: "rgb(225, 25, 122)" });
+    await page.keyboard.press("Escape");
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.locator("header").getByRole("button", { name: "Subscribe" }).click();
+  const link = page.getByRole("dialog", { name: "Subscribe" }).getByRole("link", { name: "tide letter archive" });
+  await link.focus();
+  expect(await link.evaluate((a) => { const s = getComputedStyle(a); return [s.textDecorationLine, s.color, s.borderTopStyle]; })).toEqual(["underline", "rgb(225, 25, 122)", "dashed"]);
+});
+
 test("PICK-1: the place in an answer page's title lists the other places the question is answered for, by kind, and goes to the one chosen", async ({ page }, testInfo) => {
   execFileSync("bun", ["e2e/shell-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
   await page.goto("/answers/tide/port-wren");

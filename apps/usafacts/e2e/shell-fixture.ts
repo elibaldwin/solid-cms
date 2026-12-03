@@ -46,4 +46,11 @@ await put("guide-page", 7, {
   path: "/guides/coast",
   blocks: [{ id: "card", type: "Answer Card", props: { answerPage: id(6) } }],
 });
+// LINK-1: the header's Subscribe sheet, with a link in its description.
+const archive = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Read past issues in the " }, { type: "text", text: "tide letter archive", marks: [{ type: "link", attrs: { href: "/guides/coast" } }] }, { type: "text", text: "." }] }] };
+const header = (await cms.get("region-header", "draft"))?.data as { name: string; blocks: { id: string; type: string; props: Record<string, unknown> }[]; params: unknown[] } | undefined;
+if (header) {
+  await cms.save("region-header", { ...header, blocks: header.blocks.map((block) => (block.type === "SiteHeader" ? { ...block, props: { ...block.props, newsletterText: "Get the tide letter", newsletterSecondaryText: archive } } : block)) });
+  await cms.publish("region-header");
+}
 await db.close();

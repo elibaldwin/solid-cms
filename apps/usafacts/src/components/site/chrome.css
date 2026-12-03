@@ -48,15 +48,17 @@ html:has(.uf-viz-banner[data-grey]) .uf-header:not([data-viz-away]) {
   margin: 0;
   padding: 0;
 }
-.uf-header a {
+/* LINK-1: the header's rules are for its own links; a link in a rich text the header or the phone menu draws keeps the
+   rich text's look, at rest, under the pointer, with focus and while pressed. */
+.uf-header a:not(:is(.uf-rich-text, .cms-rich-text) a) {
   text-decoration: none;
 }
 /* The live nav-item-link: magenta under the pointer and with focus, its icon too; the ring in the secondary color. */
-.uf-header :is(a:not(.uf-logo), summary):is(:hover, :focus-visible) {
+.uf-header :is(a:not(.uf-logo, :is(.uf-rich-text, .cms-rich-text) a), summary):is(:hover, :focus-visible) {
   color: var(--color-text-highlight);
   text-decoration: none;
 }
-.uf-header :is(a, summary):focus-visible {
+.uf-header :is(a:not(:is(.uf-rich-text, .cms-rich-text) a), summary):focus-visible {
   outline-color: var(--color-secondary-on-white);
 }
 .uf-nav,
@@ -298,11 +300,6 @@ html:has(.uf-viz-banner[data-grey]) .uf-header:not([data-viz-away]) {
 .uf-subscribe-text {
   margin-top: var(--spacing-S);
   color: var(--color-secondary-on-white);
-}
-/* The header's own links don't underline; the description's link keeps the rich text's. */
-.uf-header .uf-subscribe-text a {
-  color: var(--color-secondary-on-white);
-  text-decoration-line: underline;
 }
 .uf-subscribe-form {
   margin-top: var(--spacing-S);
