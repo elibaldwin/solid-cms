@@ -20,7 +20,8 @@ export const indexName = (table: string, column: string) => `${table}_${column}_
  * the asset library's folders as things of their own, so an empty one stays (ASSET-10). 13 changes no table: applying it
  * clears the drafts that equal their published version (CHANGED-4). 14 keeps an entry's time from before its
  * draft, so a draft taken back to what is published leaves the time as it was (CHANGED-6). 15 indexes every page type's
- * address by its parts, the tree's order a page type's list opens in (TYPES-2, TABLE-9).
+ * address by its parts, the tree's order a page type's list opens in (TYPES-2, TABLE-9). 16 indexes every list of plain
+ * values (tags, a multi-select) for hasAny and hasAll, as the filter writes it, so a list by tag doesn't read every row (READ-2).
  */
 export function buildTables(models: readonly TableModel[], system: number): Record<string, unknown> {
   if (system < 1) return {};
@@ -162,6 +163,7 @@ export function buildTables(models: readonly TableModel[], system: number): Reco
         : []),
       // A page type's list is in the tree's order, by its address's parts (TYPES-2, TABLE-9).
       ...(isPage && system >= 15 ? [index(indexName(model.table, "path_tree")).on(sql`string_to_array(${table.f_path!}, '/')`)] : []),
+      ...(system >= 16 ? model.columns.filter((col) => col.list).map((col) => index(indexName(model.table, `${col.name}_list`)).using("gin", sql`coalesce(${table[`f_${col.field}`]!}, '[]'::jsonb)`)) : []),
     ]);
   }
   return tables;

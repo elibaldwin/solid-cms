@@ -4,6 +4,7 @@ import { instrument } from "@cms/core";
 import { migrate } from "@cms/core/migrate";
 import { createCms } from "@cms/core/server";
 import { createTestDb } from "@cms/core/testing";
+import type { Db } from "@cms/core";
 import config from "../cms.config";
 import migrations from "../migrations";
 import { seedLarge } from "../src/seed/large";
@@ -43,5 +44,43 @@ test("DATA-7: the large seed builds a published dataset with deep reference chai
   expect(shown(nested.page!.blocks)).toEqual(shown(inlined.page!.blocks));
   expect(shown(nested.page!.blocks)).toHaveLength(4);
   expect(nested.deps).toEqual(expect.arrayContaining(["gen-frag-row", "gen-frag-card", "gen-frag-badge"]));
+  await raw.close();
+}, 120_000);
+
+test("READ-2: on the large seed, a list of posts filtered on their tags reads them by the tags' index, and a list given no tags reads no post", async () => {
+  const raw = await createTestDb();
+  await migrate(raw, config, migrations);
+  const sent: { sql: string; params: readonly unknown[] }[] = [];
+  const db: Db = { ...raw, query: (sql, params, options) => (sent.push({ sql, params: params ?? [] }), raw.query(sql, params, options)) };
+  const cms = createCms({ config, db, migrations });
+  await seedLarge(cms, { categories: 2, products: 4, authors: 2, posts: 60, pages: 1, largePageBlocks: 5, fragmentRows: 1 });
+  await raw.query("analyze cms_t_blog_post");
+  type Node = { "Relation Name"?: string; "Index Name"?: string; "Actual Rows"?: number; "Rows Removed by Filter"?: number; Plans?: Node[] };
+  const flat = (node: Node): Node[] => [node, ...(node.Plans ?? []).flatMap(flat)];
+  const literal = (value: unknown) => (Array.isArray(value) ? `'{${value.map((each) => JSON.stringify(String(each))).join(",")}}'` : value === null ? "null" : `'${String(value).replaceAll("'", "''")}'`);
+  // The plan of the statement a find sends, with only scans by an index's bitmap left to it: at this size reading every
+  // post, or all of them in order by key, is cheaper, and what is shown is that the filter as written is one an index serves.
+  const plan = async (tags: string[]) => {
+    sent.length = 0;
+    const found = await cms.find("blogPost", { where: { tags: { hasAny: tags } }, select: { title: true } });
+    const statement = sent.at(-1)!;
+    const nodes = await raw.transaction(async (tx) => {
+      await tx.query("set local enable_seqscan = off");
+      await tx.query("set local enable_indexscan = off");
+      await tx.query("deallocate all");
+      await tx.query(`prepare read2 as ${statement.sql}`);
+      const { rows } = await tx.query<Record<string, unknown>>(`explain (analyze, format json) execute read2${statement.params.length > 0 ? `(${statement.params.map(literal).join(", ")})` : ""}`);
+      await tx.query("deallocate read2");
+      return flat((rows[0]!["QUERY PLAN"] as [{ Plan: Node }])[0].Plan);
+    });
+    return { found, nodes };
+  };
+  const tagged = await plan(["tag-3"]);
+  expect(tagged.found).toHaveLength(5);
+  expect(tagged.nodes.map((node) => node["Index Name"])).toContain("cms_t_blog_post_tags_list_idx");
+  const none = await plan([]);
+  expect(none.found).toEqual([]);
+  const read = none.nodes.filter((node) => node["Relation Name"] === "cms_t_blog_post");
+  expect(read.reduce((sum, node) => sum + (node["Actual Rows"] ?? 0) + (node["Rows Removed by Filter"] ?? 0), 0)).toBe(0);
   await raw.close();
 }, 120_000);

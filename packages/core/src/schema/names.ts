@@ -53,6 +53,8 @@ export interface Column {
   token: boolean;
   /** How much the column's words count in full-text search: A for a title, B for other text, C for rich text. */
   search?: "A" | "B" | "C";
+  /** A list of plain values, indexed for hasAny and hasAll (READ-2). */
+  list?: boolean;
 }
 
 /** A content type as the storage layer sees it. Built from the live config or from a recorded snapshot. */

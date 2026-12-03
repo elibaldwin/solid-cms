@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { defineConfig } from "../config/define";
 import { page } from "../schema/config";
 import { f } from "../schema/fields";
+import { type } from "../schema/types";
 import { comp, setup } from "../test/fixture";
 
 // A list from the page's own fields: entries that have any of the page's tags (SHELL-7, the tag index).
@@ -44,6 +45,48 @@ test("SHELL-7: a query filters by a list field of the page, in one read, and a p
   expect(await titles("/tags/both", "tagged")).toEqual(["Ebb", "Flow"]);
   expect(await titles("/tags/both", "all")).toEqual(["Flow"]);
   expect(await titles("/tags/none", "tagged")).toEqual([]);
+});
+
+test("READ-2: a list given nothing from the page reads no row of its table: on a page with no tags, and with no page at all", async () => {
+  // A type that isn't a page, listed by a page type whose only lists are the two by the page's tags: every read of
+  // its table is theirs.
+  const note = type("note", { title: f.text({ required: true }), tags: f.array(f.text()) });
+  const plain = page("tagPage", {
+    route: "/only/:slug",
+    fields: { title: f.text({ required: true }), tag: f.array(f.text()) },
+    allow: [],
+    queries: {
+      tagged: f.query("note", { select: { title: true }, where: { tags: { hasAny: { page: "tag" } } }, limit: 10 }),
+      all: f.query("note", { select: { title: true }, where: { tags: { hasAll: { page: "tag" } } }, limit: 10 }),
+    },
+  });
+  const own = await setup(defineConfig({ types: [note], pages: [plain], components: [] }));
+  try {
+    await own.cms.publish(await own.cms.create("note", { title: "Ebb", tags: ["tides"] }));
+    for (const [slug, tag] of [["tides", ["tides"]], ["none", []]] as const) await own.cms.publish(await own.cms.create("tagPage", { title: slug, path: `/only/${slug}`, tag }));
+    // How many times the statement read the notes' table, as the page's connections plan it.
+    const noteLoops = async (path: string) => {
+      own.log.reset();
+      await own.cms.fetchPage(path);
+      const [sql] = own.log.statements;
+      return own.raw.transaction(async (tx) => {
+        await tx.query("set local plan_cache_mode = force_generic_plan");
+        await tx.query("deallocate all");
+        await tx.query(`prepare read2 as ${sql}`);
+        const { rows } = await tx.query<Record<string, unknown>>(`explain (analyze, format json) execute read2('${path}')`);
+        await tx.query("deallocate read2");
+        type Node = { "Relation Name"?: string; "Actual Loops"?: number; Plans?: Node[] };
+        const loops = (node: Node): number => (node["Relation Name"] === "cms_t_note" ? (node["Actual Loops"] ?? 0) : 0) + (node.Plans ?? []).reduce((sum, child) => sum + loops(child), 0);
+        return loops((rows[0]!["QUERY PLAN"] as [{ Plan: Node }])[0].Plan);
+      });
+    };
+    expect(await noteLoops("/only/tides")).toBeGreaterThan(0);
+    expect(await noteLoops("/only/none")).toBe(0);
+    expect(await noteLoops("/only/nothing-here")).toBe(0);
+    expect(((await own.cms.fetchPage("/only/tides")).page!.queries!.tagged as { items: unknown[] }).items).toHaveLength(1);
+  } finally {
+    await own.raw.close();
+  }
 });
 
 test("LIST-1: a list condition can take its value from the address, and an address without it doesn't filter", async () => {

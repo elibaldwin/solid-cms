@@ -1,5 +1,5 @@
 import type { CmsConfig } from "../schema/config";
-import { isRef } from "../schema/fields";
+import { isRef, type AnyField } from "../schema/fields";
 import { searchWeight, columnType, columnName, tableName, type ColumnType, type TableModel } from "../schema/names";
 
 export interface FieldSnapshot {
@@ -8,6 +8,8 @@ export interface FieldSnapshot {
   required: boolean;
   default?: unknown;
   target?: string;
+  /** A list of plain values (tags, a multi-select), which a filter tests with hasAny or hasAll, and which is indexed for it (READ-2). */
+  list?: true;
 }
 
 /** The structure a database was built for: enough of the config to tell what changed since. */
@@ -20,7 +22,12 @@ export interface Snapshot {
 }
 
 /** 1: entries, references and versions. 2: adds per-user preferences. 3: adds redirects, and an index on page paths. */
-export const SYSTEM_VERSION = 15;
+export const SYSTEM_VERSION = 16;
+/** A multi-select, or a list of text, choices or numbers: what hasAny and hasAll test. */
+const plainList = (field: AnyField) => {
+  const of = field.kind === "array" ? (field as unknown as { of: AnyField }).of : undefined;
+  return field.kind === "multiSelect" || (of !== undefined && !isRef(of) && columnType(of) !== "jsonb");
+};
 export const emptySnapshot = (): Snapshot => ({ system: 0, types: {}, components: {}, tokens: [] });
 
 export function snapshotOf(config: Pick<CmsConfig, "types" | "components" | "tokens">): Snapshot {
@@ -35,6 +42,7 @@ export function snapshotOf(config: Pick<CmsConfig, "types" | "components" | "tok
         ...(field.options.default !== undefined ? { default: field.options.default } : {}),
         // Several target types are recorded as "a|b".
         ...(isRef(field) ? { target: field.targets.join("|") } : {}),
+        ...(plainList(field) ? { list: true as const } : {}),
       };
     }
     snapshot.types[def.name] = { fields };
@@ -51,7 +59,7 @@ export const modelOfSnapshot = (snapshot: Snapshot, type: string): TableModel | 
     table: tableName(type),
     columns: Object.entries(fields).map(([field, snap]) => {
       const search = searchWeight(field, snap.kind);
-      return { field, name: columnName(field), type: snap.column, token: snap.kind === "token", ...(search ? { search } : {}) };
+      return { field, name: columnName(field), type: snap.column, token: snap.kind === "token", ...(search ? { search } : {}), ...(snap.list ? { list: true } : {}) };
     }),
   };
 };

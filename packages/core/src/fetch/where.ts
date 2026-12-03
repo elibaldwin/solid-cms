@@ -105,7 +105,9 @@ function test(cx: Compile, cond: Extract<Cond, { kind: "test" }>, alias: string,
       const value = typeof fallback === "string" && type === "text" ? `coalesce(${target}, ${literal(fallback)})` : target;
       sql = list.asText ? `${value}::text = any(${list.sql})` : `${value} = any(${list.sql})`;
     }
-    else sql = `coalesce(${target}, '[]'::jsonb) ${cond.op === "hasAll" ? "?&" : "?|"} ${list.sql}`;
+    // A list given nothing matches nothing: said apart from the row, so the table isn't read at all (READ-2). The
+    // index on the list (system 16) is on this same expression.
+    else sql = `(${list.sql} is not null and coalesce(${target}, '[]'::jsonb) ${cond.op === "hasAll" ? "?&" : "?|"} ${list.sql})`;
     return list.fixed ? sql : given(values, list.sql, sql);
   }
   // A literal null is "is null", or "is not null" for ne.
