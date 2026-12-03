@@ -53,6 +53,7 @@ export { default as PageView } from ${path("src/PageView.tsx")};
     // The editor and its preview, as two more entries of the same build.
     cmsEditor({ outDir: `${runDist()}/client`, ...(own("src/App.tsx") ? { layout: "src/App.tsx" } : {}), ...options.editor }),
     serverEnv(),
+    unwatchedData(),
     // Last, so it has the last word on where things go.
     runDirs(),
   ];
@@ -71,6 +72,18 @@ export function serverEnv(): Plugin {
       const dir = resolve(user.root ?? process.cwd(), user.envDir || ".");
       for (const [name, value] of Object.entries(loadEnv(mode, dir, ""))) if (process.env[name] === undefined) process.env[name] = value;
     },
+  };
+}
+
+/**
+ * MEM-2: what a run writes under an app's .data (media, fonts, measurements, screenshots, exports) never makes the dev
+ * server reload or rebuild. The files the app serves from there are read by its own routes, not by Vite.
+ */
+export function unwatchedData(): Plugin {
+  return {
+    name: "cms-host-unwatched-data",
+    apply: "serve",
+    config: () => ({ server: { watch: { ignored: ["**/.data/**"] } } }),
   };
 }
 

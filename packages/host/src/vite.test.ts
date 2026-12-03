@@ -1,8 +1,9 @@
 import { afterAll, expect, test } from "vitest";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { serverEnv } from "./vite";
+import { createServer } from "vite";
+import { serverEnv, unwatchedData } from "./vite";
 
 const dirs: string[] = [];
 afterAll(async () => {
@@ -21,4 +22,24 @@ test("the dev server's render reads the app's .env as the production server does
   (plugin.config as (user: { root: string }, env: { mode: string; command: string }) => void)({ root: dir }, { mode: "development", command: "serve" });
   expect(process.env.CMS_TEST_FROM_DOTENV).toBe("from-file");
   expect(process.env.CMS_TEST_FROM_SHELL).toBe("from-shell");
+});
+
+test("MEM-2: a file written under the app's .data doesn't reach the dev server's watcher; one under src does", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "host-watch-"));
+  dirs.push(dir);
+  await mkdir(join(dir, ".data/fidelity"), { recursive: true });
+  await mkdir(join(dir, "src"), { recursive: true });
+  const server = await createServer({ root: dir, configFile: false, logLevel: "silent", plugins: [unwatchedData()], server: { middlewareMode: true, ws: false } });
+  try {
+    const seen: string[] = [];
+    server.watcher.on("all", (_event, path) => seen.push(path));
+    // The watcher scans the folder before it reports changes.
+    await new Promise((done) => setTimeout(done, 500));
+    await writeFile(join(dir, ".data/fidelity/sheet.html"), "<p>sheet</p>");
+    await writeFile(join(dir, "src/page.ts"), "export const page = 1;");
+    await expect.poll(() => seen.some((path) => path.endsWith("page.ts")), { timeout: 5000 }).toBe(true);
+    expect(seen.filter((path) => path.includes(".data"))).toEqual([]);
+  } finally {
+    await server.close();
+  }
 });
