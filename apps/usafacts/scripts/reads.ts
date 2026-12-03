@@ -1,8 +1,9 @@
 // PERF-1 and SHELL-6: "bun run reads". For each public page type, the time to read a page (50 published pages, at
 // random, each read once after a first warm-up read) and the most statements a page took; the same for addresses with
 // no page. READ-4: for each sample page and an address with no page, the time of a read, the statements it sends, their
-// SQL's size, and the nodes of each one's kept plan, those that ran and all of them. Read only; never part of verify,
-// and run alone (MEM-1). Writes .data/reads.json.
+// SQL's size, and the nodes of each one's kept plan, those that ran and all of them. Each time is also given with 1 ms
+// and with 5 ms added for each statement a read waits on, as a database in the same zone or further off would add.
+// Read only; never part of verify, and run alone (MEM-1). Writes .data/reads.json.
 import { createPostgresDb } from "@cms/core/postgres";
 import type { Db } from "@cms/core";
 import { createCms } from "@cms/core/server";
@@ -94,8 +95,8 @@ try {
   }
   await mkdir(join(app, ".data"), { recursive: true });
   await Bun.write(join(app, ".data/reads.json"), JSON.stringify({ at: new Date().toISOString(), types: result, pages }, null, 2));
-  console.log("| Page type | Pages read | p50 ms | p95 ms | max ms | Statements |\n|---|--:|--:|--:|--:|--:|");
-  for (const [type, each] of Object.entries(result)) console.log(`| ${type} | ${each.pages} | ${each.p50} | ${each.p95} | ${each.max} | ${each.statements} |`);
+  console.log("| Page type | Pages read | p50 ms | p95 ms | max ms | Statements | p50 +1 ms a step | p50 +5 ms a step |\n|---|--:|--:|--:|--:|--:|--:|--:|");
+  for (const [type, each] of Object.entries(result)) console.log(`| ${type} | ${each.pages} | ${each.p50} | ${each.p95} | ${each.max} | ${each.statements} | ${(each.p50 + each.statements).toFixed(1)} | ${(each.p50 + 5 * each.statements).toFixed(1)} |`);
   console.log("\n| Address | p50 ms | Statements | SQL kB | Plan nodes | Nodes run | Executed ms |\n|---|--:|--:|--:|--:|--:|--:|");
   for (const each of pages) console.log(`| ${each.path === NO_PAGE ? "(no page)" : each.path} | ${each.p50} | ${each.statements} | ${each.kB} | ${each.nodes} | ${each.ran} | ${each.executeMs} |`);
 } finally {

@@ -6,9 +6,9 @@ import { regionsOf, type CmsConfig } from "../schema/config";
 import type { Stage } from "../schema/names";
 import { extractExternal, extractRefs } from "../content/refs";
 import { externalSlots, resolveExternal, type ExternalSources } from "./external";
-import { planPageFetch, planRefResolve, type GlobalSelect } from "./plan";
+import { planContentUses, planPageFetch, planPageUses, planRefResolve, type GlobalSelect, type PageUses } from "./plan";
 import { applyQueryRows, openQueryResult, urlParamsGiven, type QueryRow } from "./queries";
-import { PAGE_BLOCK } from "../schema/queries";
+import { PAGE_BLOCK, querySites } from "../schema/queries";
 import { queryTags } from "../cache/tags";
 import { isQuery, type QueryList } from "../schema/fields";
 import { codePageFor, type CodePageHead } from "../schema/code-pages";
@@ -78,7 +78,11 @@ function collectIds(value: unknown, into: Set<string>): void {
 }
 
 export interface PageFetcher {
-  /** One database round trip, whatever the page references or queries. `url` is the request's query string, for query props that read it. */
+  /**
+   * Two database round trips, whatever the page references, nests or queries (READ-1): the first finds what the page
+   * holds, the second reads it with a statement that names only that. `url` is the request's query string, for query
+   * props that read it.
+   */
   fetchPage<Globals = Record<string, unknown>>(
     path: string,
     options?: { stage?: Stage; globals?: Record<string, GlobalSelect>; url?: Readonly<Record<string, string>> },
@@ -95,13 +99,63 @@ export interface PageFetcher {
   resolveContent(type: string, data: Record<string, unknown>, options?: { stage?: Stage; url?: Readonly<Record<string, string>>; id?: string }): Promise<ResolvedContent>;
 }
 
-export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSources = {}): PageFetcher {
+export interface PageFetcherOptions {
+  /** How many statements compiled for what pages hold are kept, the least recently read going first (READ-1). */
+  statements?: number;
+  /**
+   * How many of those keep their plan on the database's connections: the first ones read a second time, from then on.
+   * The rest are planned on every read. A kept plan of a large page's statement holds megabytes on each connection that
+   * ran it and isn't given back, so there are never more than this.
+   */
+  plans?: number;
+  /** Reads each page with the one statement that names everything in the config, as before READ-1: for comparing the two. */
+  whole?: boolean;
+}
+
+export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSources = {}, settings: PageFetcherOptions = {}): PageFetcher & { readonly kept: number } {
   const plans = new Map<string, string>();
   const plan = (key: string, compile: () => string) => {
     let sql = plans.get(key);
     if (!sql) plans.set(key, (sql = compile()));
     return sql;
   };
+  // READ-1: the statements for what pages hold, in a store with a fixed limit, the most recently read last.
+  const limit = Math.max(1, settings.statements ?? 200);
+  const plansLimit = Math.min(limit, settings.plans ?? 8);
+  const kept = new Map<string, { sql: string; reads: number; planned: boolean }>();
+  let planned = 0;
+  const keep = (key: string, compile: () => string) => {
+    const entry = kept.get(key) ?? { sql: compile(), reads: 0, planned: false };
+    kept.delete(key);
+    kept.set(key, entry);
+    entry.reads++;
+    if (!entry.planned && entry.reads >= 2 && planned < plansLimit) {
+      entry.planned = true;
+      planned++;
+    }
+    // The least recently read goes first, but never one whose plan the connections keep.
+    if (kept.size > limit) {
+      for (const [name, each] of kept) {
+        if (each.planned) continue;
+        kept.delete(name);
+        break;
+      }
+    }
+    return entry;
+  };
+  const queried = new Set(querySites(config).map((site) => site.component));
+
+  /** The page statement for a read: the one that names everything, or the one for what the page at the address holds. */
+  async function statementFor(path: string, stage: Stage, globals: Record<string, GlobalSelect> | undefined, code: ReturnType<typeof codePageFor>): Promise<{ sql: string; kept: boolean }> {
+    const named = JSON.stringify(globals ?? {});
+    if (settings.whole) return { sql: plan(`page:${stage}:${named}`, () => planPageFetch(config, stage, globals)), kept: true };
+    const find = plan(`uses:${stage}:${named}`, () => planPageUses(config, stage, globals));
+    const { rows } = await db.query<{ type: string | null; sites: string[]; components: string[] }>(find, find.includes("$2") ? [path, code ? JSON.stringify({ type: code.def.name }) : null] : [path], { generic: true });
+    const uses: PageUses = { page: rows[0]?.type ?? undefined, sites: new Set(rows[0]?.sites), components: new Set(rows[0]?.components.filter((name) => queried.has(name))) };
+    const key = [stage, named, uses.page ?? "", [...uses.sites].sort().join(","), [...uses.components].sort().join(",")].join("|");
+    const entry = keep(key, () => planPageFetch(config, stage, globals, uses));
+    return { sql: entry.sql, kept: entry.planned };
+  }
 
   /** The external ids in content as stored, with the content path each is at. */
   const externals = (type: string, data: Record<string, unknown>) =>
@@ -109,11 +163,13 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
 
   async function read<Globals>(path: string, options: { stage?: Stage; globals?: Record<string, GlobalSelect>; url?: Readonly<Record<string, string>> }, code: ReturnType<typeof codePageFor>): Promise<PageResult<Globals>> {
     const stage = options.stage ?? "published";
-    const sql = plan(`page:${stage}:${JSON.stringify(options.globals ?? {})}`, () => planPageFetch(config, stage, options.globals));
+    const { sql, kept: generic } = await statementFor(path, stage, options.globals, code);
     const url = options.url ?? {};
     // The URL is a parameter only of statements that have a query reading it.
     const given = sql.includes("$3") ? [path, JSON.stringify(url), code ? JSON.stringify({ type: code.def.name, fields: code.fields }) : null] : sql.includes("$2") ? [path, JSON.stringify(url)] : [path];
-    const { rows } = await db.query<{ page: RawPage | null; globals: Globals; queries: QueryRow[]; fragments: Record<string, RawFragment> }>(sql, given, { generic: true });
+    // The one statement for every page keeps its plan, as do the first few of those for what a page holds that are read
+    // twice; the rest are planned on every read (READ-1).
+    const { rows } = await db.query<{ page: RawPage | null; globals: Globals; queries: QueryRow[]; fragments: Record<string, RawFragment> }>(sql, given, generic ? { generic: true } : { unprepared: true });
     const raw = rows[0]?.page ?? null;
     const globals = stripNulls(rows[0]?.globals ?? {}) as Globals;
     const deps = new Set<string>();
@@ -185,6 +241,9 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
   }
 
   return {
+    get kept() {
+      return kept.size;
+    },
     async fetchPage<Globals>(path: string, options: { stage?: Stage; globals?: Record<string, GlobalSelect>; url?: Readonly<Record<string, string>> } = {}) {
       const code = codePageFor(config.codePages, path);
       const result = await read<Globals>(path, options, code);
@@ -196,13 +255,23 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
 
     async resolveContent(type, data, options = {}) {
       const refs = extractRefs(config, type, data).map((ref) => ({ site: ref.site, path: ref.path, position: ref.position, target_id: ref.target }));
-      const sql = plan("refs", () => planRefResolve(config));
-      const queried = sql.includes("$2");
       const own = externals(type, data);
-      if (refs.length === 0 && !queried && own.length === 0) return { resolved: {}, fragments: {} };
+      if (refs.length === 0 && queried.size === 0 && own.length === 0) return { resolved: {}, fragments: {} };
       const { blocks, ...fields } = data;
-      const params = queried ? [JSON.stringify(refs), JSON.stringify(blocks ?? []), JSON.stringify(options.url ?? {}), JSON.stringify({ ...fields, ...(options.id ? { id: options.id } : {}), $type: type })] : [JSON.stringify(refs)];
-      const { rows } = await db.query<{ refs: ResolvedRow[]; queries: QueryRow[]; fragments: Record<string, RawFragment> }>(sql, params, { generic: true });
+      // READ-1: what the content and the fragments it uses hold first, then a statement that names only that.
+      let sql: string;
+      let generic = true;
+      if (settings.whole) sql = plan("refs", () => planRefResolve(config));
+      else {
+        const find = plan("content-uses", () => planContentUses(config));
+        const { rows } = await db.query<{ sites: string[]; components: string[] }>(find, [JSON.stringify(refs), JSON.stringify(blocks ?? [])], { generic: true });
+        const uses: PageUses = { page: type, sites: new Set(rows[0]?.sites), components: new Set(rows[0]?.components.filter((name) => queried.has(name))) };
+        const entry = keep(["refs", type, [...uses.sites].sort().join(","), [...uses.components].sort().join(",")].join("|"), () => planRefResolve(config, uses));
+        sql = entry.sql;
+        generic = entry.planned;
+      }
+      const params = sql.includes("$2") ? [JSON.stringify(refs), JSON.stringify(blocks ?? []), JSON.stringify(options.url ?? {}), JSON.stringify({ ...fields, ...(options.id ? { id: options.id } : {}), $type: type })] : [JSON.stringify(refs)];
+      const { rows } = await db.query<{ refs: ResolvedRow[]; queries: QueryRow[]; fragments: Record<string, RawFragment> }>(sql, params, generic ? { generic: true } : { unprepared: true });
       const resolved = unwrapRich(config, groupResolved(rows[0]?.refs ?? []));
       // Opened as the published page opens them: a query's rows reach the preview as they reach the page (SAME-1).
       for (const row of rows[0]?.queries ?? []) resolved[`blocks/${row.block}/${row.prop}`] = [openQueryResult(config, row)];

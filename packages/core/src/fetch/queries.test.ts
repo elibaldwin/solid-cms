@@ -5,6 +5,7 @@ import { f, type QueryList } from "../schema/fields";
 import { type } from "../schema/types";
 import type { InvalidationEvent } from "../cache/invalidation";
 import { block, comp, setup } from "../test/fixture";
+import { PAGE_READ_STEPS } from "../db/instrument";
 
 const topic = type("topic", { name: f.text({ required: true }) });
 const post = type("post", {
@@ -86,7 +87,7 @@ test("ONE-1: a query prop has what find has: $and, a list written out, a path th
 });
 
 describe("PLAT-1: query props", () => {
-  test("FETCH-6: every query on a page, nested or not, runs in the page's one round trip", async () => {
+  test("FETCH-6: every query on a page, nested or not, runs in the page's same round trips", async () => {
     const { cms, log } = ctx;
     await listingPage("/q-all", [
       block("Latest"),
@@ -96,7 +97,7 @@ describe("PLAT-1: query props", () => {
 
     log.reset();
     const { page: fetched } = await cms.fetchPage("/q-all");
-    expect(log.count).toBe(1);
+    expect(log.count).toBe(PAGE_READ_STEPS);
 
     const [all, section, tagged] = fetched!.blocks;
     const latest = all!.props.posts as QueryList<Record<string, unknown>>;
@@ -127,7 +128,7 @@ describe("PLAT-1: query props", () => {
 
     log.reset();
     const second = await cms.fetchPage("/q-url", { url: { page: "2", since: "2026-01-05" } });
-    expect(log.count).toBe(1);
+    expect(log.count).toBe(PAGE_READ_STEPS);
     expect(titles(second.page!.blocks[0]!.props.posts)).toEqual(["p5", "p4", "p3"]);
     expect(second.page!.blocks[0]!.props.posts).toMatchObject({ page: 2, pages: 3, total: 8 });
     expect(titles(second.page!.blocks[1]!.props.posts)).toEqual(["p8"]);
@@ -162,12 +163,12 @@ describe("PLAT-1: query props", () => {
     expect(draft.page!.blocks[0]!.props.posts).toEqual(published.page!.blocks[0]!.props.posts);
   });
 
-  test("queries in content that isn't saved yet resolve in one round trip", async () => {
+  test("queries in content that isn't saved yet resolve in the same round tripss", async () => {
     const { cms, log } = ctx;
     const unsaved = block("Latest", { topic: ids.sport, count: 2 });
     log.reset();
     const resolved = await cms.resolveRefs("listing", { title: "Unsaved", path: "/unsaved", blocks: [unsaved] }, { url: { page: "2" } });
-    expect(log.count).toBe(1);
+    expect(log.count).toBe(PAGE_READ_STEPS);
     expect(titles(resolved[`blocks/${unsaved.id}/posts`]![0])).toEqual(["p3", "p1"]);
     expect(resolved[`blocks/${unsaved.id}/topic`]).toEqual([{ id: ids.sport, type: "topic", name: "Sport" }]);
   });

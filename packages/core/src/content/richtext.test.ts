@@ -8,6 +8,7 @@ import { type InvalidationEvent } from "../cache/invalidation";
 import { block, comp, setup } from "../test/fixture";
 import { resolveRichText } from "./resolve";
 import { richPlainText } from "./richtext";
+import { PAGE_READ_STEPS } from "../db/instrument";
 
 const author = type("author", { name: f.text({ required: true }) });
 const article = type("article", {
@@ -85,13 +86,13 @@ describe("PLAT-4: references inside rich text", () => {
     await expect(cms.create("article", { title: "Bad", body: doc(image(ids.ada)) })).rejects.toThrow(/must reference a asset, not a author/);
   });
 
-  test("a page, its rich text and the rich text of what it references resolve in one round trip", async () => {
+  test("a page, its rich text and the rich text of what it references resolve in the same round tripss", async () => {
     const { cms, log } = ctx;
     for (const id of [ids.ada, ids.photo, ids.about, ids.article, ids.page]) await cms.publish(id);
 
     log.reset();
     const { page: fetched, deps } = await cms.fetchPage("/story");
-    expect(log.count).toBe(1);
+    expect(log.count).toBe(PAGE_READ_STEPS);
 
     // The article is a referenced entry: its body arrives with every reference in it resolved.
     const body = (fetched!.fields.article as { body: RichTextDoc }).body;
@@ -140,7 +141,7 @@ describe("PLAT-4: references inside rich text", () => {
     await cms.publish(holder);
     log.reset();
     const { page: fetched } = await cms.fetchPage("/holder");
-    expect(log.count).toBe(1);
+    expect(log.count).toBe(PAGE_READ_STEPS);
     const promo = (fetched!.fields.article as { body: RichTextDoc }).body.content[0]!.attrs!.block as { props: { article: { title: string; body: RichTextDoc } } };
     expect(promo.props.article.title).toBe("Tides");
     // One level in, the image is still the id that was stored.
@@ -162,7 +163,7 @@ describe("PLAT-4: references inside rich text", () => {
     const unsaved = block("Text", { body: doc(p(text("x", link(ids.about))), image(ids.photo), embed("q9", "Quote", { text: "Unsaved", by: ids.ada })) });
     log.reset();
     const resolved = await cms.resolveRefs("story", { title: "Unsaved", path: "/unsaved", article: ids.article, blocks: [unsaved] });
-    expect(log.count).toBe(1);
+    expect(log.count).toBe(PAGE_READ_STEPS);
     const at = `blocks/${unsaved.id}/body`;
     expect(resolved[`${at}#0`]).toEqual([{ id: ids.about, type: "story", path: "/about" }]);
     expect(resolved[`${at}#1`]).toEqual([photo()]);

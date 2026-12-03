@@ -3,13 +3,13 @@ import { walkBlocks, type Block } from "@cms/core";
 import { instrument } from "@cms/core";
 import { migrate } from "@cms/core/migrate";
 import { createCms } from "@cms/core/server";
-import { createTestDb } from "@cms/core/testing";
+import { createTestDb, PAGE_READ_STEPS } from "@cms/core/testing";
 import type { Db } from "@cms/core";
 import config from "../cms.config";
 import migrations from "../migrations";
 import { seedLarge } from "../src/seed/large";
 
-test("DATA-7: the large seed builds a published dataset with deep reference chains, and pages still read in one round trip", async () => {
+test("DATA-7: the large seed builds a published dataset with deep reference chains, and pages still read in the same round tripss", async () => {
   const raw = await createTestDb();
   await migrate(raw, config, migrations);
   const { db, log } = instrument(raw);
@@ -29,7 +29,7 @@ test("DATA-7: the large seed builds a published dataset with deep reference chai
 
   log.reset();
   const { page, deps } = await cms.fetchPage("/large");
-  expect(log.count).toBe(1);
+  expect(log.count).toBe(PAGE_READ_STEPS);
   expect([...walkBlocks(page?.blocks ?? [])].length).toBe(50);
   expect(deps.length).toBeGreaterThan(20);
 
@@ -40,7 +40,7 @@ test("DATA-7: the large seed builds a published dataset with deep reference chai
   log.reset();
   const nested = await cms.fetchPage("/fragments-nested");
   const inlined = await cms.fetchPage("/fragments-inlined");
-  expect(log.count).toBe(2);
+  expect(log.count).toBe(2 * PAGE_READ_STEPS);
   expect(shown(nested.page!.blocks)).toEqual(shown(inlined.page!.blocks));
   expect(shown(nested.page!.blocks)).toHaveLength(4);
   expect(nested.deps).toEqual(expect.arrayContaining(["gen-frag-row", "gen-frag-card", "gen-frag-badge"]));

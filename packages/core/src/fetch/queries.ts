@@ -22,6 +22,8 @@ export interface QueryInputs {
   page: (name: string) => string;
   /** A field of the page as it is stored, as jsonb: what a list from the page is read from. */
   pageJson: (name: string) => string;
+  /** Which components' queries to write: by default all, or only those a page holds (READ-1). */
+  keep?: (component: string) => boolean;
 }
 
 /** A value as SQL text or null: a literal, or wherever the query says it comes from. */
@@ -211,7 +213,7 @@ function resultSql(cx: Compile, config: Config, site: QuerySite, stage: Stage, i
  * holding the block's id, the prop, the page of items and the total. One expression, so it rides in the page's statement.
  */
 export function queriesSql(cx: Compile, config: Config, stage: Stage, inputs: QueryInputs): string {
-  const sites = querySites(config);
+  const sites = querySites(config).filter((site) => inputs.keep?.(site.component) ?? true);
   if (sites.length === 0) return "'[]'::jsonb";
   const selects = sites.map((site) => {
     const { query } = site;

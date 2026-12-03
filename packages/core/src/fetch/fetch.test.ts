@@ -4,9 +4,11 @@ import { defineConfig } from "../config/define";
 import { f } from "../schema/fields";
 import { type } from "../schema/types";
 import { planPageFetch } from "./plan";
+import { createPageFetcher } from "./page";
 import { type GlobalSelect } from "../server";
 import { type InvalidationEvent } from "../cache/invalidation";
 import { DEPTH, block, comp, config, input, setup } from "../test/fixture";
+import { PAGE_READ_STEPS } from "../db/instrument";
 
 let ctx: Awaited<ReturnType<typeof setup>>;
 beforeAll(async () => {
@@ -25,7 +27,8 @@ async function chain(label: string): Promise<string> {
   return next!;
 }
 
-describe("FETCH-2: one round trip, whatever the page references", () => {
+describe("FETCH-2: the same round trips, whatever the page references", () => {
+  const steps = new Set<number>();
   for (const count of [0, 10, 200]) {
     for (const depth of [1, 3, 6]) {
       test(`${count} references at depth ${depth}`, async () => {
@@ -38,7 +41,8 @@ describe("FETCH-2: one round trip, whatever the page references", () => {
 
         log.reset();
         const { page, deps } = await cms.fetchPage(path);
-        expect(log.count).toBe(1);
+        steps.add(log.count);
+        expect(log.count).toBe(PAGE_READ_STEPS);
 
         expect(page?.blocks).toHaveLength(count);
         for (const [index, item] of (page?.blocks ?? []).entries()) {
@@ -54,6 +58,10 @@ describe("FETCH-2: one round trip, whatever the page references", () => {
       }, 120_000);
     }
   }
+
+  test("READ-1: every one of them took the same number, nothing growing with references or depth", () => {
+    expect([...steps]).toEqual([PAGE_READ_STEPS]);
+  });
 });
 
 describe("FETCH-3: only projected fields are selected", () => {
@@ -89,7 +97,7 @@ describe("FETCH-3: only projected fields are selected", () => {
 
     log.reset();
     const { page, deps } = await cms.fetchPage("/fetch-shop");
-    expect(log.count).toBe(1);
+    expect(log.count).toBe(PAGE_READ_STEPS);
     // An asset field's projection: what an <img> needs, and the type that says whether it can be resized.
     const image = { id: logo, type: "asset", url: "/logo.png", width: 10, height: 10, alt: "Logo", mime: "image/png" };
     expect(page?.fields).toEqual({ title: "Shop", hero: image });
@@ -108,7 +116,7 @@ describe("FETCH-3: only projected fields are selected", () => {
     expect([...deps].sort()).toEqual([logo, cat, mug, cup, home, id].sort());
   });
 
-  test("a draft read sees drafts and falls back to published; globals come in the same round trip", async () => {
+  test("a draft read sees drafts and falls back to published; globals come in the same round trips", async () => {
     const { cms, log } = ctx;
     const cat = await cms.create("category", { name: "Old name" });
     const item = await cms.create("product", { name: "Item", category: cat });
@@ -123,7 +131,7 @@ describe("FETCH-3: only projected fields are selected", () => {
 
     log.reset();
     const live = await cms.fetchPage<{ settings: { siteName: string } }>("/fetch-stage", { globals });
-    expect(log.count).toBe(1);
+    expect(log.count).toBe(PAGE_READ_STEPS);
     expect(live.page?.fields.title).toBe("Stage");
     expect(live.page?.blocks[0]?.slots?.cells?.[0]?.props.product).toMatchObject({ category: { name: "Old name" } });
     expect(live.globals.settings.siteName).toBe("Fixture site");
@@ -136,7 +144,7 @@ describe("FETCH-3: only projected fields are selected", () => {
 });
 
 describe("MODEL-3: references to more than one target type", () => {
-  test("each entry is projected by its own type, in the same round trip, and other types are refused", async () => {
+  test("each entry is projected by its own type, in the same round trips, and other types are refused", async () => {
     const { cms, log } = ctx;
     const cat = await cms.create("category", { name: "Poly cat", slug: "poly", secret: "hidden" });
     const item = await cms.create("product", { name: "Poly product", price: 7, description: "not selected" });
@@ -149,7 +157,7 @@ describe("MODEL-3: references to more than one target type", () => {
 
     log.reset();
     const { page, deps } = await cms.fetchPage("/fetch-poly");
-    expect(log.count).toBe(1);
+    expect(log.count).toBe(PAGE_READ_STEPS);
     const category = { id: cat, type: "category", name: "Poly cat" };
     expect(page?.blocks.map((entry) => entry.props)).toEqual([
       { item: { id: item, type: "product", name: "Poly product", price: 7 } },
@@ -166,7 +174,7 @@ describe("MODEL-3: references to more than one target type", () => {
 });
 
 describe("resolving unsaved content", () => {
-  test("references in a draft that was never saved resolve in one round trip, by content path", async () => {
+  test("references in a draft that was never saved resolve in the same round tripss, by content path", async () => {
     const { cms, log } = ctx;
     const cat = await cms.create("category", { name: "Unsaved" });
     const item = await cms.create("product", { name: "Lamp", price: 30, category: cat });
@@ -177,7 +185,7 @@ describe("resolving unsaved content", () => {
 
     log.reset();
     const resolved = await cms.resolveRefs("landingPage", data);
-    expect(log.count).toBe(1);
+    expect(log.count).toBe(PAGE_READ_STEPS);
     // What it references is read as published (OWN-1): an entry never published isn't there.
     expect(resolved).toEqual({ "blocks/u1/products": [{ id: item, type: "product", name: "Lamp" }] });
     expect(await cms.resolveRefs("landingPage", { title: "Empty", path: "/e", blocks: [] })).toEqual({});
@@ -238,5 +246,36 @@ describe("CACHE-1 and CACHE-3: dependencies and invalidation", () => {
 
     const { deps } = await cms.fetchPage("/cache-shoes");
     expect([...deps].sort()).toEqual([shoe, pageId].sort());
+  });
+});
+
+describe("READ-1: a page read names only what the page holds", () => {
+  test("the second statement names no table of a type the page doesn't reach, and reads what the one statement for every page reads", async () => {
+    const { cms, db, log } = ctx;
+    const paths = ["/chain-0-1", "/chain-10-1", "/chain-10-6", "/cache-shoes", "/no-such-page"];
+    const whole = createPageFetcher(config, db, {}, { whole: true });
+    for (const path of paths) expect(await cms.fetchPage(path)).toEqual(await whole.fetchPage(path));
+    const statement = async (path: string) => {
+      log.reset();
+      await cms.fetchPage(path);
+      return log.statements.at(-1)!;
+    };
+    expect(await statement("/chain-0-1")).not.toContain('"cms_t_node1"');
+    expect(await statement("/chain-10-1")).toContain('"cms_t_node1"');
+    expect(await statement("/chain-10-1")).not.toContain('"cms_t_node2"');
+    expect(await statement("/chain-10-6")).toContain('"cms_t_node6"');
+  });
+
+  test("the statements kept for what pages hold never pass their limit, and a page read again after its own went still reads the same", async () => {
+    const { db } = ctx;
+    const fetcher = createPageFetcher(config, db, {}, { statements: 2 });
+    const paths = ["/chain-0-1", "/chain-10-1", "/chain-10-3", "/chain-10-6", "/cache-shoes"];
+    const first = [];
+    for (const path of paths) {
+      first.push(await fetcher.fetchPage(path));
+      expect(fetcher.kept).toBeLessThanOrEqual(2);
+    }
+    for (const [index, path] of paths.entries()) expect(await fetcher.fetchPage(path)).toEqual(first[index]!);
+    expect(fetcher.kept).toBeLessThanOrEqual(2);
   });
 });

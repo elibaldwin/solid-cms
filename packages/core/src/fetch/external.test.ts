@@ -6,6 +6,7 @@ import { f } from "../schema/fields";
 import { fragmentType, type } from "../schema/types";
 import { comp, setup } from "../test/fixture";
 import type { ExternalSource } from "./external";
+import { PAGE_READ_STEPS } from "../db/instrument";
 
 // DEMO-STORE-3: ids in another system, resolved with one call per source for everything a page holds.
 interface Offer {
@@ -57,11 +58,11 @@ beforeAll(async () => {
 });
 afterAll(() => ctx.raw.close());
 
-test("DEMO-STORE-3: a page's external ids, wherever they are, are resolved with one call to their source beside one round trip", async () => {
+test("DEMO-STORE-3: a page's external ids, wherever they are, are resolved with one call to their source beside the page's round trips", async () => {
   ctx.log.reset();
   calls.length = 0;
   const { page, deps } = await cms.fetchPage("/shop");
-  expect(ctx.log.count).toBe(1);
+  expect(ctx.log.count).toBe(PAGE_READ_STEPS);
   // In a page field, a referenced entry, a block's prop, a query's items, and a fragment placed twice with its own value.
   expect(calls).toEqual([["gone", "sku-cap", "sku-hat", "sku-mug", "sku-tote"]]);
   expect(page!.fields.featured).toEqual({ sku: "sku-mug", price: 70 });

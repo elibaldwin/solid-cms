@@ -4,6 +4,7 @@ import { page } from "../schema/config";
 import { f } from "../schema/fields";
 import { type } from "../schema/types";
 import { comp, setup } from "../test/fixture";
+import { PAGE_READ_STEPS } from "../db/instrument";
 
 // A list from the page's own fields: entries that have any of the page's tags (SHELL-7, the tag index).
 const story = page("story", { route: "/stories/:slug", fields: { title: f.text({ required: true }), tags: f.array(f.text()), picture: f.image() }, allow: [] });
@@ -41,7 +42,7 @@ const titles = async (path: string, query: string) => ((await ctx.cms.fetchPage(
 test("SHELL-7: a query filters by a list field of the page, in one read, and a page with nothing in it lists nothing", async () => {
   ctx.log.reset();
   expect(await titles("/tags/tides", "tagged")).toEqual(["Ebb", "Flow"]);
-  expect(ctx.log.count).toBe(1);
+  expect(ctx.log.count).toBe(PAGE_READ_STEPS);
   expect(await titles("/tags/both", "tagged")).toEqual(["Ebb", "Flow"]);
   expect(await titles("/tags/both", "all")).toEqual(["Flow"]);
   expect(await titles("/tags/none", "tagged")).toEqual([]);
@@ -68,7 +69,7 @@ test("READ-2: a list given nothing from the page reads no row of its table: on a
     const noteLoops = async (path: string) => {
       own.log.reset();
       await own.cms.fetchPage(path);
-      const [sql] = own.log.statements;
+      const sql = own.log.statements.at(-1)!;
       return own.raw.transaction(async (tx) => {
         await tx.query("set local plan_cache_mode = force_generic_plan");
         await tx.query("deallocate all");

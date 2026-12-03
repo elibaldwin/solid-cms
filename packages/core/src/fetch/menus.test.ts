@@ -6,6 +6,7 @@ import { menuType, type, type MenuItem } from "../schema/types";
 import { ReferencedError, type GlobalSelect } from "../server";
 import { type InvalidationEvent } from "../cache/invalidation";
 import { comp, setup } from "../test/fixture";
+import { PAGE_READ_STEPS } from "../db/instrument";
 
 const menu = menuType();
 const product = type("product", { name: f.text({ required: true }) });
@@ -61,7 +62,7 @@ describe("PLAT-7: menus", () => {
     await expect(cms.create("menu", { name: "bad", items: [{ label: "Gone", to: to("no-such-page") }] })).rejects.toThrow(/references missing entry/);
   });
 
-  test("a menu read with a page arrives with every address filled in, at every depth, in the page's one round trip", async () => {
+  test("a menu read with a page arrives with every address filled in, at every depth, in the page's same round trips", async () => {
     const { cms, log } = ctx;
     await cms.save(ids.main, { name: "main", items: (await cms.get(ids.main))!.data.items });
     await cms.publish(ids.hidden);
@@ -70,7 +71,7 @@ describe("PLAT-7: menus", () => {
 
     log.reset();
     const result = await cms.fetchPage<{ nav: { items: MenuItem[] }; footer: { name: string; items: MenuItem[] } }>("/about", { globals });
-    expect(log.count).toBe(1);
+    expect(log.count).toBe(PAGE_READ_STEPS);
     expect(result.globals.nav.items).toEqual([
       { label: "Home", to: { type: "internal", ref: ids.home, href: "/" } },
       {
@@ -125,7 +126,7 @@ describe("PLAT-7: menus", () => {
     for (const id of [mug, entry, holder]) await cms.publish(id);
     log.reset();
     const { page: fetched, deps } = await cms.fetchPage("/promo");
-    expect(log.count).toBe(1);
+    expect(log.count).toBe(PAGE_READ_STEPS);
     expect(fetched!.fields.promo).toEqual({
       id: entry,
       type: "promo",

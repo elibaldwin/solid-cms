@@ -6,6 +6,12 @@ export interface RoundTripLog {
   reset(): void;
 }
 
+/**
+ * The round trips a page read takes, and the editor's read of unsaved content: the same for every page, whatever it
+ * references, nests or lists (READ-1). The first finds what the page holds, the second reads only that.
+ */
+export const PAGE_READ_STEPS = 2;
+
 /** Wraps a database so every statement sent to it is recorded. One statement is one round trip. */
 export function instrument(db: Db): { db: Db; log: RoundTripLog } {
   const statements: string[] = [];

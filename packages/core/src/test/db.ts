@@ -1,6 +1,6 @@
 import { createDatabase, createPostgresDb, dropDatabase, LOCAL_SERVER, withServerLock } from "../db/postgres";
 import type { Db } from "../db/types";
-export { instrument, type RoundTripLog } from "../db/instrument";
+export { instrument, PAGE_READ_STEPS, type RoundTripLog } from "../db/instrument";
 
 /** Set CMS_TEST_DB=pglite to run a suite on the in-process adapter instead of the Postgres server. */
 export const usingPglite = process.env.CMS_TEST_DB === "pglite";

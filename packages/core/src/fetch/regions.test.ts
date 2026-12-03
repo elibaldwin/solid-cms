@@ -7,6 +7,7 @@ import { f } from "../schema/fields";
 import { fragmentType, type } from "../schema/types";
 import { ensureRegions, RegionFragmentError } from "../server";
 import { comp, setup } from "../test/fixture";
+import { PAGE_READ_STEPS } from "../db/instrument";
 
 const components = [
   comp("Text", { body: f.text({ required: true }) }),
@@ -87,7 +88,7 @@ describe("LAYOUT-3 and LAYOUT-4: regions come with the page", () => {
     await cms.publish(other);
     log.reset();
     const result = await cms.fetchPage("/");
-    expect(log.count).toBe(1);
+    expect(log.count).toBe(PAGE_READ_STEPS);
     expect(result.regions.header).toMatchObject([{ id: "region-header__header", type: "Bar", props: { tagline: "Masthead", switch: false, links: [{ label: "About us", to: { href: "/about" } }, { label: "Elsewhere", to: { href: "https://example.com/" } }] } }]);
     expect(result.regions.footer).toEqual([{ id: "region-footer__f1", type: "Text", props: { body: "Footer" } }]);
     // The header's link to a page makes the page depend on that page's address.

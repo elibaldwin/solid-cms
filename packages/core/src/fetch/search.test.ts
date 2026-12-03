@@ -4,6 +4,7 @@ import { defineConfig } from "../config/define";
 import { f, type QueryList } from "../schema/fields";
 import { type } from "../schema/types";
 import { block, comp, setup } from "../test/fixture";
+import { PAGE_READ_STEPS } from "../db/instrument";
 
 const story = type("story", { title: f.text({ required: true }), dek: f.text(), body: f.richText(), byline: f.text(), words: f.number() });
 const counter = type("counter", { total: f.number() });
@@ -61,7 +62,7 @@ test("PG-7: a query prop searches with words from the address, in the page's one
   const { cms, log } = ctx;
   log.reset();
   const found = await cms.fetchPage("/search", { url: { q: "harbour OR harbor" } });
-  expect(log.count).toBe(1);
+  expect(log.count).toBe(PAGE_READ_STEPS);
   const list = found.page!.blocks[0]!.props.stories as QueryList<{ title: string }>;
   expect(list.items.map((item) => item.title)).toEqual(["Harbor dredging starts"]);
   expect(list.params).toEqual({ q: "harbour OR harbor" });
@@ -78,7 +79,7 @@ test("SEARCH-2: a query over several types searches each with the words from the
   const found = async (q?: string) => (await cms.fetchPage("/everything", { url: q === undefined ? {} : { q } })).page!.blocks[0]!.props.found as QueryList<{ title: string; type?: string }>;
   log.reset();
   const sailing = await found("sailing");
-  expect(log.count).toBe(1);
+  expect(log.count).toBe(PAGE_READ_STEPS);
   // Two titles hold the word, one body does: the body's match ranks last.
   expect(sailing.items.map((item) => item.title).sort()).toEqual(["Ferry sailings cut for winter", "Harbor dredging starts", "Sailing club notes"]);
   expect(sailing.items.at(-1)!.title).toBe("Harbor dredging starts");

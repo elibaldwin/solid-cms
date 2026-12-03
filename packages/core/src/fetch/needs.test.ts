@@ -4,6 +4,7 @@ import { page } from "../schema/config";
 import { f } from "../schema/fields";
 import { type } from "../schema/types";
 import { comp, setup } from "../test/fixture";
+import { PAGE_READ_STEPS } from "../db/instrument";
 
 // NEEDS-2: what a real site's pages ask of queries, shaped like the import's busiest cases.
 const geo = type("geo", { name: f.text({ required: true }), type: f.text(), slug: f.text() });
@@ -102,7 +103,7 @@ afterAll(() => ctx.raw.close());
 test("NEEDS-2: a page type's queries, in, or, conditions through a reference, a two-hop reverse filter, a count by component and list conditions, in one statement", async () => {
   ctx.log.reset();
   const { page, deps } = await ctx.cms.fetchPage("/answers/rain/austin");
-  expect(ctx.log.count).toBe(1);
+  expect(ctx.log.count).toBe(PAGE_READ_STEPS);
   const titles = (list: unknown, key = "path") => (list as { items: Record<string, unknown>[] }).items.map((item) => item[key]);
   // Page-level: each runs once, and every block that reads it gets the same result.
   expect(titles(page?.queries?.siblings)).toEqual(["/answers/rain/ada", "/answers/rain/elsewhere"]);

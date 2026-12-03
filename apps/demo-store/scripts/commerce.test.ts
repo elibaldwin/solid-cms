@@ -2,16 +2,16 @@ import { expect, test } from "bun:test";
 import { instrument } from "@cms/core";
 import { migrate } from "@cms/core/migrate";
 import { createCms } from "@cms/core/server";
-import { createTestDb } from "@cms/core/testing";
+import { createTestDb, PAGE_READ_STEPS } from "@cms/core/testing";
 import config from "../cms.config";
 import { startCommerce } from "../commerce/server";
 import migrations from "../migrations";
 import { seedStore } from "../src/seed";
 import { mediaLibrary } from "@cms/host/site";
 
-// DEMO-STORE-3: the round-trip harness counts the commerce platform's calls too. Every page is one database round trip
+// DEMO-STORE-3: the round-trip harness counts the commerce platform's calls too. Every page reads in the same number of database round trips
 // and at most one call to the platform, however many products it shows, in grids, queries, fragments or text.
-test("DEMO-STORE-1 and DEMO-STORE-3: the catalog, and one database round trip and one commerce call per page", async () => {
+test("DEMO-STORE-1 and DEMO-STORE-3: the catalog, and the same database round trips and one commerce call per page", async () => {
   const commerce = startCommerce(0);
   process.env.COMMERCE_URL = `http://localhost:${commerce.port}`;
   const { commerceSource } = await import("../src/server/commerce");
@@ -32,7 +32,7 @@ test("DEMO-STORE-1 and DEMO-STORE-3: the catalog, and one database round trip an
       log.reset();
       const { page, deps } = await cms.fetchPage(path, { url: { sort: "lightest" } });
       expect(page, path).not.toBeNull();
-      expect(log.count, path).toBe(1);
+      expect(log.count, path).toBe(PAGE_READ_STEPS);
       expect((await calls()) - before, path).toBe(1);
       expect(deps.some((dep) => dep.startsWith("external:commerce:")), path).toBe(true);
     }

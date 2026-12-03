@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { createCms, type Cms } from "@cms/core/server";
 import { syncSchema } from "@cms/core/sync";
-import { createTestDb, instrument, type TestDb } from "@cms/core/testing";
+import { createTestDb, instrument, type TestDb, PAGE_READ_STEPS } from "@cms/core/testing";
 import config from "../cms.config";
 
 // NEEDS-4: the one-round-trip harness on pages built like the catalogue's busiest cases, with the generated schema and
@@ -48,7 +48,7 @@ afterAll(() => raw.close());
 test("NEEDS-4 and NEEDS-1: the busiest page shape reads in one statement, nested projections and page queries included, and a cycle ends", async () => {
   log.reset();
   const { page } = await cms.fetchPage("/answers/rain/cook");
-  expect(log.count).toBe(1);
+  expect(log.count).toBe(PAGE_READ_STEPS);
   const fields = page!.fields as { datasets: { dataset: unknown }[]; geoLocation: unknown; question: unknown };
   // Projections as the catalogue asks, two levels deep: dataset → agency and source.
   expect(fields.datasets[0]!.dataset).toMatchObject({ name: "Rain gauges", lastRetrieved: "2026-01-01", agency: { name: "Rain Office", url: "https://example.org/rain" }, source: { name: "Gauge survey" } });

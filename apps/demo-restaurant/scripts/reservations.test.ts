@@ -2,16 +2,16 @@ import { expect, test } from "bun:test";
 import { instrument } from "@cms/core";
 import { migrate } from "@cms/core/migrate";
 import { createCms } from "@cms/core/server";
-import { createTestDb } from "@cms/core/testing";
+import { createTestDb, PAGE_READ_STEPS } from "@cms/core/testing";
 import config from "../cms.config";
 import migrations from "../migrations";
 import { startReservations } from "../reservations/server";
 import { seedRestaurants } from "../src/seed";
 import { mediaLibrary } from "@cms/host/site";
 
-// DEMO-FOOD-1 and 3: the model, and free tables read like the store's prices: every page is one database round trip
+// DEMO-FOOD-1 and 3: the model, and free tables read like the store's prices: every page reads in the same number of database round trips
 // and at most one call to the reservation service, however many restaurants it shows tables for.
-test("DEMO-FOOD-1 and 3: the content model, and one round trip and one reservation call per page", async () => {
+test("DEMO-FOOD-1 and 3: the content model, and the same round trips and one reservation call per page", async () => {
   const service = startReservations(0);
   process.env.RESERVATIONS_URL = `http://localhost:${service.port}`;
   const { reservationsSource } = await import("../src/server/reservations");
@@ -34,7 +34,7 @@ test("DEMO-FOOD-1 and 3: the content model, and one round trip and one reservati
       log.reset();
       const { page, deps } = await cms.fetchPage(path);
       expect(page, path).not.toBeNull();
-      expect(log.count, path).toBe(1);
+      expect(log.count, path).toBe(PAGE_READ_STEPS);
       expect((await calls()) - before, path).toBe(expected);
       expect(deps.some((dep) => dep.startsWith("external:reservations:")), path).toBe(expected > 0);
     }

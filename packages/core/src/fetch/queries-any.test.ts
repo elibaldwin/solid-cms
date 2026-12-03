@@ -4,6 +4,7 @@ import { page } from "../schema/config";
 import { f, type QueryList } from "../schema/fields";
 import { type } from "../schema/types";
 import { block, comp, setup } from "../test/fixture";
+import { PAGE_READ_STEPS } from "../db/instrument";
 
 const topic = type("topic", { name: f.text({ required: true }) });
 const related = f.queryAny(["story", "note"], {
@@ -54,7 +55,7 @@ describe("NEEDS-2: a query over several types", () => {
   test("REL-1: one list across the types, in the page's category first, then its secondary one, newest first, without the page itself", async () => {
     ctx.log.reset();
     const { page: fetched } = await ctx.cms.fetchPage("/stories/here");
-    expect(ctx.log.count).toBe(1);
+    expect(ctx.log.count).toBe(PAGE_READ_STEPS);
     const [all, stories, three, none] = fetched!.blocks.map((each) => each.props.items);
     expect(titles(all)).toEqual(["n2", "s1", "only-b", "n1", "s2"]);
     expect(all).toMatchObject({ total: 5 });

@@ -15,6 +15,10 @@ function queryable(sql: Runner, generic?: () => Runner): Queryable {
   return {
     async query<Row>(text: string, params: readonly unknown[] = [], options: QueryOptions = {}): Promise<QueryResult<Row>> {
       if (options.generic && generic) return queryable(generic()).query<Row>(text, params);
+      if (options.unprepared) {
+        const result = await sql.unsafe(text, params as never[], { prepare: false });
+        return { rows: result as unknown as Row[], rowCount: result.count ?? result.length };
+      }
       // Statements with parameters are prepared by name: the planner's SQL is the same text for every read of a
       // page type, so after the first use a statement is one message out and one back.
       const result = params.length > 0 ? await sql.unsafe(text, params as never[], { prepare: true }) : await sql.unsafe(text);

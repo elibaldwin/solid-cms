@@ -10,6 +10,11 @@ export interface QueryOptions {
    * Every other statement is planned as PostgreSQL decides. Ignored inside a transaction.
    */
   generic?: boolean;
+  /**
+   * A statement there are too many kinds of to keep a plan of each (a page read's second statement, READ-1): it is
+   * parsed and planned on every use, and nothing of it stays on the connection. A kept plan of one holds megabytes there.
+   */
+  unprepared?: boolean;
 }
 
 export interface Queryable {

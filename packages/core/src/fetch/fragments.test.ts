@@ -9,6 +9,7 @@ import { fragmentType, type } from "../schema/types";
 import { PublishBlockedError, ReferencedError, type GlobalSelect } from "../server";
 import { type InvalidationEvent } from "../cache/invalidation";
 import { comp, setup } from "../test/fixture";
+import { PAGE_READ_STEPS } from "../db/instrument";
 
 const category = type("category", { name: f.text({ required: true }) });
 const product = type("product", { name: f.text({ required: true }), category: f.ref(category, { select: { name: true } }) });
@@ -88,11 +89,11 @@ describe("FRAG-6: fetching", () => {
     for (const id of [ids.c, ids.b, ids.a, ids.header, ids.settings, ids.home]) await cms.publish(id);
   });
 
-  test("FETCH-2: fragments nested three deep, with parameters and a query inside, arrive in the page's one round trip", async () => {
+  test("FETCH-2: fragments nested three deep, with parameters and a query inside, arrive in the page's same round trips", async () => {
     const { cms, log } = ctx;
     log.reset();
     const result = await cms.fetchPage("/", { globals });
-    expect(log.count).toBe(1);
+    expect(log.count).toBe(PAGE_READ_STEPS);
 
     const [first, second, plain] = result.page!.blocks;
     // An instance keeps its place and holds the fragment's blocks, each under the instance's id.
@@ -122,12 +123,36 @@ describe("FRAG-6: fetching", () => {
     expect(result.deps).toEqual(expect.arrayContaining([ids.home, ids.a, ids.b, ids.c, ids.saw, ids.other, ids.toys, `type:product:category=${ids.toys}`, `type:product:category=${ids.tools}`]));
   });
 
+  test("READ-1: fragments nested as deep as the config allows read in the same round trips as a page with none", async () => {
+    const { cms, log } = ctx;
+    let inner = "";
+    for (let level = config.maxDepth; level >= 1; level--) {
+      const blocks: Block[] = [{ id: `t${level}`, type: "Text", props: { body: `Level ${level}` } }, ...(inner ? [instance(`n${level}`, inner)] : [])];
+      inner = await cms.create("fragment", { name: `Level ${level}`, blocks, params: [] });
+      await cms.publish(inner);
+    }
+    await cms.publish(await cms.create("landing", { title: "Deep", path: "/deep", blocks: [instance("d", inner)] }));
+    await cms.publish(await cms.create("landing", { title: "Flat", path: "/flat", blocks: [{ id: "f", type: "Text", props: { body: "Flat" } }] }));
+    const steps = [];
+    for (const path of ["/flat", "/deep"]) {
+      log.reset();
+      await cms.fetchPage(path);
+      steps.push(log.count);
+    }
+    expect(steps).toEqual([PAGE_READ_STEPS, PAGE_READ_STEPS]);
+    let block = (await cms.fetchPage("/deep")).page!.blocks[0];
+    for (let level = 1; level <= config.maxDepth; level++) {
+      expect(block!.slots!.content![0]!.props.body).toBe(`Level ${level}`);
+      block = block!.slots!.content![1];
+    }
+  });
+
   test("FRAG-5: a fragment a global points at comes with the page, ready to render, whether or not there is a page", async () => {
     const { cms, log } = ctx;
     log.reset();
     const result = await cms.fetchPage<{ settings: { siteName: string; header: { id: string; type: string; name: string } } }>("/", { globals });
     const missing = await cms.fetchPage("/no-such-page", { globals });
-    expect(log.count).toBe(2);
+    expect(log.count).toBe(2 * PAGE_READ_STEPS);
     expect(result.globals.settings.header).toEqual({ id: ids.header, type: "fragment", name: "Header" });
     const header = result.fragments[ids.header]!;
     expect(header.map((block) => block.id)).toEqual([`${ids.header}__h1`, `${ids.header}__hs`, `${ids.header}__hc`]);
@@ -158,11 +183,11 @@ describe("FRAG-6: fetching", () => {
     await cms.publish(ids.a);
   });
 
-  test("the editor gets unsaved content's fragments with it: each as saved, with its references by path, in one round trip", async () => {
+  test("the editor gets unsaved content's fragments with it: each as saved, with its references by path, in the same round tripss", async () => {
     const { cms, log } = ctx;
     log.reset();
     const { resolved, fragments } = await cms.resolveContent("landing", { title: "Home", path: "/", blocks: homeBlocks() });
-    expect(log.count).toBe(1);
+    expect(log.count).toBe(PAGE_READ_STEPS);
     expect(Object.keys(fragments).sort()).toEqual([ids.a, ids.b, ids.c].sort());
     expect(fragments[ids.a]).toMatchObject({ name: "Promo", params: promo().params, blocks: promo().blocks });
     // A fragment's own references are by its own paths; an instance's parameter values are by the paths of where it is.
