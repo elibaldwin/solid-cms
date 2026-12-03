@@ -8,6 +8,7 @@ import { useEnv } from "../../shell/env";
 import { AssetBrowser } from "./AssetBrowser";
 import { WhereUsed } from "../UsageList";
 import { ConfirmDialog } from "../ConfirmDialog";
+import { LeaveWarning } from "../LeaveWarning";
 import { assetFacts, assetName, isImage, thumbnail } from "./model";
 import { readPlace, writePlace, type AssetPlace } from "./place";
 import { rememberView, rememberedView } from "../view";
@@ -97,6 +98,8 @@ export function AssetDetail(props: { id: string }) {
   }
   onSettled(() => void load());
 
+  // SAFE-14: details changed here and not saved yet.
+  const unsaved = () => state.status === "ready" && state.asset !== null && JSON.stringify(state.values) !== JSON.stringify(valuesOf(state.asset));
   const set = <K extends keyof Values>(name: K, value: Values[K]) =>
     setState((draft) => {
       draft.values[name] = value;
@@ -122,7 +125,7 @@ export function AssetDetail(props: { id: string }) {
     const result = await env.api.deleteAsset(props.id);
     if (result.ok) {
       toast?.show({ title: "Asset deleted" });
-      env.router.navigate(assetsUrl(env.basePath));
+      env.router.navigate(assetsUrl(env.basePath), { force: true });
     } else setState((draft) => void ((draft.issues = result.issues), (draft.note = "Not deleted")));
   };
   /** A click or drag on the picture puts the focal point there. */
@@ -157,6 +160,7 @@ export function AssetDetail(props: { id: string }) {
                 <span role="status" class="cms-form-status">
                   {state.note}
                 </span>
+                <LeaveWarning unsaved={unsaved}>Your changes to this asset's details aren't saved. Leaving discards them.</LeaveWarning>
                 <div class="cms-form-buttons">
                   <a class="cms-button" data-variant="ghost" href={asset().url} target="_blank" rel="noreferrer">
                     <Icon icon={ExternalLink} />

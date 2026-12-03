@@ -74,3 +74,67 @@ test("SAFE-5: a form with a save that failed stays put on the shell's nav, its b
   await page.goto(url);
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Leaving lamps, renamed");
 });
+
+const asked = (page: Page) => page.getByRole("dialog", { name: "You have unsaved changes" });
+
+test("SAFE-13: a New form with something typed asks before the shell's nav, its back link or Back leave it, and warns before unload; an untouched one and Create don't ask", async ({ page }) => {
+  await page.goto("/admin/content/category/new");
+  expect(await warnsOnUnload(page)).toBe(false);
+  await page.getByRole("link", { name: /← / }).click();
+  await expect(page).toHaveURL(/\/admin\/content\/category$/);
+
+  // Reached from the list, so Back stays in the editor.
+  await page.goto("/admin/content/category");
+  await page.getByRole("link", { name: /^New/ }).first().click();
+  await expect(page).toHaveURL(/\/category\/new$/);
+  const url = page.url();
+  await page.getByLabel("Name", { exact: true }).fill("Half typed");
+  expect(await warnsOnUnload(page)).toBe(true);
+  const ways: [string, () => Promise<unknown>][] = [
+    ["the shell's nav", () => page.getByRole("navigation", { name: "Content" }).getByRole("link", { name: "All pages" }).click()],
+    ["the back link", () => page.getByRole("link", { name: /← / }).click()],
+    ["Back", () => page.goBack()],
+  ];
+  for (const [way, leave] of ways) {
+    await leave();
+    await expect(asked(page), way).toBeVisible();
+    await expect(asked(page)).toContainText("Nothing is made until you press Create, so leaving discards what you typed.");
+    await asked(page).getByRole("button", { name: "Cancel" }).click();
+    await expect.poll(() => page.url()).toBe(url);
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Half typed");
+  }
+  await page.getByRole("link", { name: /← / }).click();
+  await asked(page).getByRole("button", { name: "Leave without saving" }).click();
+  await expect(page).toHaveURL(/\/admin\/content\/category$/);
+
+  await page.goto("/admin/content/category/new");
+  await page.getByLabel("Name", { exact: true }).fill("Made at last");
+  await page.getByLabel("Slug", { exact: true }).fill(`made-${Date.now().toString(36)}`);
+  await page.getByRole("button", { name: "Create" }).click();
+  await expect(page).toHaveURL(/\/admin\/content\/category\/[\w-]{8,}$/);
+  await expect(asked(page)).toHaveCount(0);
+});
+
+test("SAFE-14: an asset's page with details changed and not saved asks before it is left, and warns before unload; unchanged, it doesn't", async ({ page }) => {
+  await page.goto("/admin/assets/asset-harbor");
+  const alt = page.getByLabel("Alt text", { exact: true });
+  const before = await alt.inputValue();
+  expect(await warnsOnUnload(page)).toBe(false);
+
+  await alt.fill(`${before} at dusk`);
+  expect(await warnsOnUnload(page)).toBe(true);
+  const url = page.url();
+  await page.getByRole("link", { name: /← / }).click();
+  await expect(asked(page)).toContainText("Your changes to this asset's details aren't saved. Leaving discards them.");
+  await asked(page).getByRole("button", { name: "Cancel" }).click();
+  await expect.poll(() => page.url()).toBe(url);
+  // Put back as it was, nothing is left to lose.
+  await alt.fill(before);
+  expect(await warnsOnUnload(page)).toBe(false);
+  await alt.fill(`${before} at dusk`);
+  await page.getByRole("link", { name: /← / }).click();
+  await asked(page).getByRole("button", { name: "Leave without saving" }).click();
+  await expect(page).toHaveURL(/\/admin\/assets(\?.*)?$/);
+  await page.goto(url);
+  await expect(alt).toHaveValue(before);
+});

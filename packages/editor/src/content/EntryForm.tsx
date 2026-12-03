@@ -5,6 +5,7 @@ import { For, Loading, Show, createMemo, createSignal, createStore, deep, onSett
 import type { LoadedEntry, ScheduledChange, VersionSide } from "../api";
 import { DiffView } from "../diff/lazy";
 import { DiscardDialog, UnpublishDialog } from "./ConfirmDialog";
+import { LeaveWarning } from "./LeaveWarning";
 import { DeletePageDialog } from "./PageDialogs";
 import { EntryStatus, saveLabel } from "./Status";
 import { canReview, createDraft, hasChanges, type DraftFields } from "./draft";
@@ -175,7 +176,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
     if (props.id) return run(drafts.save(), "Draft saved");
     setAttempted(true);
     const created = await env.api.createEntry(props.type, current());
-    if (created.ok) env.router.navigate(`${env.basePath}/content/${props.type}/${encodeURIComponent(created.id)}`);
+    if (created.ok) env.router.navigate(`${env.basePath}/content/${props.type}/${encodeURIComponent(created.id)}`, { force: true });
     else setState((draft) => void (draft.issues = created.issues));
     return created.ok;
   };
@@ -262,6 +263,9 @@ export function EntryForm(props: { type: string; id: string | null }) {
               <Button variant={props.id ? "secondary" : "primary"} onClick={() => void save()}>
                 {props.id ? "Save draft" : "Create"}
               </Button>
+              <Show when={!props.id}>
+                <LeaveWarning unsaved={() => touched().size > 0}>Nothing is made until you press Create, so leaving discards what you typed.</LeaveWarning>
+              </Show>
               <Show when={props.id}>
                 <ScheduleDialog open={scheduling()} entry={props.id!} title={entryTitle()} onClose={() => setScheduling(false)} onChanged={() => void refreshSchedules()} />
                 <DiscardDialog open={discarding()} entry={props.id!} noun={label().toLowerCase()} publishedAt={state.publishedAt} onConfirm={() => void discard()} onClose={() => setDiscarding(false)} />
