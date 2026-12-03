@@ -55,6 +55,17 @@ test.describe("with no script", () => {
     await expect(page.locator("#old-card")).toHaveText("A chart drawn as an image");
   });
 
+  test("IMP-9: a featured visualization draws its title and description above the visual", async ({ page }) => {
+    await page.goto(PATH);
+    const featured = page.locator("#featured-titled");
+    await expect(featured).toHaveAccessibleName("Explore: Tide pools by bay");
+    await expect(featured.getByRole("heading", { level: 3 })).toHaveText("Tide pools by month");
+    await expect(featured.locator(".uf-featured-viz-description")).toHaveText("How many pools each bay holds at low tide.");
+    const [head, visual] = await Promise.all([featured.locator(".uf-featured-viz-head").boundingBox(), featured.locator(".uf-featured-viz-visual").boundingBox()]);
+    expect(head!.y + head!.height).toBeLessThanOrEqual(visual!.y);
+    await expect(page.locator("#featured .uf-featured-viz-head")).toHaveCount(0);
+  });
+
   test("an asset list numbers its item, links its title to the video, and opens its menu of files with no script", async ({ page }) => {
     await page.goto(PATH);
     const item = page.locator("#assets");

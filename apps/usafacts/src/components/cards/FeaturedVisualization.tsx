@@ -12,12 +12,15 @@ const firstWords = (...values: (string | undefined)[]) => values.map((value) => 
  * A chart's image on grey, as a link to where it is explored, with its button: below the image on a phone, in the
  * corner from md. With no destination it leads to the page it picked, and the link is named for the visualization, or
  * that page, so it isn't announced as just "Explore". A picked chart is shown as its picture in place of the image,
- * where its stored code names one. Its impression isn't reported (QUIET-2).
+ * where its stored code names one. A title and a description, when given, sit above the visual (IMP-9). Its impression
+ * isn't reported (QUIET-2).
  */
 export default function FeaturedVisualization(props: {
   image?: ImageAsset;
   url?: string;
   buttonText?: string;
+  title?: string;
+  description?: string;
   accessibleLabel?: string;
   page?: { path?: unknown; title?: unknown };
   chart?: unknown;
@@ -31,6 +34,20 @@ export default function FeaturedVisualization(props: {
   const chartPicture = () => target().picture;
   const card = (): JSX.Element => (
     <div class="uf-featured-viz-card">
+      <Show when={firstWords(props.title) ?? firstWords(props.description)}>
+        <div class="uf-featured-viz-head">
+          <Show when={firstWords(props.title)}>
+            <h3 class="uf-featured-viz-title display-2" data-cms-edit={editable("title")}>
+              {props.title}
+            </h3>
+          </Show>
+          <Show when={firstWords(props.description)}>
+            <p class="uf-featured-viz-description body-lg" data-cms-edit={editable("description")}>
+              {props.description}
+            </p>
+          </Show>
+        </div>
+      </Show>
       <div class="uf-featured-viz-visual">
         <Show when={chartPicture()} fallback={<Show when={props.image}><Image class="uf-featured-viz-image" asset={props.image} alt="" sizes="(min-width: 64.0625rem) 60rem, 100vw" /></Show>}>
           {(src) => <img class="uf-featured-viz-chart" src={src()} alt="" loading="lazy" />}

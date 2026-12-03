@@ -1476,6 +1476,9 @@ export const imported = [
       image: f.image({ label: "Visualization image", help: "Use transparent or white backgrounds" }),
       url: f.text({ address: true, label: "Explore destination", help: "Where the component links when clicked.", required: true }),
       buttonText: f.text({ label: "Button text", help: "Defaults to “Explore”.", default: "Explore" }),
+      // IMP-9: not in live's registry, but its featured-visualization.tsx draws both above the visual.
+      title: f.text({ label: "Title" }),
+      description: f.multiline({ label: "Description" }),
       accessibleLabel: f.text({
         label: "Accessible description",
         help: "Required. Describes the visualization for screen readers — usually the same wording as the title above this component, e.g. “How hard is it to vote in your state?”. It names the link (“Explore: How hard is it to vote in your state?”) so it is never announced as just “Explore”.",

@@ -47,6 +47,8 @@ await page(20, "Shore kit", "/shore/kit", [
     },
   },
   { id: "featured", type: "FeaturedVisualization", props: { url: "/shore/kelp-forests", image: { asset: id(1) }, buttonText: "Explore", accessibleLabel: "Kelp cover by bay" } },
+  // IMP-9: one given a title and a description, as the export's of 2026-12-02 are.
+  { id: "featured-titled", type: "FeaturedVisualization", props: { url: "/shore/tide-pools", image: { asset: id(1) }, title: "Tide pools by month", description: "How many pools each bay holds at low tide.", accessibleLabel: "Tide pools by bay" } },
   {
     id: "tiles",
     type: "LinkedTilesSection",

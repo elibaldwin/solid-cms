@@ -101,6 +101,24 @@ a.uf-featured-viz:focus-visible {
   outline: var(--focus-outline-width) dashed var(--color-button-dark);
   outline-offset: var(--focus-outline-offset);
 }
+.uf-featured-viz-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-XXS);
+  width: 100%;
+  max-width: 54.25rem;
+  margin: 0 auto;
+  padding-bottom: var(--spacing-S);
+  text-align: left;
+}
+.uf-featured-viz-title {
+  margin: 0;
+  color: var(--color-primary-on-white);
+}
+.uf-featured-viz-description {
+  margin: 0;
+  color: var(--color-secondary-on-white);
+}
 .uf-featured-viz-image,
 .uf-featured-viz-image img {
   display: block;
@@ -129,6 +147,11 @@ a.uf-featured-viz:focus-visible {
   }
   .uf-featured-viz-visual {
     padding: 0 var(--spacing-dXL);
+  }
+  .uf-featured-viz-head {
+    box-sizing: content-box;
+    padding: var(--spacing-L) var(--spacing-L) var(--spacing-S);
+    text-align: center;
   }
   .uf-featured-viz-chart {
     height: auto;
