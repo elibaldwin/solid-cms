@@ -240,3 +240,33 @@ Moved into `REQUIREMENTS-v10.md` section 3.14 (v10.9) when M64 passed `verify`: 
 ### 8.5 M66
 
 In the spec since v10.10: section 3.15 (RAW, SHEET, MORE, LD) and M66's line. Still with the owner before it is specified: drafts in the migration (issue 60), which needs the export that holds drafts (re-run by the owner on 2026-12-02, not yet on this machine), then DRAFT-1: a draft is imported as a draft and can be published, and a published entry's newer changes become its draft. The draft symbol on the Medicare article (issue 57) comes with it.
+
+### 8.6 QA pass of 2026-12-02 (the spec's owner, headless, at 8af6e07)
+
+Asked for by the owner ("some open-ended qa browsing in the editor to look for potential issues"). Read-only on :4600; everything that writes was done on a second server on the measure copy, which was remade after. Not yet specified; the owner chooses what becomes a milestone.
+
+Faults, most serious first:
+
+1. **A lost session freezes the page editor without saying so.** With the session gone, the next save is refused (401), the error "Sign in to use the editor." is uncaught, and the editor stops updating: the bar still reads "Published · Saved", nothing selects, and what is typed after is lost. An entry form in the same state keeps the input and says "Couldn't reach the server … (Sign in to use the editor.)", which names the wrong cause.
+2. **The first publish of an imported entry keeps no copy of what was imported.** History shows "Current version · imported" until then; after one publish it lists only version 1, the new content, so the imported content can't be restored. Publish in the bar acts with no confirmation, and the bulk dialog says "Earlier versions stay in each one's history."
+3. **Leaving a New form with typed input loses it without a warning** (New agency, a nav link).
+4. **A set-once outside key isn't checked for being the only one:** two agencies were made with the same Pyrite ID.
+5. **The command palette's "Go to" isn't ranked:** "viz lab" lists eight articles and not the page titled "The Viz Lab", which is ninth in address order and cut off. All pages' search has the same order (the exact title is last of nine).
+6. **Scheduling:** a time in the past is accepted and shown ("publishes Jan 1, 2020"); each press of Schedule adds another publish for the same page (three stood at once); the Scheduled list names a never-published page "Untitled".
+7. **An admin address that doesn't exist shows All pages** with no message (/admin/settings, /admin/users, /admin/account).
+8. **About this page:** "Last changed" (Nov 18, 10:05 AM) and the history's current version (Nov 17, 5:04 PM) disagree on an imported article.
+9. **Home and Not Found can be deleted like any page,** singly or in bulk, with the ordinary warning.
+
+Smaller:
+
+- Removing a redirect acts at once, with no confirmation or undo seen.
+- "Preview in dark" is offered though this site has no dark scheme; nothing changes.
+- At 768 px wide the page editor keeps both panels open and the preview fits at 10%; the shell's navigation doesn't fold.
+- Assets' search matches inside words and isn't ranked ("ship" lists fifteen "citizenship" and "membership" charts before the ship files).
+- A long text field such as an article's Summary is a one-line input.
+- Words, for the copy round: "Name: is required", "That didn't go through", and the discard dialog's "You'll lose every change … This action can be reverted."
+- Two page titles begin with a space (so they sort first); Interactive video configurations' column headings are Builder's long labels.
+- Development warnings only: on answers with a place picker, six computations each track 19,000 to 32,000 sources. No slowness was measured (a block selects in 30 to 120 ms).
+- Not ours: one chart on "Are wages keeping up with inflation?" logs a path with NaN inside Flourish's frame, on the site as in the editor.
+
+Held up well: two sessions on one page (the second is told and blocked), undo and redo, insert, duplicate, copy and paste, delete, review changes, discard, restore between versions, redirects' refusals (built-in pages, published pages, loops), new-page address checks, delete dialogs, no overflow at 1024 or 768.
