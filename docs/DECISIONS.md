@@ -54,7 +54,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0046 — Hiding per breakpoint is a range, compiled apart from `display`](#0046--hiding-per-breakpoint-is-a-range-compiled-apart-from-display) | active |
 | [0047 — Who may style what](#0047--who-may-style-what) | active |
 | [0048 — Deferred from M13: style variants and element choices](#0048--deferred-from-m13-style-variants-and-element-choices) | active |
-| [0049 — Query props are declared, not written](#0049--query-props-are-declared-not-written) | active |
+| [0049 — Query props are declared, not written](#0049--query-props-are-declared-not-written) | active; its query tags superseded by 0203 (DEPS-2) |
 | [0050 — The client entry gets a map of islands, and static components are deferred](#0050--the-client-entry-gets-a-map-of-islands-and-static-components-are-deferred) | active |
 | [0051 — Assets: files behind an adapter, copies on demand from a fixed list](#0051--assets-files-behind-an-adapter-copies-on-demand-from-a-fixed-list) | active |
 | [0052 — Rich text: TipTap, references by position, embeds through the registry](#0052--rich-text-tiptap-references-by-position-embeds-through-the-registry) | active |
@@ -207,6 +207,9 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0199 — The import merges entries that stand for one thing, and leaves out ones nothing refers to, by rules in the app's config](#0199--the-import-merges-entries-that-stand-for-one-thing-and-leaves-out-ones-nothing-refers-to-by-rules-in-the-apps-config) | active. 2026-12-03. IMP-7, IMP-8 (v10's M67) |
 | [0200 — A unique field is held by a lock on its value, not by a database constraint](#0200--a-unique-field-is-held-by-a-lock-on-its-value-not-by-a-database-constraint) | active. 2026-12-03. UNIQUE-1, UNIQUE-2 (v10's M67) |
 | [0201 — A page is read in two round trips: what it holds, then a statement for only that](#0201--a-page-is-read-in-two-round-trips-what-it-holds-then-a-statement-for-only-that) | active. 2026-12-03. READ-1, READ-2 (v10's M70) |
+| [0202 — A page depends on the view it reads of a referenced entry, not on the entry whole](#0202--a-page-depends-on-the-view-it-reads-of-a-referenced-entry-not-on-the-entry-whole) | active. 2026-12-03. DEPS-1, DEPS-3 (v10's M71) |
+| [0203 — A list is one tag, keyed by the value it filters on; globals by their type](#0203--a-list-is-one-tag-keyed-by-the-value-it-filters-on-globals-by-their-type) | active. 2026-12-03. DEPS-2, DEPS-4 (v10's M71) |
+| [0204 — A long run is started through one guard, with its limits in one table](#0204--a-long-run-is-started-through-one-guard-with-its-limits-in-one-table) | active. 2026-12-03. GUARD-1, GUARD-2 (v10's M71) |
 
 <!-- /index -->
 
@@ -658,7 +661,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0049 — Query props are declared, not written
 
-**Status:** active.
+**Status:** active; its query tags superseded by 0203 (DEPS-2).
 
 - **Context:** PLAT-1 asks for lists a component gets from a query (type, filter, sort, limit, paging, projection), batched into the page's one statement, with their dependencies tracked and pagination through the URL.
 - **Decision:** `f.query(type, { select, where, orderBy, limit, page })` is a prop kind. The whole query is data in the config. A value in it is a literal or names where it comes from at render time: `{ prop }` (another prop of the same block, so the editor fills it in with an ordinary input), `{ url }` (a query-string parameter) or `{ page }` (a field of the page being rendered, or its id). Nothing is stored for the prop.
@@ -2687,3 +2690,43 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - Every plan kept: as fast, but each connection's memory grows with every kind of page.
   - Not tried: three or four steps. With two, the statement already names nothing the page doesn't hold, and each further step adds the latency the owner named.
 - **Consequences:** the 37,299 published pages make 598 kinds of second statement; the 16 most common cover 90.6% of pages and the 64 most common 98%. A server's first reads of a kind plan its statement: 7 to 14 ms more for the largest.
+
+## 0202 — A page depends on the view it reads of a referenced entry, not on the entry whole
+
+**Status:** active. 2026-12-03. DEPS-1, DEPS-3 (v10's M71).
+
+- **Context:** a page carried the id of every entry it read, and a publish purged every page carrying the entry's id or reaching it through references (`affectedBy`). On the full import an article's body edit purged 99.8% of the site, and 90.4% of pages carried `all` because their tags passed 16 KB (FINDINGS' "v10 — M71"). The owner: "it would only actually need to be updated if the guide page's url, title, or banner image changed."
+- **Decision:**
+  - An entry read through a reference is tagged `<id>~<view>`. The view is a short hash of the projection's type and the fields it watches: its fields, its references' names, and `blocks` when it counts components. The planner marks each projected object with its view, and the page read collects the tags and strips the marks. An entry read whole (the page itself, a global, a fragment's tree) keeps its bare id.
+  - A publish compares the published data before and after, field by field. It sends the entry's id, the views of its type whose watched fields changed, and `g:<type>`. When the entry comes or goes, it also sends, for each entry that refers to it (from `cms_refs`), that entry's id and the views that read the referring field. That is the only lookup, and no page is read.
+  - The registry of views is built from the config: reference sites, rich text's assets and links, and link targets.
+  - A published read's `updatedAt` is the published version's (`draft_base` while a draft is open), so saving a draft no longer changes the published page. The never-stale run (DEPS-3) found it.
+- **Alternatives:** tagging each field read (`<id>.<field>`): exact, but a page then carries several tags per entry, and the size limit was the problem. Keeping `affectedBy` with fewer tags: still a walk of the graph on every publish.
+- **Consequences:** an entry's body edit purges its own page and nothing else. DEPS-3 in the reference app (`scripts/deps.test.ts`) drives seeded changes of ten kinds and reads every page after each one; no page is ever stale.
+
+## 0203 — A list is one tag, keyed by the value it filters on; globals by their type
+
+**Status:** active. 2026-12-03. DEPS-2, DEPS-4 (v10's M71).
+
+- **Context:** a list tagged the page with every entry it listed, everything they referenced, and `type:<type>`, so any publish of a listed type purged every page with such a list. The owner, of answer pages: "There are many answer pages, for example, that are singleton national-level pages that don't have a picker and so shouldn't need to be purged as often."
+- **Decision:**
+  - A list (a query prop or a page's query) is the tag `l:<hash of component.prop>`. When it is filtered by a value it is `l:<hash>:<value>` for each value instead. The value is the first top-level equality, `has` or `in` on a value from a prop, the URL or the page, or one inside a `$references`. A value that isn't short and plain is hashed.
+  - A list with tiers whose every tier is an "or" of such tests (usafacts' Keep exploring and Related pages: the page's category, then its secondary one) is keyed by every value of its tiers. A tier's value the page doesn't give matches nothing, so it adds no tag.
+  - A publish sends a list's tags only when the entry could join or leave it, or a field the list filters on, sorts by or shows changed. It sends the keys the entry had before and has after. For what a list reaches through references, the keys are read from the entries that refer to it, at most the list's depth away.
+  - A list's members aren't tagged. Taking a limited list as its whole matching set is the one over-purge.
+  - A page carries `g:<type>` for each of its globals' types, because any entry of the type can change which one a global picks.
+  - A second publish keeps `published_at`, as 0198 has it: the first published time. An edit no longer moves an entry to the top of every list ordered by `$publishedAt`. An import that changes it counts as a change to `$publishedAt`.
+- **Alternatives:** one tag per type (as before): every publish purged every list of the type. Keying on every conjunct: a page would carry the product of its values.
+- **Consequences:** a page's tags fell from a median of 6,417 to 22, and none passes 16 KB (it was 90.4%). In the reference app the product page lists the pages of its product, through a tier, and DEPS-2's cases are tested there. A list keyed through a reference `via` reads the keys before the change, so publish, unpublish, delete and import each read them first.
+
+## 0204 — A long run is started through one guard, with its limits in one table
+
+**Status:** active. 2026-12-03. GUARD-1, GUARD-2 (v10's M71).
+
+- **Context:** the owner: "I've had to intervene quite a few times over the course of this project to prevent overly long verification runs and things hanging without being noticed either by you or the cli session." A sample run of DEPS-4 grew to 15 GB before the peer stopped it.
+- **Decision:**
+  - `packages/e2e/src/guard.ts` starts a run in its own process group. Every second it reads `ps` and adds up the run and everything it started, found by group and by parent. It ends the run at twice its usual time, above its memory (2 GB unless its line says otherwise), or after three minutes with no progress written. It ends what the run started, prints one line saying which limit was hit and how far the run got, exits as a failure, and marks `progress.json` failed with the reason in `phase`.
+  - A process is known by its pid and start time, so a reused pid is never signalled. After a run ends by itself, the guard ends whatever it left behind.
+  - `packages/e2e/src/runs.ts` is the table: check, verify, the full import, fidelity, the sweep, deps, reads and measure, each with its usual time, and its memory and why when it isn't 2 GB. check and verify are 4.5 GB: the typecheck alone holds 3.7 GB. The root's `check` and `verify` and the usafacts scripts start through the `cms-guard` bin.
+- **Alternatives:** `ulimit`: it doesn't follow the children a run starts, and it doesn't end a run that is stuck. Watching from the session: that is what kept failing.
+- **Consequences:** a new kind of run is first run on a small part and costed (GUARD-2). Tested in guard.test for each limit, and that nothing is left running.

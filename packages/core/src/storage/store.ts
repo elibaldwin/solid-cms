@@ -825,7 +825,7 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         await tx.query(`update ${table} set stage = 'published' where entry_id = $1 and stage = 'draft'`, [id]);
         await tx.query(`delete from ${REFS} where source_id = $1 and stage = 'published'`, [id]);
         await tx.query(`update ${REFS} set stage = 'published' where source_id = $1 and stage = 'draft'`, [id]);
-        // When it was first published stays as it was: a newer version doesn't make it newer in a list (DECISIONS 0654).
+        // When it was first published stays as it was: a newer version doesn't make it newer in a list (DECISIONS 0198).
         await tx.query(`update ${ENTRIES} set published_at = coalesce(published_at, now()), updated_at = now(), draft_base = null where id = $1`, [id]);
         await recordVersion(tx, id, data, "published");
         return true;

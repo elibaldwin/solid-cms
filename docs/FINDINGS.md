@@ -1520,3 +1520,35 @@ READ-4's reads (`apps/usafacts/scripts/reads.ts`), on a copy of `cms_usafacts_me
   - Leaving out the totals saves 3 to 6 ms on answer pages (48.8 to 44.4, 20.0 to 14.4), and nothing on other page types.
   - The `cms_entries` lookups for an order by publishing time take at most 1.8 ms on a page, under 1 ms on most. A join would cost something too.
   - Neither is built. The first needs a way to say which lists show a total, which is the owner's call.
+
+## v10 — M71: what a publish purges (2026-12-03)
+
+DEPS-4's sample run (`apps/usafacts/scripts/deps.ts`, through the guard), on a copy of the full import (`cms_usafacts_m71`, 37,299 published pages). Its sample is drawn once from seed 71, so both runs read the same 1,559 pages: every page of a type with 300 or fewer, 300 of each larger type, and up to ten answers from each question. Shares are weighted by stratum, with their 95% margin. For each sample publish, the nearest pages are counted exactly: the entry's own page, up to 300 pages that refer to it at any depth, and up to 200 sharing its question. Each publish is undone after it is measured. DECISIONS 0202 and 0203 have what was built.
+
+| Sample publish | Before: share of the site purged | Before: nearest | After: share of the site purged | After: nearest | After: referring pages purged | After: tags sent |
+|---|--:|--:|--:|--:|--:|--:|
+| An article's body | 99.8% (37,238) | 1 of 1 | its own page | 1 of 1 | none refer | 3 |
+| An article's title | 99.8% | — | 0.9% ± 0.1 (352 ± 21) | 1 of 1 | none refer | 25 |
+| An answer's body | 99.8% | 201 of 201 | its own page | 1 of 201 | none refer | 3 |
+| The address of an answer in the largest question | 99.8% | 201 of 201 | 49.1% ± 0.2 (18,320 ± 67) | 201 of 201 | none refer | 37 |
+| The address of an answer alone in its question | 99.8% | 1 of 1 | 1.2% (446 ± 14) | 1 of 1 | none refer | 37 |
+| The name of the place with the most answers | 99.9% | 300 of 300 | 98.0% (36,545) | 297 of 300 | 297 of 300 (of 33,156) | 346 |
+| A tag a tag index lists, added to an article | 99.8% | — | 0.1% (23) | 1 of 1 | none refer | 6 |
+| The fragment placed most | 90.4% | 13 of 13 | 0.0% (13) | 13 of 13 | 13 of 13 | 2 |
+| The header | 100% | — | 100% | — | — | 2 |
+| A new article | 99.8% | — | 1.0% ± 0.1 (357 ± 21) | — | — | 30 |
+
+- **The tags a page carries:** a median of 6,417 before (p95 7,437; 211,742 bytes), and 22 after (p95 31, most 81; 854 bytes). Before, 90.4% of pages passed 16 KB and carried `all`, so any purge of `all` reached them; after, none does. Eight pages send more than 50 tags.
+- **What DEPS-1 adds,** read from the exact counts: of the 300 pages sampled that refer to the renamed place, 297 were purged. The other 3 read the place without its name. The 13 pages that place the fragment were all purged, and nothing else. No other sample publish has a page referring to it.
+- **What is left is lists:**
+  - An address or a title is shown by Keep exploring and Related pages, which list the newest four pages of the same category. A limited list is taken as everything that matches it (the one over-purge DEPS-2 allows), so every page of the category is purged. Answer categories are broad, which gives the 49.1%.
+  - The place's name is shown on the 33,156 answers that refer to it, so 98% is what changed.
+- **Two things found along the way:**
+  - A publish set `published_at` anew each time, so an edit moved the entry to the top of every list sorted newest first, on every page of its category. Before that was fixed, an answer's body edit still purged 95.8% of the site. `published_at` is now the first published time, as 0198 has it.
+  - Saving a draft changed the published page's `updatedAt`, without a purge (DEPS-3, seed 10). A published read now has the published version's time.
+- **DEPS-3,** the never-stale run (reference app, 250 seeded changes of ten kinds, every page read after each one): no stale page on seeds 7301, 1 to 24. On seed 7301, 473 purges reached a page that changed and 813 one that didn't; those are the unkeyed lists of a small site.
+- **Memory and time:** each run took 44 s under the guard, 21 s of it reading the sample. The run held at most 110 MB of its own, and the guard saw at most 373 MB for the run and everything it started.
+  - The first full run, at about 12:23, didn't run out of memory. It failed on a query after 24 minutes of reading: it asked for a column `tag` that is `category_tag`.
+  - The 15 GB run the peer stopped was the script's fault, not the page read's: it kept every page's tags until the reading ended. The sample run counts each page's tags as it reads them and keeps only the numbers. Reading 2,500 pages leaves the process no larger.
+- **Publish times** went from 17 to 283 ms (the place) to 8 to 36 ms: a publish now reads only what refers to the entry, and no page.
+
