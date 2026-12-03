@@ -241,11 +241,19 @@ export function onceFields(fields: FieldMap | undefined): FieldMap {
   return Object.fromEntries(Object.entries(fields ?? {}).filter(([, field]) => fixedOf(field) === "once"));
 }
 
-/** Copies a page whose type has set-once fields: they are asked for first, as the copy's own (LOCK-3). */
+/**
+ * What a copy is asked for before it is made: its set-once fields (LOCK-3), and the unique fields it must have
+ * (UNIQUE-1), since it can't take the entry's own value.
+ */
+export function copyFields(fields: FieldMap | undefined): FieldMap {
+  return Object.fromEntries(Object.entries(fields ?? {}).filter(([, field]) => fixedOf(field) === "once" || (field.options.unique && field.options.required)));
+}
+
+/** Copies a page whose type has set-once or required unique fields: they are asked for first, as the copy's own (LOCK-3, UNIQUE-1). */
 export function DuplicateDialog(props: { page: { id: string; type: string; title: string } | null; noun?: string; onClose: () => void; onMade: (id: string) => void }) {
   const env = useEnv();
   const [state, setState] = createStore<{ fields: Record<string, unknown>; issues: Issue[]; busy: boolean }>({ fields: {}, issues: [], busy: false });
-  const fields = () => onceFields(env.config.types.get(props.page?.type ?? "")?.fields);
+  const fields = () => copyFields(env.config.types.get(props.page?.type ?? "")?.fields);
   const context: FieldContext = { config: env.config, api: env.api, issues: [] };
   const close = () => {
     setState((draft) => {
@@ -281,7 +289,7 @@ export function DuplicateDialog(props: { page: { id: string; type: string; title
       }
     >
       <div class="cms-fields">
-        <p>The copy needs its own values for these. They can't be changed once it is made.</p>
+        <p>{Object.keys(onceFields(env.config.types.get(props.page?.type ?? "")?.fields)).length > 0 ? "The copy needs its own values for these. They can't be changed once it is made." : "The copy needs its own values for these."}</p>
         <Show when={state.issues.length > 0}>
           <Callout tone="danger" title={`Couldn't duplicate the ${props.noun ?? "page"}`} role="alert">
             <ul class="cms-issues" aria-label="Problems">

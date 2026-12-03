@@ -10,7 +10,7 @@ import { useEnv } from "../shell/env";
 import { typeLabel } from "../shell/labels";
 import { UnpublishDialog } from "./ConfirmDialog";
 import { HistoryTable } from "./HistoryTable";
-import { DeletePageDialog, DuplicateDialog, onceFields } from "./PageDialogs";
+import { DeletePageDialog, DuplicateDialog, copyFields } from "./PageDialogs";
 import { ScheduleDialog } from "./ScheduleDialog";
 import { EntryStatus } from "./Status";
 import { WhereUsed } from "./UsageList";
@@ -71,7 +71,7 @@ export function AboutPage(props: { type: string; id: string }) {
   const [asking, setAsking] = createSignal(false);
   const opened = (id: string) => env.router.navigate(`${env.basePath}/${fragment() ? "fragments" : "pages"}/${encodeURIComponent(id)}`);
   const duplicate = async () => {
-    if (Object.keys(onceFields(env.config.types.get(props.type)?.fields)).length > 0) return setAsking(true);
+    if (Object.keys(copyFields(env.config.types.get(props.type)?.fields)).length > 0) return setAsking(true);
     const made = await env.api.duplicateEntry(props.id);
     if (made.ok) opened(made.id);
     else toast?.show({ title: `Couldn't duplicate this ${noun()}`, description: made.issues.map((issue) => issue.message).join("; "), tone: "danger" });

@@ -10,7 +10,7 @@ import { BulkDeleteDialog } from "./BulkDelete";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { AddFilter, FilterRows, createFilterEditor, describe, lastCondition, withoutLast, type FilterContext } from "./FilterBar";
 import { FragmentGallery } from "./FragmentGallery";
-import { DeletePageDialog, DuplicateDialog, onceFields, NewPageDialog } from "./PageDialogs";
+import { DeletePageDialog, DuplicateDialog, copyFields, NewPageDialog } from "./PageDialogs";
 import { PublicationBadge, shortTime } from "./Status";
 import { PAGE_SIZES, readView, rememberView, writeView, type ListView } from "./view";
 
@@ -332,7 +332,7 @@ export function EntryList(props: { type?: string }) {
     reload();
   };
   const duplicate = async (row: ListRow) => {
-    if (Object.keys(onceFields(env.config.types.get(row.type)?.fields)).length > 0) return setAsking(row);
+    if (Object.keys(copyFields(env.config.types.get(row.type)?.fields)).length > 0) return setAsking(row);
     const made = await env.api.duplicateEntry(row.id);
     if (made.ok) copied(row);
     else toast?.show({ title: "Couldn't copy the page", description: made.issues.map((issue) => issue.message).join("; "), tone: "danger" });

@@ -30,7 +30,8 @@ export function useField() {
 export function Field(props: {
   label: JSX.Element;
   help?: string | undefined;
-  error?: string | undefined;
+  /** What is wrong, in words; it may hold a link, as to the entry that already has a value (UNIQUE-1). */
+  error?: JSX.Element | undefined;
   required?: boolean | undefined;
   /**
    * "inline" puts the label beside the control, for dense property panels. "check" is for a checkbox or switch: the

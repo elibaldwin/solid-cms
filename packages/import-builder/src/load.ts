@@ -1,5 +1,5 @@
 import { ASSET_TYPE, FRAGMENT_TYPE, fieldsOf, isRef, itemOf, regionBlock, type AnyField, type CmsConfig } from "@cms/core";
-import { tableName } from "@cms/core/server";
+import { columnName, quote, tableName } from "@cms/core/server";
 import type { AssetLibrary } from "@cms/core/assets";
 import type { Cms } from "@cms/core/server";
 import type { Analysis, IndexEntry } from "./analyze";
@@ -697,6 +697,17 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
     if (written.loaded > 0) notes.add(`region.filled.${name}`, "folded", `regions filled from their model's entry (${from.model})`, region.fragment);
   }
   marks.removals = performance.now() - removalsStarted;
+  // UNIQUE-1: a value a unique field holds in more than one entry is loaded as Builder has it, and said here.
+  for (const def of config.types.values()) {
+    for (const [field, declared] of Object.entries(def.fields)) {
+      if (!declared.options.unique) continue;
+      const column = quote(columnName(field));
+      const { rows } = await cms.db.query<{ value: string; ids: string[] }>(
+        `select ${column}::text as value, array_agg(distinct entry_id order by entry_id) as ids from ${quote(tableName(def.name))} where ${column} is not null and trim(${column}::text) <> '' group by ${column} having count(distinct entry_id) > 1 order by 1`,
+      );
+      for (const row of rows) notes.add(`value.not-unique.${def.name}.${field}`, "conflict", `${def.name} entries holding the same ${field}, which is unique: loaded as they are, to be settled in the CMS`, `${row.value}: ${row.ids.join(", ")}`);
+    }
+  }
   const roundTripStarted = performance.now();
   // IMP-4 and TEST-5: each sampled source entry, leaf by leaf, against what storage holds. Refusals and entries kept
   // as edited in the CMS are explained already.

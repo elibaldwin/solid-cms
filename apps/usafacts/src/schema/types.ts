@@ -3,11 +3,12 @@ import { f, fragmentType, type } from "@cms/core";
 export const types = [
   fragmentType(),
   type("agency", {
-    // LOCK-2: the id the Pyrite database knows it by, kept as an outside key: given once.
+    // LOCK-2: the id the Pyrite database knows it by, kept as an outside key: given once. UNIQUE-2: held by one agency.
     pyriteId: f.text({
       label: "Pyrite ID",
       help: "This is the ID of the item on the Databricks Pyrite schema",
       once: true,
+      unique: true,
     }),
     name: f.text({ help: "This is the name of the agency", required: true }),
     url: f.text({

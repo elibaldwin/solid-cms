@@ -108,6 +108,8 @@ function checkSqlNames(types: ReadonlyMap<string, TypeDef>): void {
       if (same !== undefined) throw new ConfigError(`Fields "${same}" and "${field}" of type "${def.name}" would both be stored in column "${column}". Rename one of them.`);
       columns.set(column, field);
       if (field.includes(".")) throw new ConfigError(`${where} has a ".", which queries read as a path through a reference. Rename the field.`);
+      const declared = def.fields[field]!;
+      if (declared.options.unique && !["text", "number", "date", "datetime"].includes(declared.kind)) throw new ConfigError(`${where} is marked unique, which only a text, number or date field can be.`);
       if (QUERY_KEYS.has(field) || field.startsWith("$")) throw new ConfigError(`${where} ${field.startsWith("$") ? 'starts with "$", as query keys like "$or" do' : `is named like the query key "${field}"`}, so a query couldn't tell them apart. Rename the field.`);
     }
   }

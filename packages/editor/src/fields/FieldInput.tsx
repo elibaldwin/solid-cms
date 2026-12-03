@@ -12,7 +12,8 @@ import type { RichEditor } from "@cms/richtext";
 import type { EditorApi } from "../api";
 import { AssetPicker } from "../content/assets/AssetPicker";
 import { extensionsOf } from "../extensions";
-import { fieldLabel } from "../shell/labels";
+import { entryHref, fieldLabel } from "../shell/labels";
+import { useEnv } from "../shell/env";
 import { RefPicker } from "./RefPicker";
 // The rich text editor brings ProseMirror with it, most of the editor's weight. It is fetched when a form first shows one.
 const RichTextInput = lazy(() => import("./RichTextInput").then((module) => ({ default: module.RichTextInput })));
@@ -294,7 +295,19 @@ const SIMPLE = ["text", "number", "boolean", "select", "date", "datetime", "toke
 export function FieldInput(props: Props) {
   // An image's or file's address is checked on its own, and shown with the field (MEDIA-3).
   const media = () => isImageField(props.field) || isFileField(props.field);
-  const issue = () => props.context.issues.find((candidate) => candidate.path === props.path || (media() && candidate.path === `${props.path}.url`))?.message;
+  const found = () => props.context.issues.find((candidate) => candidate.path === props.path || (media() && candidate.path === `${props.path}.url`));
+  const issue = () => found()?.message;
+  const env = useEnv();
+  // UNIQUE-1: the entry that already holds the value is named with a link to it.
+  const said = () => {
+    const other = found()?.entry;
+    if (!other) return issue();
+    return (
+      <>
+        is already used by <a {...env.router.link(entryHref(props.context.config, env.basePath, other.type, other.id))}>“{other.label}”</a>
+      </>
+    );
+  };
   const set = (value: unknown) => props.onChange([], value);
   const valueOf = (name: string) => otherValue(props.context, props.siblings, name);
   const address = () => props.field.kind === "text" && props.field.options.address === true && !props.field.options.multiline;
@@ -342,7 +355,7 @@ export function FieldInput(props: Props) {
           <Field
             label={props.label}
             help={props.field.options.help}
-            error={issue()}
+            error={said()}
             required={props.field.options.required}
             // A yes-or-no is its box, then its label, with the help under the label.
             layout={props.field.kind === "boolean" ? "check" : undefined}

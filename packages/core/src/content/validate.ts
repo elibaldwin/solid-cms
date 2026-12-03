@@ -11,6 +11,8 @@ export interface Issue {
   /** Where the problem is, e.g. "price" or "blocks/b3/items.0.title". */
   path: string;
   message: string;
+  /** The other entry the problem is about, to name and link to: the one already holding a unique value (UNIQUE-1). */
+  entry?: { id: string; type: string; label: string };
 }
 
 export class ValidationError extends Error {

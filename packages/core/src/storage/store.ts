@@ -4,7 +4,7 @@ import type { TypeDef } from "../schema/types";
 import { summaryOf } from "../schema/summary";
 import { likeWord, searchWords } from "../schema/words";
 import { ValidationError, isValidationError, validateEntry, type Issue } from "../content/validate";
-import { fixedFields, withFixed } from "../content/fixed";
+import { fixedFields, fixedOf, withFixed } from "../content/fixed";
 import type { CodePageDef } from "../schema/code-pages";
 import { upgradeData } from "../migrate/versions";
 import type { Migration } from "../migrate/runner";
@@ -23,6 +23,8 @@ import { clearUnchangedDrafts } from "../content/unchanged";
 const IMPORT_LOCK = 7_240_101;
 /** The namespace of the transaction locks on page paths: one per path, so that two saves can't both claim it (SAFE-8). */
 const PATH_LOCK = 7_240_102;
+/** The namespace of the transaction locks on a unique field's values: one per type, field and value (UNIQUE-1). */
+const UNIQUE_LOCK = 7_240_103;
 
 export interface StoredEntry {
   id: string;
@@ -334,6 +336,32 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     return rows.length > 0;
   }
 
+  /**
+   * UNIQUE-1: each unique field's value that another entry of the type already holds, in any stage. The value is held
+   * until the transaction ends, so a second save of it waits and then finds it taken.
+   */
+  async function uniqueIssues(tx: Queryable, def: TypeDef, id: string, data: Record<string, unknown>, found: readonly Issue[]): Promise<Issue[]> {
+    const issues: Issue[] = [];
+    const { columns } = modelOf(def);
+    for (const [name, field] of Object.entries(def.fields)) {
+      const value = data[name];
+      if (!field.options.unique || value === undefined || value === null || (typeof value === "string" && value.trim() === "")) continue;
+      if (found.some((issue) => issue.path === name)) continue;
+      const column = columns.find((each) => each.field === name);
+      if (!column) continue;
+      await tx.query(`select pg_advisory_xact_lock($1::int4, hashtext($2))`, [UNIQUE_LOCK, JSON.stringify([def.name, name, value])]);
+      const { rows } = await tx.query<{ entry_id: string; row: Record<string, unknown> }>(
+        `select entry_id, to_jsonb(t) - 'cms_search' as row from ${quote(tableName(def.name))} t where ${quote(column.name)} = $1 and entry_id <> $2 order by (stage = 'published') desc limit 1`,
+        [encodeValue(column, value), id],
+      );
+      const other = rows[0];
+      if (!other) continue;
+      const { label } = summaryOf(def, decodeRow(modelOf(def), other.row));
+      issues.push({ path: name, message: `is already used by “${label}”`, entry: { id: other.entry_id, type: def.name, label } });
+    }
+    return issues;
+  }
+
   /** Writes the draft. One equal to the published version isn't kept (CHANGED-1): false then. */
   async function writeDraft(tx: Queryable, def: TypeDef, id: string, input: Record<string, unknown>, user: CmsUser | null = null, creating = false): Promise<boolean> {
     // Hooks see no id while an entry is being created, and may hand back replacement data.
@@ -350,6 +378,7 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         if (code) issues.push({ path: "path", message: `is the address of a page built into the site (${code.label})` });
       }
     }
+    issues.push(...(await uniqueIssues(tx, def, id, data, issues)));
     if (issues.length > 0) throw new ValidationError(issues);
     for (const hooks of config.hooksFor(def.name)) data = (await hooks.beforeSave?.({ ...context, data })) ?? data;
     const stored = extractRefs(config, def.name, data);
@@ -810,6 +839,12 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         }
         for (const [name, fixed] of fixedFields(def.fields)) {
           if (fixed === "once" && options.values?.[name] !== undefined) data[name] = options.values[name];
+          else delete data[name];
+        }
+        // UNIQUE-1: the copy can't hold the entry's own value, so it is left empty or given its own.
+        for (const [name, field] of Object.entries(def.fields)) {
+          if (!field.options.unique || fixedOf(field)) continue;
+          if (options.values?.[name] !== undefined) data[name] = options.values[name];
           else delete data[name];
         }
         if (def.name === FRAGMENT_TYPE && typeof data.name === "string") data.name = `${data.name} (copy)`;

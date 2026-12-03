@@ -205,6 +205,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0197 — Keep exploring chooses by category, with live's exclusions](#0197--keep-exploring-chooses-by-category-with-lives-exclusions) | active. 2026-12-03. MORE-1 (v10's M66) |
 | [0198 — A fetched page carries its entry's dates; structured data is the site's, beside the SEO field's](#0198--a-fetched-page-carries-its-entrys-dates-structured-data-is-the-sites-beside-the-seo-fields) | active. 2026-12-03. LD-1, LD-2 (v10's M66) |
 | [0199 — The import merges entries that stand for one thing, and leaves out ones nothing refers to, by rules in the app's config](#0199--the-import-merges-entries-that-stand-for-one-thing-and-leaves-out-ones-nothing-refers-to-by-rules-in-the-apps-config) | active. 2026-12-03. IMP-7, IMP-8 (v10's M67) |
+| [0200 — A unique field is held by a lock on its value, not by a database constraint](#0200--a-unique-field-is-held-by-a-lock-on-its-value-not-by-a-database-constraint) | active. 2026-12-03. UNIQUE-1, UNIQUE-2 (v10's M67) |
 
 <!-- /index -->
 
@@ -2660,3 +2661,11 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Context:** the export holds 73 places twice or three times under one kind and slug (two delineations of a metro area), and 392 metro areas with no slug that nothing uses.
 - **Decision:** two import options. `merge` groups a model's entries by a key; the one most published entries refer to is kept (a tie: made later, then the lower id), references to the others are pointed at it as the entries are read, the others aren't loaded, and their names go into the kept one's list field. `dropUnreferenced` leaves out entries a rule names when nothing in the export refers to them. The plan is made from the analysis's index before anything is loaded, so it is the same on every run, and the report lists it.
 - **Alternatives:** merging in the database after the import, which a re-import would undo; keeping both and hiding one in the picker, which leaves answers split across two places.
+
+## 0200 — A unique field is held by a lock on its value, not by a database constraint
+
+**Status:** active. 2026-12-03. UNIQUE-1, UNIQUE-2 (v10's M67).
+
+- **Context:** the owner asked for fields that no two entries share (the Pyrite IDs first). The content comes from Builder, which holds some values twice, and the import loads what Builder has.
+- **Decision:** `unique: true` on a text, number or date field at the top of a type. Every write here checks it inside its transaction after a transaction lock on the type, field and value, as page addresses are held (SAFE-8): any stage of another entry counts, empty values don't, and values are compared as written. The refusal names the other entry, and the form links to it. Duplicate leaves the value out of the copy, asking for it when it is required; a restore to a value taken since is refused. The import loads both and lists each clash in its report. usafacts marks the agency's Pyrite ID; the others held twice wait until settled.
+- **Alternatives:** a unique index, which would make the import refuse Builder's own content and needs a migration per field; a check in the form only, which two saves at once could both pass.

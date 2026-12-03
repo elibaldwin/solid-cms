@@ -119,3 +119,12 @@ These are the site's words, not the editor's.
 - New (ROUTE-2), a page's address where a page built into the site is: "is the address of a page built into the site (Search)", after the field's label.
 - New (ROUTE-2), a redirect from one: "/search is a page built into the site, which always comes first.", beside "… is the address of a published page, which always comes first."
 - New (ROUTE-2), a link field's kinds: "A page built into the site", after "A web address" and "A page of this site", then a choice of those pages by their labels; for one the site no longer declares, "A page the site no longer has". A rich text link's "Link to" has "Built into the site" after "Web address" and "Page".
+
+## M67: asking before publishing, unique fields, and the import's places
+
+- New (HIST-3), an entry's history: a version the import published reads "Imported" as its kind; while it is the live one, "Current version · imported"; its note reads "· imported Dec 3, 2026" where others read "· version 3".
+- New (CONFIRM-1), Publish asks first, in a dialog titled "Publish “Mug”?" (or "Publish “Untitled”?"), with "Cancel", "Review changes" and "Publish". A first publish says "This page isn't live yet. Publishing puts it at /mugs." (or, with no address, "This entry isn't live yet. Publishing makes it live."); after that, "1 change goes live.", "3 changes go live." or "Your changes go live.", with "Counting the changes…" while it counts.
+- Changed (CONFIRM-1), the page editor's menu and command palette: "Publish…" in place of "Review and publish…"; "See what changed" also answers a search for "review".
+- New (CONFIRM-2), removing a redirect asks first, in a dialog titled "Remove the redirect from /old-mugs?", saying "Visitors to /old-mugs are sent to https://example.com/mugs." (or "…are sent to “Mugs” at /mugs.", or "It leads to “Mugs”, which isn't published.") and then "Once it's removed, the address leads nowhere.", with "Cancel" and "Remove redirect".
+- New (UNIQUE-1), a refusal for a unique field, after its label: "is already used by “Census Bureau”", the entry's name a link to it.
+- Changed (UNIQUE-1), the copy dialog when a type's required unique fields are asked for and it has no set-once ones: "The copy needs its own values for these." (with set-once ones it reads as before).

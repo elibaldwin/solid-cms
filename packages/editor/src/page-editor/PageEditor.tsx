@@ -7,7 +7,7 @@ import { Ellipsis, ExternalLink, FileDiff, Info, PanelLeft, PanelRight, Redo2, U
 import { For, Loading, Match, Show, Switch, createEffect, createMemo, createSignal, createStore, onSettled, snapshot, untrack } from "solid-js";
 import type { PageSummary } from "../api";
 import { DiscardDialog, UnpublishDialog } from "../content/ConfirmDialog";
-import { DeletePageDialog, DuplicateDialog, onceFields } from "../content/PageDialogs";
+import { DeletePageDialog, DuplicateDialog, copyFields } from "../content/PageDialogs";
 import { PublishDialog } from "../content/PublishDialog";
 import { ScheduleDialog } from "../content/ScheduleDialog";
 import { EntryStatus, saveLabel } from "../content/Status";
@@ -528,7 +528,7 @@ export function PageEditor(props: {
   const [asking, setAsking] = createSignal(false);
   const opened = (id: string) => env.router.navigate(isFragment() ? fragmentUrl(id) : `${env.basePath}/pages/${encodeURIComponent(id)}`);
   const duplicate = async () => {
-    if (Object.keys(onceFields(env.config.types.get(state.doc?.type ?? "")?.fields)).length > 0) return setAsking(true);
+    if (Object.keys(copyFields(env.config.types.get(state.doc?.type ?? "")?.fields)).length > 0) return setAsking(true);
     const made = await env.api.duplicateEntry(props.id);
     if (made.ok) opened(made.id);
     else toast?.show({ title: "Not copied", description: made.issues.map((issue) => issue.message).join("; "), tone: "danger" });

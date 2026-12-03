@@ -22,7 +22,7 @@ const product = type("product", {
 // An author's handle is their address on the site, given once (LOCK-1); their count of posts is the site's to keep (LOCK-2).
 const author = type(
   "author",
-  { name: f.text({ required: true }), bio: f.multiline(), handle: f.text({ once: true, help: "The end of the author's address, as in /authors/ada." }), posts: f.number({ system: true }) },
+  { name: f.text({ required: true }), bio: f.multiline(), handle: f.text({ once: true, unique: true, help: "The end of the author's address, as in /authors/ada." }), posts: f.number({ system: true }) },
   { group: "Writing" },
 );
 // When something starts, the day it is for, a spacing from the tokens, and data of any shape: an input of each kind (MODEL-3, EDIT-5).

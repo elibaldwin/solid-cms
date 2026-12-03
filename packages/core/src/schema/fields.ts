@@ -31,6 +31,11 @@ export interface FieldOptions<Stored> {
   once?: boolean;
   /** Never a person's (LOCK-2): a value the system makes, not asked for when making an entry and fixed after. */
   system?: boolean;
+  /**
+   * UNIQUE-1: no two entries of the type hold the same value, in any stage. Compared as written; any number may be
+   * empty. For text, number, date and date-and-time fields at the top of a type.
+   */
+  unique?: boolean;
 }
 
 /** Choices taken from what other fields of the same object refer to: a field of each entry, each value once (INPUT-1). */

@@ -326,6 +326,28 @@ test("IMP-7, IMP-8: entries merged into one aren't loaded and their references l
   }
 });
 
+test("UNIQUE-1: a value a unique field holds in two entries is loaded as Builder has it, and each is said in the report", async () => {
+  const module = (await import(join(app, "src/generated/config.ts"))) as Record<string, never>;
+  const types = (module.types as unknown as { name: string; fields: Record<string, { options: object }> }[]).map((def) =>
+    def.name === "question" ? { ...def, fields: { ...def.fields, title: { ...def.fields.title!, options: { ...def.fields.title!.options, unique: true } } } } : def,
+  );
+  const marked = defineConfig({ components: module.components, types: types as never, pages: module.pages, tokens: module.tokens, richText: { highlightThemes: module.highlightThemes } });
+  const fresh = await createTestDb({ template: schema });
+  try {
+    const other = createCms({ config: marked, db: fresh });
+    const ours = await other.create("question", { title: "Do rivers rise in spring?" });
+    const loaded = await load(source, { cms: other, mapping, analysis, index, state: emptyState(), models: ["topic", "question"] });
+    expect(await other.get(IDS.questionWithLegacy)).not.toBeNull();
+    expect(loaded.issues["value.not-unique.question.title"]?.count).toBe(1);
+    expect(loaded.issues["value.not-unique.question.title"]?.samples[0]).toBe(`Do rivers rise in spring?: ${[ours, IDS.questionWithLegacy].sort().join(", ")}`);
+    // A save here is refused, naming the entry that holds the value.
+    const refused = await other.save(ours, { title: "Do rivers rise in spring?" }).then(() => undefined, (error: { issues?: unknown[] }) => error.issues);
+    expect(refused).toEqual([{ path: "title", message: "is already used by “Do rivers rise in spring?”", entry: { id: IDS.questionWithLegacy, type: "question", label: "Do rivers rise in spring?" } }]);
+  } finally {
+    await fresh.close();
+  }
+});
+
 test("MODEL-2, MODEL-3: a model left out by name is listed with why, and one holding entries stops the load", async () => {
   const listed = await load(source, { cms, mapping, analysis, index, state, models: ["theme-color"], leaveOut: { "empty-model": "nothing reads it" } });
   expect(listed.issues["schema.left-out"]?.samples).toEqual(["empty-model: nothing reads it"]);
