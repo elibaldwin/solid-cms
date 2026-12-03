@@ -861,3 +861,31 @@ Asked which CDN to build the purge side against, whether a list is exact unless 
 Told that Cloudflare, Fastly, CloudFront, Akamai, Vercel and Netlify all take a header of tags and a purge call naming tags, and differ in the header's name, how many tags a page may carry (16 KB on Cloudflare and Fastly, 50 tags on CloudFront) and the purge call's batch size and rate: "ok yeah having an interface for different cdn provider adapters sounds like a good way to go. go ahead and write it up and start the session working".
 
 Now DEPS-1 to DEPS-4 as M71 and FRESH-1 to FRESH-3 and PURGE-1 to PURGE-3 as M72. Left for a later talk, on the owner's word: what a full purge does to the origin's load, and with it a deploy that purges less than everything.
+
+## 75. Solid looked back on, what a page sends, and the place picker as an island (2026-12-03)
+
+The owner: "I want to look back at the choice of Solid as a framework for the project; I initially picked it partially out of curiousity (because I hadn't used it in a project before) and partially because I thought that its fine-grained reactivity and support for islands could be a good fit. How do you think this has turned out? what has worked well or been challenging? Then I'm curious to look a bit at the code that gets bundled and sent for real pages on the site, how tree-shaking etc has worked out for components being used on pages, that kind of thing".
+
+Measured on a production build (this morning's, read against the measurement copy), each page loaded once in a headless browser and scrolled through:
+
+| Page | HTML, raw / brotli | Own JS, files / gzip | Island data |
+| --- | --- | --- | --- |
+| Home | 429 / 63 kB | 24 / 49 kB | 24 kB, 5 islands |
+| The trade article | 395 / 60 kB | 26 / 72 kB | 20 kB, 7 islands |
+| An answer (Rhode Island, unemployment) | 568 / 86 kB | 20 / 68 kB | 22 kB, 3 islands; and the picker's 123 kB of places and 7 kB script |
+| An explainer | 488 / 67 kB | 20 / 68 kB | 5 kB |
+| A guide | 343 / 51 kB | 19 / 69 kB | 11 kB |
+| Sign-up | 651 / 69 kB | 18 / 44 kB | 75 kB, 8 islands, 1,589 elements hydrated |
+| A tag index | 325 / 48 kB | none | none |
+| Not found | 305 / 45 kB | none | none |
+
+What it shows: only the 33 interactive components are built for the browser and a page loads only its own; any island costs about 30 kB gzip first (Solid's runtime is 26); the site's whole stylesheet is inline in every page (259 kB, about 40 compressed, the same bytes each time); an island's props are sent as data beside the markup drawn from them; and the built server sends HTML uncompressed.
+
+The owner, of the challenges listed: "in a way I like how things turned out without any existing UI libraries; having full control over all components is useful, and it's a cool reflection on how much is possible these days just with web standards." And: "while islands do seem limiting, not having client routing isn't a huge loss for this type of site, I think. for example on the real usafacts site we've ended up disabling NextJS's client routing because of issues we had with caching when self-hosting it. and browser view transitions (even if firefox is lagging on support) help a lot here". So client routing between published pages is not wanted.
+
+Then: "one other thing - could the answer page's picker have been written using solid code and/or an island? i don't remember why that ended up being built as a plain script". It could. DECISIONS 0163 gives no reason against one; the requirement's own words were "a small inline script" (PLACES-6, v8.18). When it was built (M46) an island had to be a block and the title's picker is drawn by the route; `PageIsland` (M64, TOP-1) has since lifted that. What is still missing: a page island can't keep static children, and an island's props are always a copy, so pickers sharing one list of places would each be sent it.
+
+The owner: "hmm what's the complexity on those platform changes? both sound reasonable at a glance to me and I like the idea of refactoring away from a one-off plain js script". Told they are two small additions to `@cms/solid`, that the same change would stop sign-up's archives sending 75 kB of cards the page already holds, and that an answer page with no island today would start loading Solid unless the picker loads on first use: "yeah go for it. this all sounds worthwhile to me".
+
+Now ISLAND-1 to ISLAND-6, as M73, after M72. The inline stylesheet is not in it: measured here, and not yet asked about.
+
