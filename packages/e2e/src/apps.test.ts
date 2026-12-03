@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { Glob } from "bun";
+import { runs } from "./runs";
 
 const apps = join(import.meta.dir, "..", "..", "..", "apps");
 /** What a command writes, which apps share by construction: migrations and generated schemas. */
@@ -48,8 +49,9 @@ test("TEST-3: verify checks every app's migrations: each app with a config has a
     if (!scripts["migrations:check"]) missing.push(app);
   }
   expect(missing).toEqual([]);
-  const verify = (JSON.parse(readFileSync(join(apps, "..", "package.json"), "utf8")) as { scripts: Record<string, string> }).scripts.verify!;
-  expect(verify).toContain("--filter './apps/*' migrations:check");
+  // verify is started through the guard, which holds its command (GUARD-1).
+  expect((JSON.parse(readFileSync(join(apps, "..", "package.json"), "utf8")) as { scripts: Record<string, string> }).scripts.verify).toBe("bun packages/e2e/src/guard-cli.ts verify");
+  expect(runs.verify!.cmd.join(" ")).toContain("--filter './apps/*' migrations:check");
 });
 
 // What a component may import from the CMS: the helper that marks text as editable in place, the image helper (PLAT-3)

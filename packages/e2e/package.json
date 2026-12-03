@@ -7,9 +7,12 @@
     ".": "./src/index.ts",
     "./progress": "./src/progress.ts"
   },
+  "bin": {
+    "cms-guard": "./src/guard-cli.ts"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "bun test --timeout 20000 src/apps.test.ts src/run.test.ts src/gate.test.ts src/motion.test.ts src/audit.test.ts src/requirements.test.ts src/regions.test.ts src/tracked.test.ts src/progress.test.ts && bun --bun vitest run"
+    "test": "bun test --timeout 20000 src/apps.test.ts src/run.test.ts src/gate.test.ts src/motion.test.ts src/audit.test.ts src/requirements.test.ts src/regions.test.ts src/tracked.test.ts src/progress.test.ts src/guard.test.ts && bun --bun vitest run"
   },
   "dependencies": {
     "@cms/editor": "workspace:*",

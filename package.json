@@ -17,8 +17,8 @@
     "db:reset": "bun scripts/db.ts reset",
     "db:seed": "bun scripts/db.ts seed",
     "db:psql": "bun scripts/db.ts psql",
-    "check": "bun scripts/check.ts",
-    "verify": "bun scripts/db.ts up --clean-tests && bun run typecheck && bun run lint && bun run --filter './apps/*' migrations:check && bun scripts/verify.ts",
+    "check": "bun packages/e2e/src/guard-cli.ts check",
+    "verify": "bun packages/e2e/src/guard-cli.ts verify",
     "screenshots": "bun scripts/screenshots.ts",
     "demo": "bun scripts/demo.ts"
   },

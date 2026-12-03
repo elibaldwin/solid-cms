@@ -216,6 +216,9 @@
     "packages/e2e": {
       "name": "@cms/e2e",
       "version": "0.0.0",
+      "bin": {
+        "cms-guard": "./src/guard-cli.ts",
+      },
       "dependencies": {
         "@cms/core": "workspace:*",
         "@cms/editor": "workspace:*",
