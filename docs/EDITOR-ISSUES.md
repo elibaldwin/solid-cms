@@ -818,3 +818,10 @@ The owner, with the guide tile fragment open in a made-up page (the tile selecte
 
 By design until now: with a fragment in scope, a click on the page around it does nothing, so the selection stays. Now PROTO-4, in M69.
 
+## 72. Charts that "couldn't be loaded" on the dev server (2026-12-03)
+
+The owner, of `/articles/us-trade-with-asia-a-snapshot`, with the chart "Share of total trade value (imports + exports) by country, 1999–2025" selected: "what's going wrong with this chart (and a few others on this page)?"
+
+Not the charts and not the content: the dev server on :4600 was answering 504 (Outdated Optimize Dep) for the Flourish library, so every chart drawn by script failed, on any page; the two charts in plain frames on the same page drew. A single spec run in the app (the build session's BRAND-1 test, at 09:00) had rewritten `node_modules/.vite`, which the dev server serves from. After a restart of :4600 all four charts on the page draw. A built site has no such cache, so this can't happen there.
+
+Now DEV-1, in M69: a spec run or a second server keeps its own cache folder.

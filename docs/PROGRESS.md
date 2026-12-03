@@ -264,6 +264,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - *Card icons (THUMB-4).* On an answer's Keep exploring, a Purple page's magnifying glass and a Green page's building are drawn in their banners' colours with their black lines, the same on the site and in the preview. The Page Icon's small thumbnail in the editor's panel still draws the stored file, in black.
   - *Left with the owner:* the date-and-time field shows and takes UTC without saying so (asked); the pale icon colours under For the owner (M67).
 - BRAND-1: M69 (v10.24, issue 70). Built: the editor's part (b20896b), the nine files (2e00e18) and their links (c47bb3e). Waiting on the spec owner's check on :4600.
+- DEV-1: M69 (v10.26, issue 72), a spec run or a second server never rewrites the dependency cache the app's dev server reads. Not started.
 - **M69 checked (2026-12-03), by the spec's owner; BRAND-2 and PROTO-4 done, BRAND-1's files open.** Built 2ee7db7 to 9643ef9. `verify` at 9643ef9: 24 of 24 in 5m21s. The look, on :4600 at 9643ef9, headless:
   - BRAND-2: the sign-in screen, the admin and the page editor carry the name USAFacts and the mark (drawn, 24 px) in the light and the dark theme; the accent is #E1197A with white text in light and #F03E94 with near-black text in dark, on Sign in and New page. The sign-in screen asks no host but this one.
   - BRAND-1: every public page looked at (/, /signup, /articles), the sign-in screen and the admin write the empty icon link and ask for no icon file. That is the open part.
