@@ -1,4 +1,5 @@
 import type { Block } from "@cms/core";
+import type { IconLink } from "@cms/host/render";
 import { absoluteUrl, seoMeta } from "@cms/seo";
 import { structuredData, type DatedPage } from "./structured-data";
 import { screenshot } from "./components/answer/chart";
@@ -11,6 +12,22 @@ export const SITE_HEAD = {
   // The share image live's layout names (its Builder asset), as the import keeps it in the library.
   image: "/media/fe61ae53697f4dc1a1ee15336f82cf29/open-graph-1200x630.png",
 };
+
+/**
+ * BRAND-1: live layout's icon links, in its order, to the files kept in public/ at live's paths. Its browserconfig.xml
+ * wasn't fetched, so the meta that names it is left out.
+ */
+export const SITE_ICONS: readonly IconLink[] = [
+  { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32x32.png" },
+  { rel: "icon", type: "image/png", sizes: "16x16", href: "/favicon-16x16.png" },
+  { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
+  { rel: "apple-touch-icon-precomposed", href: "/apple-touch-icon-precomposed.png" },
+  { rel: "apple-touch-icon-precomposed", sizes: "152x152", href: "/apple-touch-icon-152x152-precomposed.png" },
+  { rel: "mask-icon", href: "/safari-pinned-tab.svg", color: "#E1197A" },
+  { rel: "icon", type: "image/png", sizes: "192x192", href: "/android-chrome-192x192.png" },
+  { rel: "icon", type: "image/png", sizes: "512x512", href: "/android-chrome-512x512.png" },
+  { rel: "msapplication-TileImage", href: "/mstile-150x150.png" },
+];
 
 type Result = { page: DatedPage | null };
 

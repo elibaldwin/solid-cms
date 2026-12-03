@@ -7,7 +7,7 @@ import manifest from "virtual:solid-manifest";
 import App, { layoutBlocks } from "./App";
 import { fonts, siteCss } from "./design/css";
 import { finishPage } from "./finish";
-import { pageHead } from "./head";
+import { pageHead, SITE_ICONS } from "./head";
 import { pageVideoBannerBlocks } from "./components/basic/videoBanner";
 
 // FID-1: the fidelity tool's server marks each block and each part of the shell; readers' servers don't. It loads every
@@ -32,6 +32,7 @@ export const render = createRenderer({
   preload: fonts(),
   finishHtml: finishPage,
   meta: pageHead,
+  icon: SITE_ICONS,
   // LOAD-6: the preview is drawn in the browser, so its live charts take the key from here, as a page's take it from its markup.
   previewValues: () => ({ "flourish-key": process.env.FLOURISH_API_KEY || undefined }),
 });

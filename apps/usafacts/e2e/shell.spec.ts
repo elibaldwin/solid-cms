@@ -216,6 +216,46 @@ test("BRAND-2: the editor carries USAFacts' name, mark and magenta in both theme
   }
 });
 
+test("BRAND-1: USAFacts' icon links are on its pages and on the editor's tabs in live's order, each file answers from this host, and no icon is asked from another", async ({ browser, baseURL, page }) => {
+  const live = [
+    "icon image/png 32x32 /favicon-32x32.png",
+    "icon image/png 16x16 /favicon-16x16.png",
+    "apple-touch-icon - 180x180 /apple-touch-icon.png",
+    "apple-touch-icon-precomposed - - /apple-touch-icon-precomposed.png",
+    "apple-touch-icon-precomposed - 152x152 /apple-touch-icon-152x152-precomposed.png",
+    "mask-icon - - /safari-pinned-tab.svg #E1197A",
+    "icon image/png 192x192 /android-chrome-192x192.png",
+    "icon image/png 512x512 /android-chrome-512x512.png",
+    "msapplication-TileImage - - /mstile-150x150.png",
+  ];
+  const icons = (html: string) =>
+    [...html.matchAll(/<link\b[^>]*>/g)]
+      .map(([tag]) => Object.fromEntries([...tag.matchAll(/([a-z-]+)="([^"]*)"/g)].map(([, name, value]) => [name, value])) as Record<string, string | undefined>)
+      .filter((link) => /icon|TileImage/.test(link.rel ?? ""))
+      .map((link) => [link.rel, link.type ?? "-", link.sizes ?? "-", link.href, link.color].filter(Boolean).join(" "));
+  const elsewhere: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.origin !== new URL(baseURL!).origin && /favicon|touch-icon|android-chrome|mstile|pinned-tab|browserconfig/.test(url.pathname)) elsewhere.push(url.pathname);
+  });
+  await page.goto("/answers/tide/port-wren");
+  for (const path of ["/answers/tide/port-wren", "/admin", "/admin/opening"]) expect([path, icons(await (await page.request.get(path)).text())]).toEqual([path, live]);
+  await page.goto("/admin");
+  const signedOut = await browser.newContext({ baseURL });
+  try {
+    const signIn = await signedOut.request.get("/admin/login");
+    expect(icons(await signIn.text())).toEqual(live);
+  } finally {
+    await signedOut.close();
+  }
+  for (const line of live) {
+    const href = line.split(" ").find((part) => part.startsWith("/"))!;
+    const answer = await page.request.get(href);
+    expect([href, answer.status(), answer.headers()["content-type"]]).toEqual([href, 200, expect.stringMatching(href.endsWith(".svg") ? /^image\/svg\+xml/ : /^image\/png/)]);
+  }
+  expect(elsewhere).toEqual([]);
+});
+
 test("PROTO-4: in each of the fragment preview's views a click outside the fragment selects nothing and changes nothing else, and then nothing of the editor's is drawn on it until the pointer is over it", async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.goto(`/admin/fragments/s${"30".padStart(31, "0")}`);
