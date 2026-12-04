@@ -11,7 +11,7 @@ import { datawrapperFrames } from "../../hosts";
  * then its box holds the height the code gives, else live's defaults, with a skeleton in it (LOAD-1); one that doesn't
  * answer says so (LOAD-3); without script, the image the code names (LOAD-4).
  */
-export default function Datawrapper(props: { embedScript?: string; hideHeaderFooter?: boolean; hideLogo?: boolean; id?: string; class?: string }) {
+export default function Datawrapper(props: { embedScript?: string; hideHeaderFooter?: boolean; hideLogo?: boolean; inCard?: boolean; id?: string; class?: string }) {
   const chart = () => readDatawrapper(props.embedScript);
   // Framed only when the hosts Datawrapper's frame asks are allowed (src/hosts.ts).
   const address = () => (datawrapperFrames ? datawrapperAddress(chart().id, { plain: props.hideHeaderFooter, hideLogo: props.hideLogo }) : undefined);
@@ -40,7 +40,7 @@ export default function Datawrapper(props: { embedScript?: string; hideHeaderFoo
       style={{ ...skeletonHeights({ mobile: height(), tablet: height(), desktop: height() }), "--uf-embed-height": height() ? `${height()}px` : undefined }}
     >
       {address() ? <iframe ref={frame} class="uf-embed-frame" title={chart().alt || "Chart"} scrolling="no" /> : undefined}
-      <ChartLoad retry={() => setAttempt((count) => count + 1)} noscript={chart().image ? <img class="uf-chart-image" src={chart().image} alt={chart().alt ?? ""} loading="lazy" /> : undefined} />
+      <ChartLoad retry={props.inCard ? undefined : () => setAttempt((count) => count + 1)} noscript={chart().image ? <img class="uf-chart-image" src={chart().image} alt={chart().alt ?? ""} loading="lazy" /> : undefined} />
     </div>
   );
 }

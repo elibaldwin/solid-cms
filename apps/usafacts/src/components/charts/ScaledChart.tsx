@@ -11,7 +11,7 @@ const DESIGN_WIDTH = 768;
 function Chart(props: { chart: PickedChart }) {
   const chart = () => props.chart;
   return (
-    <Show when={chart().kind === "flourish"} fallback={<Show when={chart().kind === "flourish-embed"} fallback={<Datawrapper embedScript={chart().embedScript} hideHeaderFooter={chart().hideHeaderFooter} hideLogo={chart().hideLogo} />}><FlourishEmbed flourishId={chart().flourishId} flourishType={chart().flourishType === "story" ? "story" : "visualisation"} /></Show>}>
+    <Show when={chart().kind === "flourish"} fallback={<Show when={chart().kind === "flourish-embed"} fallback={<Datawrapper embedScript={chart().embedScript} hideHeaderFooter={chart().hideHeaderFooter} hideLogo={chart().hideLogo} inCard />}><FlourishEmbed flourishId={chart().flourishId} flourishType={chart().flourishType === "story" ? "story" : "visualisation"} inCard /></Show>}>
       <FlourishLive json={chart().json} remoteJsonUrl={chart().remoteJsonUrl} id={chart().json || chart().remoteJsonUrl ? undefined : chart().id} card={{ near: true }} />
     </Show>
   );

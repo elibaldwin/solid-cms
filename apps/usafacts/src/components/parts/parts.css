@@ -594,7 +594,7 @@ span.uf-archive-item .uf-archive-arrow {
 .uf-help .uf-basic-card > .uf-basic-card-foot {
   margin-top: auto;
 }
-.uf-help a.uf-basic-card:is(:hover, :focus-visible) {
+.uf-help :is(a.uf-basic-card, .uf-basic-card[data-linked]):is(:hover, :focus-visible, :has(> .uf-basic-card-link:focus-visible)) {
   background: var(--color-button-semi-light);
 }
 .uf-help-search {

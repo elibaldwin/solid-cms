@@ -165,6 +165,19 @@ await page(22, "Spotlights", "/shore/spotlights", [
   spotlight("spot-image", { chartTitle: "Tide charts", chartImage: { asset: id(1) } }),
   spotlight("spot-answer", { page: id(16), description: "Spring tides run highest.", chartImage: { asset: id(1) } }),
 ]);
+// NEST-2: a card that is a link, whose words hold a link of their own.
+await page(24, "A card with a link", "/shore/card-with-link", [
+  {
+    id: "linked-card",
+    type: "BasicCard",
+    props: {
+      type: "Large",
+      url: "/shore/tide-pools",
+      title: doc("Wondering how the tides turned?"),
+      description: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "We charted every pool, and " }, { type: "text", text: "kept the kelp counts here.", marks: [{ type: "link", attrs: { href: "/shore/kelp-forests" } }] }] }] },
+    },
+  },
+]);
 // SPOT-2: a spotlight that picked a chart by its data address, on a page of its own: its test keeps the data first, so
 // the server never asks the remote host for it.
 await page(23, "Spotlight by address", "/shore/spotlight-remote", [

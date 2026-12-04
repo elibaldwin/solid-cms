@@ -50,13 +50,9 @@
 .uf-scaled-chart-content iframe {
   width: 100%;
 }
-/* A chart that can't be drawn says so at the text's own size across the pane, not scaled with the chart, and offers no
-   "Try again": nothing in a card's chart can be reached (SPOT-2). */
+/* A chart that can't be drawn says so at the text's own size across the pane, not scaled with the chart (SPOT-2). */
 .uf-scaled-chart:has(.uf-chart-box[data-state="failed"]) > .uf-scaled-chart-content {
   width: 100%;
   transform: none;
   margin-bottom: 0;
-}
-.uf-scaled-chart .uf-chart-retry {
-  display: none;
 }

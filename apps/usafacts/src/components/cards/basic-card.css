@@ -34,12 +34,26 @@
   text-decoration: none;
   transition: background-color 0.15s, box-shadow 0.15s;
 }
-a.uf-basic-card:is(:hover, :focus-visible) {
+:is(a.uf-basic-card, .uf-basic-card[data-linked]):is(:hover, :focus-visible, :has(> .uf-basic-card-link:focus-visible)) {
   background: var(--color-button-semi-light);
 }
 /* The live card's ring is the outline-focus one: 4 px off. */
-a.uf-basic-card:focus-visible {
+:is(a.uf-basic-card, .uf-basic-card-link):focus-visible {
   outline-offset: var(--spacing-base-M);
+}
+/* NEST-2: a card whose words hold a link is a box. Its link is laid over it, and the words' links lie above that, as
+   do its words in the editor's preview, to be typed into. */
+.uf-basic-card[data-linked] {
+  position: relative;
+}
+.uf-basic-card-link {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.uf-basic-card[data-linked] :is(a:not(.uf-basic-card-link), [data-cms-edit]) {
+  position: relative;
+  z-index: 1;
 }
 .uf-basic-card-text {
   display: flex;
@@ -148,7 +162,7 @@ a.uf-basic-card:focus-visible {
   border-left: 0.75rem solid var(--palette-magenta-500);
   background: var(--color-background-light);
 }
-a.uf-basic-card[data-type="stripe"]:is(:hover, :focus-visible) {
+:is(a.uf-basic-card, .uf-basic-card[data-linked])[data-type="stripe"]:is(:hover, :focus-visible, :has(> .uf-basic-card-link:focus-visible)) {
   background: var(--color-background-light);
   box-shadow: var(--shadow-app);
 }
@@ -171,7 +185,7 @@ a.uf-basic-card[data-type="stripe"]:is(:hover, :focus-visible) {
   padding: var(--spacing-M);
   background: var(--color-primary-on-dark);
 }
-a.uf-basic-card[data-type="highlighted"]:is(:hover, :focus-visible) {
+:is(a.uf-basic-card, .uf-basic-card[data-linked])[data-type="highlighted"]:is(:hover, :focus-visible, :has(> .uf-basic-card-link:focus-visible)) {
   background: var(--color-button-extra-light);
 }
 .uf-basic-card[data-type="highlighted"] .uf-basic-card-title {
@@ -190,7 +204,7 @@ a.uf-basic-card[data-type="highlighted"]:is(:hover, :focus-visible) {
 .uf-basic-card[data-type="colorful"][data-color="blue"] { --card-bg: var(--palette-blue-500); --card-hover: var(--palette-blue-600); }
 .uf-basic-card[data-type="colorful"][data-color="olive"] { --card-bg: var(--palette-olive-500); --card-hover: var(--palette-olive-600); }
 .uf-basic-card[data-type="colorful"][data-color="purple"] { --card-bg: var(--palette-purple-500); --card-hover: var(--palette-purple-600); }
-a.uf-basic-card[data-type="colorful"]:is(:hover, :focus-visible) {
+:is(a.uf-basic-card, .uf-basic-card[data-linked])[data-type="colorful"]:is(:hover, :focus-visible, :has(> .uf-basic-card-link:focus-visible)) {
   background: var(--card-hover);
 }
 .uf-basic-card[data-type="colorful"] :is(.uf-basic-card-title, .uf-basic-card-description) {

@@ -152,7 +152,7 @@ export default function FlourishLive(props: {
       <div ref={root} class="uf-flourish uf-chart-box" style={skeletonHeights(props.skeletonHeight)}>
         <div ref={box} class="uf-flourish-live" />
         <ChartLoad
-          retry={() => setAttempt((count) => count + 1)}
+          retry={props.card ? undefined : () => setAttempt((count) => count + 1)}
           skeleton={{ "data-flourish-key": live() ? key : undefined }}
           noscript={
             <Show

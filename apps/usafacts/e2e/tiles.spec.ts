@@ -3,6 +3,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { basename, dirname } from "node:path";
 import type { Frame, Page, Route } from "@playwright/test";
 import { keptFile } from "@cms/host/remote";
+import { describeNested, nestedControls } from "@cms/e2e/nested";
 import { e2eDatabase, expect, openEditor, test } from "@cms/e2e";
 import { CHART_DATA, pageHosts } from "../src/hosts";
 
@@ -128,6 +129,29 @@ test("SPOT-3: a spotlight of an answer links to the answer and draws its title, 
   await expect(card.getByRole("link")).toHaveAttribute("href", "/answers/tides/port-wren");
   await expect(card.getByRole("heading", { level: 3 })).toHaveText("How high do the tides run in Port Wren?");
   await expect(card.locator(".uf-spotlight-description")).toHaveText("Spring tides run highest.");
+});
+
+test("NEST-1: a card that is one link holds no link or control, as sent: a chart in a spotlight or an answer card has no \"Try again\"", async ({ request }) => {
+  for (const path of ["/shore/spotlights", "/shore/spotlight-remote", "/shore/card-with-link"]) {
+    const html = await (await request.get(path)).text();
+    expect(describeNested(nestedControls(html)), path).toEqual([]);
+  }
+});
+
+test("NEST-2: a linked card whose words hold a link is one box: a press on it goes to the card's page, a press on the link to the link's", async ({ page }) => {
+  await page.goto("/shore/card-with-link");
+  const card = page.locator("#linked-card");
+  await expect(page.locator(".uf-basic-card")).toHaveCount(1);
+  const link = card.getByRole("link", { name: "kept the kelp counts here." });
+  const [cardBox, linkBox] = [(await card.boundingBox())!, (await link.boundingBox())!];
+  expect(linkBox.y).toBeGreaterThan(cardBox.y);
+  expect(linkBox.y + linkBox.height).toBeLessThan(cardBox.y + cardBox.height);
+  await expect(card.getByRole("link", { name: "Wondering how the tides turned?" })).toHaveAttribute("href", "/shore/tide-pools");
+  await link.click();
+  await expect(page).toHaveURL(/\/shore\/kelp-forests$/);
+  await page.goBack();
+  await page.mouse.click(cardBox.x + 12, cardBox.y + 12);
+  await expect(page).toHaveURL(/\/shore\/tide-pools$/);
 });
 
 test("MARK-1: a highlight on words with a size of their own is as tall as them, one highlight, on the page, in the preview and while the text is edited", async ({ page }) => {

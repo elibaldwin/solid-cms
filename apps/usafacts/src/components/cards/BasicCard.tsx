@@ -46,7 +46,15 @@ function Text(props: { class: string; prop: string; doc?: RichTextValue }) {
   );
 }
 
-/** The card as a link to its page when it has one, else a box. */
+type Node = { content?: Node[]; text?: string; marks?: { type: string }[] };
+const nodesOf = (node: Node | undefined): Node[] => (node ? [node, ...(node.content ?? []).flatMap(nodesOf)] : []);
+const holdsLink = (doc: RichTextValue | undefined) => nodesOf(doc as Node | undefined).some((node) => node.marks?.some((mark) => mark.type === "link"));
+const textOf = (doc: RichTextValue | undefined) => nodesOf(doc as Node | undefined).map((node) => node.text ?? "").join("").trim();
+
+/**
+ * The card as a link to its page when it has one, else a box. When its words hold a link, the card is a box with its
+ * link laid over it and the words' links above that, as HTML has no link inside a link (NEST-1, NEST-2).
+ */
 function Surface(props: { card: Props; kind: string; button: boolean; children: JSX.Element }) {
   const color = () => (props.kind === "Colorful" && COLORS.has(props.card.color ?? "") ? props.card.color!.toLowerCase() : undefined);
   return (
@@ -58,17 +66,34 @@ function Surface(props: { card: Props; kind: string; button: boolean; children: 
         </div>
       }
     >
-      <a
-        id={props.card.id}
-        class={["uf-basic-card", props.card.class]}
-        data-type={props.kind.toLowerCase()}
-        data-color={color()}
-        href={publicHref(props.card.url)}
-        target={props.card.openInNewWindow ? "_blank" : undefined}
-        rel={props.card.openInNewWindow ? "noopener" : undefined}
+      <Show
+        when={holdsLink(props.card.title) || holdsLink(props.card.description)}
+        fallback={
+          <a
+            id={props.card.id}
+            class={["uf-basic-card", props.card.class]}
+            data-type={props.kind.toLowerCase()}
+            data-color={color()}
+            href={publicHref(props.card.url)}
+            target={props.card.openInNewWindow ? "_blank" : undefined}
+            rel={props.card.openInNewWindow ? "noopener" : undefined}
+          >
+            {props.children}
+          </a>
+        }
       >
-        {props.children}
-      </a>
+        <div id={props.card.id} class={["uf-basic-card", props.card.class]} data-type={props.kind.toLowerCase()} data-color={color()} data-linked="">
+          {props.children}
+          <a
+            class="uf-basic-card-link"
+            href={publicHref(props.card.url)}
+            target={props.card.openInNewWindow ? "_blank" : undefined}
+            rel={props.card.openInNewWindow ? "noopener" : undefined}
+          >
+            <span class="uf-visually-hidden">{textOf(props.card.title) || "Read more"}</span>
+          </a>
+        </div>
+      </Show>
     </Show>
   );
 }

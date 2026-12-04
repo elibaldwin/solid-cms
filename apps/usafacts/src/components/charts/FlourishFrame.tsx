@@ -13,7 +13,7 @@ import { flourishHeight, startFrame } from "./frame";
  * `started` frames it at once and doesn't follow its height, for a part of the page that isn't an island (the viz lab's
  * banner).
  */
-export default function FlourishFrame(props: { flourishId?: unknown; type?: unknown; skeletonHeight?: SkeletonHeight; title?: string; started?: boolean; id?: string; class?: string }) {
+export default function FlourishFrame(props: { flourishId?: unknown; type?: unknown; skeletonHeight?: SkeletonHeight; title?: string; started?: boolean; inCard?: boolean; id?: string; class?: string }) {
   const chart = useChart();
   const address = () => flourishAddress(props.flourishId, props.type);
   const [attempt, setAttempt] = createSignal(0);
@@ -35,7 +35,7 @@ export default function FlourishFrame(props: { flourishId?: unknown; type?: unkn
   return (
     <div ref={root} id={props.id} class={["uf-embed", "uf-chart-box", props.class]} data-kind="flourish" data-state={props.started ? "drawn" : undefined} style={skeletonHeights(props.skeletonHeight)}>
       {address() ? <iframe ref={frame} class="uf-embed-frame" title={props.title || chart.title || "Chart"} src={props.started ? address() : undefined} scrolling="no" /> : undefined}
-      <ChartLoad retry={() => setAttempt((count) => count + 1)} noscript={chart.image?.url ? <Image asset={chart.image} alt={chart.title ?? ""} class="uf-chart-image" /> : undefined} />
+      <ChartLoad retry={props.inCard ? undefined : () => setAttempt((count) => count + 1)} noscript={chart.image?.url ? <Image asset={chart.image} alt={chart.title ?? ""} class="uf-chart-image" /> : undefined} />
     </div>
   );
 }
