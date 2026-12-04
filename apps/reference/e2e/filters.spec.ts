@@ -7,13 +7,20 @@ import { expect, test } from "@cms/e2e";
 test.describe.configure({ mode: "serial" });
 
 const asDesigner = (page: Page) => page.context().request.post("/admin/login", { form: { username: "designer", password: "designer" } });
-const savePreference = (page: Page, key: string, value: unknown) => page.request.post("/admin/api/savePreference", { headers: { "x-cms-editor": "1" }, data: { args: [key, value] } });
+const savePreference = async (page: Page, key: string, value: unknown) => {
+  const response = await page.request.post("/admin/api/savePreference", { headers: { "x-cms-editor": "1" }, data: { args: [key, value] } });
+  expect(response.ok(), `savePreference ${key}`).toBe(true);
+};
+// The list saves a preference without waiting for it: the test waits for its answer before it leaves the page.
+const saving = (page: Page, key: string) =>
+  page.waitForResponse((response) => response.url().endsWith("/admin/api/savePreference") && (response.request().postData() ?? "").includes(`"${key}"`));
 const names = (page: Page) => page.locator("tbody tr td:nth-child(2)");
 const status = (page: Page) => page.locator(".cms-pager").getByRole("status");
 
 test.beforeEach(async ({ page }) => {
   await asDesigner(page);
   await savePreference(page, "list.saved.product", []);
+  await savePreference(page, "list.columns.product", []);
 });
 
 test("FILTER-5, FILTER-2, COND-1, COND-2, COND-3, COND-4, COND-5: Add filter adds a condition set where it stands, all of or any of is asked at two, Add group adds one level down, with the keyboard alone", async ({ page }) => {
@@ -142,10 +149,15 @@ test("FILTER-6 and FILTER-8: a saved search keeps the whole view, older ones sti
   // One saved before filters: the words and the order.
   await savePreference(page, "list.saved.product", [{ name: "Bottles", search: "bott", field: "price", direction: "desc" }]);
   await page.goto("/admin/content/product?f=category.anyOf:cat-travel&sort=price.desc");
+  await expect(page.locator("thead th")).toHaveText([/^$/, /^name/i, /^slug/i, /^price/i, /^description/i, /^Last changed/, /^Status/]);
   await page.getByRole("button", { name: "Columns" }).click();
+  const columnsSaved = saving(page, "list.columns.product");
   await page.getByRole("listbox", { name: "Columns" }).getByRole("option", { name: "Slug" }).click();
+  expect((await columnsSaved).ok()).toBe(true);
   await page.keyboard.press("Escape");
+  const searchSaved = saving(page, "list.saved.product");
   await page.getByRole("button", { name: "Save search" }).click();
+  expect((await searchSaved).ok()).toBe(true);
   const saved = page.getByRole("navigation", { name: "Saved searches" });
   await expect(saved.getByRole("button", { name: "Category is Travel", exact: true })).toHaveAttribute("aria-pressed", "true");
 
@@ -154,7 +166,7 @@ test("FILTER-6 and FILTER-8: a saved search keeps the whole view, older ones sti
   await expect(page.getByRole("searchbox", { name: "Search products" })).toHaveValue("bott");
   await expect(names(page)).toHaveText(["Water bottle"]);
   await saved.getByRole("button", { name: "Category is Travel", exact: true }).click();
-  await expect(page).toHaveURL(/f=category\.anyOf%3Acat-travel&sort=price\.desc&cols=name%2Cprice%2Cdescription/);
+  await expect(page).toHaveURL(/f=category\.anyOf%3Acat-travel&sort=price\.desc&cols=name%2Cprice%2Cdescription%2C%24updatedAt$/);
   await expect(page.locator("thead th")).toHaveText([/^$/, /^name/i, /^price/i, /^description/i, /^Last changed/, /^Status/]);
   await expect(names(page).first()).toHaveText("Lanyard");
 
