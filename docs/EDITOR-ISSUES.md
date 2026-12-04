@@ -1180,6 +1180,8 @@ It is that. Measured at 1295 and in the editor:
 
 PROSE-6 and SAME-5 (v10.59), as M85.
 
+Settled in M85: the import leaves out a heading with nothing in it, the page ends a block as the editor does, and after the re-import the text is 20 px under its heading before the click and while editing.
+
 ## 99. The outline around an accordion item's text while it is edited (2026-12-04)
 
 The owner, with the editing element selected in the fourth item of the Dropdown list on `/claude-connector` ("What is USAFacts?"): "there's kind of an odd focus outline on this text when editing it within the accordion component".
@@ -1191,3 +1193,5 @@ Measured in the editor's preview:
 - Beside it, and mine, not the owner's words: the selected block's blue outline is the list's own box, 844 wide, and the items reach 20 px past it on each side. Its left line runs down the first letters of every item and its right line through the chevrons.
 
 RING-1 and RING-2 (v10.59), as M85.
+
+Settled in M85: the preview draws the dashed outline on its overlay around the text's own box, and a block's outline takes in what is directly inside its root.
