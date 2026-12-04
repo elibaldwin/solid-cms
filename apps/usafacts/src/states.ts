@@ -95,7 +95,7 @@ export const states: Readonly<Record<string, ComponentState>> = {
   FancyCard: { state: "simplified", note: "The chat (PCM) variant's link to the AI chat isn't made: a card without an address of its own isn't a link (QUIET-3). Its analytics event isn't sent." },
   SpotlightArticle: {
     state: "simplified",
-    note: "Read through its reference (REL-3). The chart is a picture: the block's chart image, else the one a Datawrapper chart's stored code names. A Flourish chart (by id or embed) isn't drawn until Flourish by id is (CHART-6): its card shows the caption on grey. The page is an article, so there is no place in its title to draw.",
+    note: "Read through its reference (REL-3). The page is an article, so there is no place in its title to draw.",
   },
   MediaMentionCard: { state: "simplified", note: "The old {{text}} marker for highlights isn't read: the import keeps highlights as marks. Clicks aren't tracked." },
   AnswerCarousel: { state: "simplified", note: "An island (COMP-2), read through its references (REL-3). A fact fades in place; the live site's sliding, and its repeating of short lists to fill the band, are left out. No impression analytics." },

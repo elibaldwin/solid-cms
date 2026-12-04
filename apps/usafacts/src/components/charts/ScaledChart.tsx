@@ -1,7 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { Show, createSignal, onSettled } from "solid-js";
 import Datawrapper from "./Datawrapper";
-import Flourish from "./Flourish";
 import FlourishEmbed from "./FlourishEmbed";
 import FlourishLive from "../answer/FlourishLive";
 import type { PickedChart } from "../cards/featured";
@@ -13,9 +12,7 @@ function Chart(props: { chart: PickedChart }) {
   const chart = () => props.chart;
   return (
     <Show when={chart().kind === "flourish"} fallback={<Show when={chart().kind === "flourish-embed"} fallback={<Datawrapper embedScript={chart().embedScript} hideHeaderFooter={chart().hideHeaderFooter} hideLogo={chart().hideLogo} />}><FlourishEmbed flourishId={chart().flourishId} flourishType={chart().flourishType === "story" ? "story" : "visualisation"} /></Show>}>
-      <Show when={chart().json || chart().remoteJsonUrl} fallback={<Flourish idInput={chart().id as number} />}>
-        <FlourishLive json={chart().json} remoteJsonUrl={chart().remoteJsonUrl} card={{}} />
-      </Show>
+      <FlourishLive json={chart().json} remoteJsonUrl={chart().remoteJsonUrl} id={chart().json || chart().remoteJsonUrl ? undefined : chart().id} card={{ near: true }} />
     </Show>
   );
 }
@@ -23,7 +20,8 @@ function Chart(props: { chart: PickedChart }) {
 /**
  * A picked chart drawn live inside a card, as live's spotlight chart: laid out at a design width (or the card's, when
  * wider) and scaled down to fit the card's width and its height cap, never up. It can't be reached by pointer or
- * keyboard, so the card stays one link. The box sizes to the scaled chart.
+ * keyboard, so the card stays one link. A box with a height cap sizes to the scaled chart; one with a fixed height
+ * centres it. A Flourish chart picked by its id is drawn with the Live API, as live's is (SPOT-1).
  */
 export function ScaledChart(props: { chart: PickedChart; class?: string }): JSX.Element {
   const [width, setWidth] = createSignal(DESIGN_WIDTH);
@@ -65,3 +63,5 @@ export function ScaledChart(props: { chart: PickedChart; class?: string }): JSX.
     </div>
   );
 }
+
+export default ScaledChart;

@@ -62,7 +62,7 @@ export const CAUSES: readonly Cause[] = [
   },
   {
     component: "SpotlightArticle",
-    cause: "Live's spotlights are newer than the export (other copy, a title the export's card lacks) and hold Flourish frames, which live's script sizes.",
+    cause: "Live's spotlights are newer than the export (other copy, a title the export's card lacks).",
   },
   {
     component: "AutoplayCarousel",
@@ -178,7 +178,7 @@ export const CAUSES: readonly Cause[] = [
   { component: "PhotoBanner", kind: "height", paths: ["/data-we-depend-on"], cause: "Live's banner holds a Common Ninja widget from raw HTML, which this build doesn't load (QUIET-2)." },
   { component: "between", kind: "height", paths: ["/articles/how-much-does-the-government-spend-on-medicare"], at: /only live: Missing symbol/, cause: "Live draws a symbol the export doesn't hold; this build keeps a marker that draws nothing on the page." },
   { component: "Interactive Inflation Calculator", kind: "height", cause: "Live's page is newer than the export: it is built from the date picker and item selector blocks, with charts; this build draws the export's older calculator." },
-  { component: "SpotlightArticle", kind: "height", cause: "Live's spotlights are newer than the export (other copy) and hold Flourish frames, which live's script sizes." },
+  { component: "SpotlightArticle", kind: "height", cause: "Live's spotlights are newer than the export (other copy)." },
   { component: "BasicCard", kind: "height", paths: ["/articles/ask-an-analyst/the-clock-on-congressional-sessions-analyst-notes"], cause: "Live draws 32 px between the card's two paragraphs, which the export stores with nothing between, and live's recorded HTML doesn't hold the card: where it comes from can't be read." },
   { component: "Image", kind: "height", paths: ["/articles/ask-an-analyst/the-clock-on-congressional-sessions-analyst-notes"], cause: "Builder's image box takes its stored aspect ratio; the import leaves that ratio out (option.dropped.Image), so the picture's box is its own shape." },
   { component: "AnimatedHeadlineRotation", kind: "height", cause: "The rotating headline was on another word, of another length, when each side was read." },

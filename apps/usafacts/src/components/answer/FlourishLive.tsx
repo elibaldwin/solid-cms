@@ -22,9 +22,11 @@ const CSV_CHARS = 100_000;
 export default function FlourishLive(props: {
   json?: unknown;
   remoteJsonUrl?: unknown;
+  /** A published visualisation drawn by its id, as live's spotlight and featured charts draw one (SPOT-1). */
+  id?: unknown;
   skeletonHeight?: SkeletonHeight;
   /** A chart that is part of a card: no download menu and no data table, and its picture shown until it has drawn. */
-  card?: { image?: string; alt?: string; simplified?: boolean };
+  card?: { image?: string; alt?: string; simplified?: boolean; near?: boolean };
 }) {
   const chart = useChart();
   // The key is read on the server, and handed to the page with the chart that needs it, or to the editor's preview (LOAD-6).
@@ -36,7 +38,8 @@ export default function FlourishLive(props: {
   const href = () => chartHref(props.remoteJsonUrl);
   const rows = () => chartRows(json());
   const columns = () => Object.keys(rows()?.[0] ?? {});
-  const live = () => Boolean(key && (json() || href()));
+  const visualisation = () => (typeof props.id === "number" ? { base_visualisation_id: String(props.id) } : undefined);
+  const live = () => Boolean(key && (json() || href() || visualisation()));
   const csv = () => {
     if (chart.csv) return chart.csv;
     const found = rows();
@@ -73,8 +76,8 @@ export default function FlourishLive(props: {
     () => {
       attempt();
       // A plain copy: in the editor's preview the content is reactive, and Flourish posts it to its frame (LOAD-6).
-      const source = json() ?? href();
-      return { source: typeof source === "object" ? (JSON.parse(JSON.stringify(source)) as FlourishJson) : source, card: Boolean(props.card), simplified: props.card?.simplified };
+      const source = json() ?? href() ?? visualisation();
+      return { source: typeof source === "object" ? (JSON.parse(JSON.stringify(source)) as FlourishJson) : source, card: Boolean(props.card) && !props.card?.near, simplified: props.card?.simplified };
     },
     ({ source, card, simplified }) => {
       if (!root || !box) return;
@@ -118,8 +121,8 @@ export default function FlourishLive(props: {
         const title = figure.closest("figure")?.querySelector(".uf-chart-title")?.textContent;
         if (title) live.iframe?.setAttribute("title", title);
       };
-      // A card's chart starts with the card, as live's does: a carousel's slides beside the screen draw too. So does
-      // one tried again, which is in view.
+      // A carousel's chart starts with the card, as live's does: its slides beside the screen draw too. So does one
+      // tried again, which is in view. A chart scaled into a card waits until it nears the viewport, as live's does.
       if (card || figure.dataset.state === "failed") {
         start().catch(fail);
         return () => {

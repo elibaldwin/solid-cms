@@ -36,6 +36,8 @@ export const islands = {
   Counter: lazy(() => import("./components/parts/Counter")),
   Archive: lazy(() => import("./components/parts/Archive")),
   FeaturedVisualization: lazy(() => import("./components/cards/FeaturedVisualization")),
+  // A spotlight card's picked chart, the one part of the card that runs (SPOT-1).
+  ScaledChart: lazy(() => import("./components/charts/ScaledChart")),
   InteractiveChartWrapper: lazy(() => import("./components/charts/InteractiveChartWrapper")),
   // The pickers' sheet, drawn by the answer and explainer titles and the location card (ISLAND-3).
   Picker: lazy(() => import("./components/answer/Picker")),

@@ -1,6 +1,7 @@
 import { PageIsland, shared } from "@cms/solid";
 import type { JSX } from "@solidjs/web";
-import { createMemo } from "solid-js";
+import { createMemo, createUniqueId } from "solid-js";
+import type { PickedChart } from "./components/cards/featured";
 import { PAGE_VIDEO_BANNER, pageVideoBanner } from "./components/basic/videoBanner";
 import type { PickMissing } from "./components/answer/Picker";
 import type { PlaceBlock } from "./components/answer/places";
@@ -49,4 +50,17 @@ export function PickerIsland(props: { id: string; label: string; hint: string; p
       {props.children}
     </PageIsland>
   );
+}
+
+/** A picked chart scaled into a card, as an island inside a card that is otherwise static (SPOT-1). */
+export function ChartIsland(props: { chart: PickedChart; class?: string }): JSX.Element {
+  const values = {
+    get chart() {
+      return props.chart;
+    },
+    get class() {
+      return props.class;
+    },
+  };
+  return <PageIsland id={`uf-chart-${createUniqueId()}`} type="ScaledChart" impl={islands.ScaledChart as never} props={values} />;
 }

@@ -289,14 +289,18 @@
   }
 }
 
-/* SpotlightArticle: an article and a chart from it, side by side on the grid from md up, as one link. */
+/* SpotlightArticle: an article and a chart from it, side by side on the grid from md up, as one link. The link carries
+   the block's own class and the grid is inside it, as live's, so a block's own display doesn't undo the grid (SPOT-1). */
 .uf-spotlight-link {
   grid-column: 1 / -1;
-  display: grid;
-  gap: var(--spacing-S);
+  display: block;
   padding-top: var(--spacing-L);
   color: inherit;
   text-decoration: none;
+}
+.uf-spotlight-grid {
+  display: grid;
+  gap: var(--spacing-S);
 }
 .uf-spotlight-text {
   display: flex;
@@ -355,6 +359,11 @@
 .uf-spotlight-caption {
   flex: none;
 }
+.uf-spotlight-scaled {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
 .uf-spotlight-image {
   flex: 1;
   width: 100%;
@@ -364,12 +373,14 @@
 }
 @media (--breakpoint-md) {
   .uf-spotlight-link {
+    padding-block: var(--spacing-L);
+    border-top: 1px solid var(--color-hairline-on-white);
+  }
+  .uf-spotlight-grid {
     grid-template-columns: repeat(var(--uf-grid-cols), minmax(0, 1fr));
     column-gap: var(--uf-grid-gap);
     row-gap: 0;
     align-items: center;
-    padding-block: var(--spacing-L);
-    border-top: 1px solid var(--color-hairline-on-white);
   }
   .uf-spotlight-text {
     grid-column: span 5;
