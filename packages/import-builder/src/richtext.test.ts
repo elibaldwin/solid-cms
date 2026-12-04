@@ -47,7 +47,6 @@ test("MAP-4: what has no place in a document is left out and said by kind; a lib
     { type: "image", attrs: { asset: "a".repeat(32) } },
     { type: "paragraph", content: [{ type: "text", text: "bad" }] },
   ]);
-  expect(convert("<p><br></p>").doc).toEqual({ type: "doc", content: [{ type: "paragraph" }] });
   expect(convert("").doc).toBeUndefined();
 });
 
@@ -151,6 +150,12 @@ test("PROSE-2: a paragraph with nothing in it, an empty styled mark alone among 
   expect(shape('<p>a</p><p><strong style="color: rgb(84, 85, 91);" class="ql-size-large"></strong></p><p>b</p>')).toEqual(["paragraph", "paragraph"]);
   expect(shape("<p>a</p><p></p><p>b</p>")).toEqual(["paragraph", "paragraph"]);
   expect(shape("<p>a</p><p><br></p><p>b</p>")).toEqual(["paragraph", "blank", "paragraph"]);
+});
+
+test("DESC-1: Quill's empty field, a blank line or a line of spaces, is no document; one with text or an image is", () => {
+  for (const html of ["<p><br/></p>", "<p>   </p>", "<p><br></p><p>&nbsp;</p>", "<h2> </h2>"]) expect(convert(html).doc).toBeUndefined();
+  expect(shape("<p><br></p><p>Text</p>")).toEqual(["blank", "paragraph"]);
+  expect(convert(`<p><br></p><img src="https://cdn.builder.io/api/v1/image/assets%2F0123abcd%2F${"a".repeat(32)}">`).doc!.content.map((node) => node.type)).toEqual(["paragraph", "image"]);
 });
 
 test("PROSE-3: a pasted code block is a code block, with its label as its language, and its pasted colors not kept", () => {

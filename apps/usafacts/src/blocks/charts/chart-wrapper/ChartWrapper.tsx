@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import type { ImageAsset } from "@cms/solid/image";
 import { editable } from "@cms/solid/edit";
-import { RichText } from "@cms/solid/richtext";
+import { holdsText, RichText } from "@cms/solid/richtext";
 import { Dynamic } from "@solidjs/web";
 import { createUniqueId, For, Show } from "solid-js";
 import { Icon } from "../../../icons/Icon";
@@ -55,7 +55,7 @@ export default function ChartWrapper(props: {
   class?: string;
   children?: JSX.Element;
 }) {
-  const hasText = () => (props.chartText?.content?.length ?? 0) > 0;
+  const hasText = () => holdsText(props.chartText);
   // The image the chart is drawn from when it can't be drawn, and offered for download, with its screenshot token filled.
   const image = () => (props.image?.url ? { ...props.image, url: screenshot(props.image.url)! } : props.image);
   const csvUrl = () => props.csv?.asset?.url ?? props.csv?.url;

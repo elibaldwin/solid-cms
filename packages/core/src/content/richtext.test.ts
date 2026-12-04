@@ -7,7 +7,7 @@ import { PublishBlockedError, ReferencedError } from "../server";
 import { type InvalidationEvent } from "../cache/invalidation";
 import { block, comp, entriesOf, reaches, setup } from "../test/fixture";
 import { resolveRichText } from "./resolve";
-import { drawnMarks, richPlainText } from "./richtext";
+import { drawnMarks, holdsText, richPlainText } from "./richtext";
 import { PAGE_READ_STEPS } from "../db/instrument";
 
 const author = type("author", { name: f.text({ required: true }) });
@@ -195,6 +195,11 @@ describe("PLAT-4: references inside rich text", () => {
     // The note field allows no embeds at all.
     await expect(cms.create("article", { title: "Note", note: doc(embed("q1", "Quote", { text: "a" })) })).rejects.toThrow(/can't be embedded here/);
     expect(richPlainText(doc(p(text("One "), text("two", { type: "bold" })), { type: "heading", attrs: { level: 2 }, content: [text("Three")] }))).toBe("One two Three");
+  });
+
+  test("DESC-1: a document holds text when its plain text, trimmed, isn't empty", () => {
+    expect([undefined, doc(), doc(p()), doc(p(text("   "))), doc(p(text(String.fromCharCode(160))), { type: "paragraph", content: [{ type: "hardBreak" }] })].map(holdsText)).toEqual([false, false, false, false, false]);
+    expect(holdsText(doc(p(), p(text(" The tide rises. "))))).toBe(true);
   });
 
   test("only a static component with props and nothing else can be embedded", () => {

@@ -1,6 +1,6 @@
 import type { ImageAsset } from "@cms/solid/image";
 import { editable } from "@cms/solid/edit";
-import { RichText, type RichTextValue } from "@cms/solid/richtext";
+import { holdsText, RichText, type RichTextValue } from "@cms/solid/richtext";
 import type { JSX } from "@solidjs/web";
 import { Dynamic } from "@solidjs/web";
 import { createSignal, For, Show } from "solid-js";
@@ -48,7 +48,7 @@ export default function InteractiveChartWrapper(props: Props) {
   const [page, setPage] = createSignal(0);
   const place = () => props.defaultPickerValue?.trim() || "US";
   const picker = () => props.experienceType === "picker" && Boolean(props.prePickerTitle?.trim() || props.postPickerTitle?.trim());
-  const hasText = () => (props.chartText?.content?.length ?? 0) > 0;
+  const hasText = () => holdsText(props.chartText);
   const last = () => shownIds().length - 1;
   return (
     <figure id={props.id} class="uf-chart uf-icw" data-width={WIDTHS[props.width ?? ""] ?? "normal"} data-kind={picker() ? "picker" : paginated() ? "paginated" : "standard"}>

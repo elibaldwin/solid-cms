@@ -1,4 +1,5 @@
 import { designMarkCss, drawnMarks, safeHref } from "@cms/core/richtext";
+export { holdsText } from "@cms/core/richtext";
 import type { JSX } from "@solidjs/web";
 import { createMemo, createUniqueId, For, Match, Show, Switch } from "solid-js";
 import { useEmbed } from "./embeds";

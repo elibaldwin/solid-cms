@@ -1,5 +1,5 @@
 import { editable } from "@cms/solid/edit";
-import { RichText, type RichTextValue } from "@cms/solid/richtext";
+import { holdsText, RichText, type RichTextValue } from "@cms/solid/richtext";
 import { Match, Switch } from "solid-js";
 import { Icon } from "../../icons/Icon";
 import { formatDate, SHORT } from "../../shared/dates";
@@ -15,15 +15,9 @@ export function publishedText(published: unknown, updated: unknown): string {
   return last ? `Updated ${last}` : "Published";
 }
 
-interface Node {
-  text?: string;
-  content?: Node[];
-}
-const textOf = (node: Node | undefined): string => (node?.text ?? "") + (node?.content ?? []).map(textOf).join("");
-
 /** The byline a format shows (SHELL-4): analyst notes and the viz lab name their writer, brand content only a written byline. */
 export function bylineOf(format: string, byline: RichTextValue | undefined, author: { name?: string; surname?: string } | undefined): "byline" | "author" | undefined {
-  const written = textOf(byline as Node | undefined).trim() !== "";
+  const written = holdsText(byline);
   if (format === "analyst-notes-page" || format === "viz-lab-page") return written ? "byline" : author?.name ? "author" : undefined;
   if (format === "brand-content-page") return written ? "byline" : undefined;
   return undefined;

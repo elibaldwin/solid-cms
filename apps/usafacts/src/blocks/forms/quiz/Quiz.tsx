@@ -1,10 +1,8 @@
 import { editable } from "@cms/solid/edit";
-import { RichText, type RichTextValue } from "@cms/solid/richtext";
+import { holdsText, RichText, type RichTextValue } from "@cms/solid/richtext";
 import { createSignal, For, onSettled, Show } from "solid-js";
 
 type Node = { type: string; text?: string; content?: Node[]; marks?: { type: string }[] };
-
-const hasText = (node: Node | undefined): boolean => Boolean(node?.text?.trim() || node?.content?.some(hasText));
 
 /** The stored message with "The correct value is …" at the end of its last paragraph, as the live site writes it. */
 function withAnswer(doc: RichTextValue, answer: string): RichTextValue {
@@ -70,7 +68,7 @@ export default function Quiz(props: { question?: RichTextValue; options?: string
             when={result() === "right"}
             fallback={
               <Show
-                when={hasText(props.errorText as Node | undefined)}
+                when={holdsText(props.errorText)}
                 fallback={
                   <p>
                     Oops, better dig into the data. The correct value is <strong>{props.answer}</strong>.
@@ -83,7 +81,7 @@ export default function Quiz(props: { question?: RichTextValue; options?: string
               </Show>
             }
           >
-            <Show when={hasText(props.successText as Node | undefined)} fallback={<p>Nice work, that's right!</p>}>
+            <Show when={holdsText(props.successText)} fallback={<p>Nice work, that's right!</p>}>
               <div data-cms-edit={editable("successText")}>
                 <RichText doc={props.successText} />
               </div>

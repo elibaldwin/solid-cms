@@ -1,6 +1,6 @@
 import type { RichTextStyleOptions } from "@cms/core";
 import { classifyColor, type ColorRules } from "@cms/core/color";
-import { MAX_INDENT, safeHref } from "@cms/core/richtext";
+import { holdsText, MAX_INDENT, safeHref } from "@cms/core/richtext";
 import { parseFragment } from "parse5";
 import { ASSET_URL } from "./builder";
 
@@ -356,5 +356,8 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
   };
 
   const content = blocks(root.childNodes ?? [], true);
-  return content.length > 0 ? { type: "doc", content } : undefined;
+  // DESC-1: blank lines and nothing else, Quill's empty field, are no document, as live reads them.
+  const lines = (node: { type: string; content?: unknown[] }): boolean => ["paragraph", "heading", "hardBreak", "text"].includes(node.type) && ((node.content ?? []) as { type: string }[]).every(lines);
+  const doc = { type: "doc" as const, content };
+  return holdsText(doc) || !content.every(lines) ? doc : undefined;
 }

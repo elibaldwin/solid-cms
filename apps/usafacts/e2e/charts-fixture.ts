@@ -82,4 +82,20 @@ await put("answer-page", 7, {
     { ...framed(4, "4444444"), props: { title: "Tides, described", chartText: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "The tide rises twice a day." }] }] } } },
   ],
 });
+// DESC-1: each wrapper with a description of an empty paragraph, of a paragraph of spaces, and of text.
+const descriptions: Record<string, unknown> = {
+  empty: { type: "doc", content: [{ type: "paragraph" }] },
+  spaces: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "   " }] }] },
+  real: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "The tide rises twice a day." }] }] },
+};
+await put("answer-page", 8, {
+  title: "Tides, described or not",
+  path: "/answers/harbor-tides/described",
+  question: id(2),
+  category: id(1),
+  blocks: Object.entries(descriptions).flatMap(([name, chartText]) => [
+    { id: `cw-${name}`, type: "Chart wrapper", props: { title: `Chart, ${name}`, chartText, chartExplanationTriggerText: `How do the tides turn, ${name}?` }, slots: { children: [{ id: `cw-frame-${name}`, type: "Flourish", props: { idInput: 4444444 } }] } },
+    { id: `icw-${name}`, type: "InteractiveChartWrapper", props: { title: `Interactive, ${name}`, flourishIds: [{ id: "4444444" }], chartText } },
+  ]),
+});
 await db.close();

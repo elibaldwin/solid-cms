@@ -84,4 +84,7 @@ export function richPlainText(doc: RichTextDoc | undefined): string {
   return parts.join("").trim();
 }
 
+/** Whether a document holds text: its plain text, trimmed, isn't empty, as live reads it (DESC-1). A paragraph of nothing or of spaces holds none. */
+export const holdsText = (doc: { content?: readonly unknown[] } | undefined): boolean => richPlainText(doc as RichTextDoc | undefined) !== "";
+
 export const emptyRichText = (): RichTextDoc => ({ type: "doc", content: [] });

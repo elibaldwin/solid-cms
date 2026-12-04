@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { keptDir, keptFile } from "@cms/host/remote";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, dirname } from "node:path";
-import type { BrowserContext, Page, Route } from "@playwright/test";
+import type { BrowserContext, Frame, Page, Route } from "@playwright/test";
 import { e2eDatabase, expect, openEditor, previewAgainstPage, test } from "@cms/e2e";
 import { CHART_COUNTS, settleCharts } from "./chart-counts";
 import { CHART_DATA, pageHosts } from "../src/shared/hosts";
@@ -452,5 +452,25 @@ test.describe("SLIDE-1, STATUS-1: a carousel of charts and an update status", ()
     await expect(inPreview).toHaveAttribute("data-state", "drawn");
     expect((await inPreview.boundingBox())!.width).toBeGreaterThan(200);
     expect(errors).toEqual([]);
+  });
+
+  test("DESC-1: a chart wrapper and an interactive chart wrapper whose description is an empty paragraph or spaces draw no description link or dialog, and the chart once, on the page and in the preview", async ({ page }) => {
+    await framedCharts(page);
+    const drawn = async (root: Page | Frame) => {
+      for (const name of ["empty", "spaces", "real"]) {
+        const described = name === "real" ? 1 : 0;
+        const wrapper = root.locator(".uf-chart-block").filter({ has: root.locator(".uf-chart-title", { hasText: `Chart, ${name}` }) });
+        await expect(wrapper.locator(".uf-chart-title")).toBeVisible();
+        await expect(wrapper.getByRole("button", { name: `How do the tides turn, ${name}?` })).toHaveCount(described);
+        await expect(wrapper.locator("dialog")).toHaveCount(described);
+        await expect(wrapper.locator(".uf-chart-box")).toHaveCount(1 + described);
+        const interactive = root.locator("figure.uf-icw").filter({ has: root.locator(".uf-chart-title", { hasText: `Interactive, ${name}` }) });
+        await expect(interactive.locator(".uf-chart-title")).toBeVisible();
+        await expect(interactive.getByText("This chart described")).toHaveCount(described);
+      }
+    };
+    await page.goto("/answers/harbor-tides/described");
+    await drawn(page);
+    await drawn(await openEditor(page, `h${"8".padStart(31, "0")}`, { fresh: true }));
   });
 });
