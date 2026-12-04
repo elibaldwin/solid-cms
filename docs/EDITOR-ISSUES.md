@@ -953,3 +953,11 @@ The owner, with the editor's corner selected (`img.cms-brand-logo`, `/brand/mark
 It came from M69 (203852f, BRAND-2, which asked for "a square mark taken from the logo files already in the app"). The build session took the one path of `src/icons/svg/usafacts-logo.svg` (the icon file from cms-application) and put it on a magenta square. In the logo file that path is a line: `fill="none" stroke="#E1197A" stroke-width="2.07668"`. In the mark it is `fill="#FFFFFF"` with no stroke, so the line drawing of the country became a solid shape. The site's own app icon (asked from usafacts.org for BRAND-1) is a white line on the magenta square. Shown to the owner side by side.
 
 BRAND-2 now says the mark is the line (v10.44); in M76.
+
+## 82. Block outlines in the usafacts preview are magenta, like much of the site (2026-12-03)
+
+The owner: "I don't think using the usafacts magenta as the color for block outlines in the editor works very well. because there's a lot of that color on the site already, it doesn't contrast very well. I think the previous blue was probably better. The pink highlights in the rest of the editor look pretty good though."
+
+Cause: the preview's overlay takes the editor's accent (`packages/editor/src/page-editor/preview.tsx` sends `--cms-accent` as `--cms-overlay-accent`), so since M69 gave usafacts a magenta accent (BRAND-2) its outlines, labels and drop targets are magenta over a site that uses the same colour. Before M69 they were the editor's default accent, `#2f5fe0`, the same in both themes.
+
+BRAND-2 now says so (v10.45): a theme may give an `outline` colour for what the preview draws over the site; usafacts sets the blue; left out it follows the accent, so the demos, whose outlines have always followed their accents, don't change. The rest of the editor keeps the magenta. In M76.
