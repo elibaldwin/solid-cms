@@ -1,10 +1,10 @@
 import { editable } from "@cms/solid/edit";
 import { createMemo, Show } from "solid-js";
 import { part } from "../../measuring/fidelity";
-import { PageCards, shown } from "./cards";
+import { PageCards, shown } from "../../components/related/cards";
 import { publicHref } from "../../shared/links";
 import { BreadcrumbLd, currentPath } from "../../head/ld";
-import { LayoutGrid } from "../layout/LayoutGrid";
+import { LayoutGrid } from "../../components/layout/LayoutGrid";
 import { TAG_INDEX_DESCRIPTION, tagIndexTitle, tagOf } from "./tag-index";
 
 interface Category {

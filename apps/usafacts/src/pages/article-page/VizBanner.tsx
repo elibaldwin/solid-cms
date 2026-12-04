@@ -1,12 +1,12 @@
 import { editable } from "@cms/solid/edit";
 import { Show } from "solid-js";
-import type { SkeletonHeight } from "../answer/flourish";
-import Sources, { uniqueSources } from "../answer/Sources";
-import FlourishFrame from "../charts/FlourishFrame";
+import type { SkeletonHeight } from "../../components/answer/flourish";
+import Sources, { uniqueSources } from "../../components/answer/Sources";
+import FlourishFrame from "../../components/charts/FlourishFrame";
 import { part } from "../../measuring/fidelity";
 import { VIZ_HEADER_SCRIPT } from "./viz-header";
-import { GridItem } from "../layout/GridItem";
-import { LayoutGrid } from "../layout/LayoutGrid";
+import { GridItem } from "../../components/layout/GridItem";
+import { LayoutGrid } from "../../components/layout/LayoutGrid";
 
 export interface VizBannerFields {
   header?: { backgroundColor?: string; bottomDivider?: { showOnMobileTablet?: boolean; showOnDesktop?: boolean; desktopWidth?: string }; bottomPadding?: { mobile?: string; desktopAndTablet?: string } };

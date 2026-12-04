@@ -1,5 +1,5 @@
 import { part } from "../../measuring/fidelity";
-import GuidesList, { type GuideLink } from "../guide/GuidesList";
+import GuidesList, { type GuideLink } from "../shared/GuidesList";
 
 /** The guides that include this page (SHELL-2), from the page type's query, as the guide cards the live site draws. */
 export default function AppearsIn(props: { guides?: unknown }) {

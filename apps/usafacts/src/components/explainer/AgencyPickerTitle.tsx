@@ -1,6 +1,6 @@
 import { createMemo, snapshot } from "solid-js";
-import { useShell } from "../answer/shell";
-import TitleBanner, { type PageBanner } from "../answer/TitleBanner";
+import { useShell } from "../../pages/answer-page/shell";
+import TitleBanner, { type PageBanner } from "../../pages/shared/TitleBanner";
 import TitlePicker from "../answer/TitlePicker";
 import { agencyGroups } from "./options";
 

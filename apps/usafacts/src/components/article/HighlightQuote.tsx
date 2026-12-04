@@ -1,6 +1,6 @@
 import { editable } from "@cms/solid/edit";
 import { Icon } from "../../icons/Icon";
-import { useArticle } from "./context";
+import { useArticle } from "../../pages/article-page/context";
 import { scaleOf } from "../../design/theme";
 
 /**

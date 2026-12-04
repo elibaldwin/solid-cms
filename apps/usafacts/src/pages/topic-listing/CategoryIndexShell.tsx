@@ -3,8 +3,8 @@ import { part } from "../../measuring/fidelity";
 import { Icon } from "../../icons/Icon";
 import { publicHref } from "../../shared/links";
 import { BreadcrumbLd, currentPath } from "../../head/ld";
-import { PageCards, shown } from "./cards";
-import { LayoutGrid } from "../layout/LayoutGrid";
+import { PageCards, shown } from "../../components/related/cards";
+import { LayoutGrid } from "../../components/layout/LayoutGrid";
 
 interface Category {
   name?: string;

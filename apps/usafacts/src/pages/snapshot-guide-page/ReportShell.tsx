@@ -4,8 +4,8 @@ import { imageOf } from "../../shared/anchor";
 import { part } from "../../measuring/fidelity";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
-import { GridItem } from "../layout/GridItem";
-import { LayoutGrid } from "../layout/LayoutGrid";
+import { GridItem } from "../../components/layout/GridItem";
+import { LayoutGrid } from "../../components/layout/LayoutGrid";
 
 /**
  * A report (SHELL-5): its banner, the title and the line under it on a white panel over the report's image (its

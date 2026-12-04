@@ -3,7 +3,7 @@ import type { IconLink } from "@cms/host/render";
 import { absoluteUrl, seoMeta } from "@cms/seo";
 import { structuredData, type DatedPage } from "./structured-data";
 import { screenshot } from "../components/answer/chart";
-import { TAG_INDEX_DESCRIPTION, tagIndexTitle, tagOf } from "../components/related/tag-index";
+import { TAG_INDEX_DESCRIPTION, tagIndexTitle, tagOf } from "../pages/tag-index-page/tag-index";
 
 /** The live site's own head, under every page's (layout.tsx's metadata). */
 export const SITE_HEAD = {

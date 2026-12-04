@@ -1,16 +1,16 @@
 import type { RichTextValue } from "@cms/solid/richtext";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
-import PageSources from "../answer/PageSources";
-import RelatedCards, { relatedCards } from "../related/RelatedCards";
+import PageSources from "../shared/PageSources";
+import RelatedCards, { relatedCards } from "../../components/related/RelatedCards";
 import { assetOf } from "../../shared/asset";
 import { ArticleContext } from "./context";
 import PageBanner, { type Crumb } from "./PageBanner";
 import PublishedDate from "./PublishedDate";
 import VizBanner, { type VizBannerFields } from "./VizBanner";
 import { part } from "../../measuring/fidelity";
-import { GridItem } from "../layout/GridItem";
-import { LayoutGrid } from "../layout/LayoutGrid";
+import { GridItem } from "../../components/layout/GridItem";
+import { LayoutGrid } from "../../components/layout/LayoutGrid";
 
 interface Category {
   name?: string;

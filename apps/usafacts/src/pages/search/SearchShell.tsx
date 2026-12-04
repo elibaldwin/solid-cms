@@ -1,10 +1,10 @@
 import { createMemo, For, Show } from "solid-js";
 import { part } from "../../measuring/fidelity";
 import { Icon } from "../../icons/Icon";
-import BasicCard from "../cards/BasicCard";
-import { PageCards, shown } from "../related/cards";
+import BasicCard from "../../components/cards/BasicCard";
+import { PageCards, shown } from "../../components/related/cards";
 import { Trending, exampleTerms, searchHref } from "../../site/Trending";
-import { LayoutGrid } from "../layout/LayoutGrid";
+import { LayoutGrid } from "../../components/layout/LayoutGrid";
 
 interface Listed {
   total?: number;

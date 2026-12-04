@@ -1,17 +1,17 @@
 import type { JSX } from "@solidjs/web";
 import { createMemo, Match, Show, Switch } from "solid-js";
 import AppearsIn from "./AppearsIn";
-import Spacer from "./Spacer";
-import PageSources from "./PageSources";
+import Spacer from "../../components/answer/Spacer";
+import PageSources from "../shared/PageSources";
 import { ShellContext, type PageLink, type Shell } from "./shell";
-import { settings } from "../../settings";
-import AgencyPickerTitle from "../explainer/AgencyPickerTitle";
-import AnyPickerTitle from "../explainer/AnyPickerTitle";
-import { LayoutGrid } from "../layout/LayoutGrid";
-import GeoPickerTitle from "./GeoPickerTitle";
-import TitleBanner, { type PageBanner } from "./TitleBanner";
+import { settings } from "./settings";
+import AgencyPickerTitle from "../../components/explainer/AgencyPickerTitle";
+import AnyPickerTitle from "../../components/explainer/AnyPickerTitle";
+import { LayoutGrid } from "../../components/layout/LayoutGrid";
+import GeoPickerTitle from "../../components/answer/GeoPickerTitle";
+import TitleBanner, { type PageBanner } from "../shared/TitleBanner";
 import { assetOf } from "../../shared/asset";
-import RelatedCards, { relatedCards } from "../related/RelatedCards";
+import RelatedCards, { relatedCards } from "../../components/related/RelatedCards";
 import { part } from "../../measuring/fidelity";
 
 type Datasets = { dataset?: { lastRetrieved?: string } }[] | undefined;

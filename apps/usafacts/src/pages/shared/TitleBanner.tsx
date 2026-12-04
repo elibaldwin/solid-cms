@@ -1,7 +1,7 @@
 import type { ImageAsset } from "@cms/solid/image";
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
-import { useShell } from "./shell";
+import { useShell } from "../answer-page/shell";
 import { publicHref } from "../../shared/links";
 import { part } from "../../measuring/fidelity";
 import { Icon } from "../../icons/Icon";

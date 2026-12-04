@@ -4,7 +4,7 @@ import { For, Show } from "solid-js";
 import { bannerTheme, bannerIconUrl } from "../../design/theme";
 import { publicHref } from "../../shared/links";
 import { part } from "../../measuring/fidelity";
-import { BannerWaves } from "../answer/TitleBanner";
+import { BannerWaves } from "../shared/TitleBanner";
 import { BreadcrumbLd, currentPath } from "../../head/ld";
 
 export interface Crumb {

@@ -1,13 +1,13 @@
 import type { JSX } from "@solidjs/web";
 import { Match, Switch } from "solid-js";
-import AnswerShell from "./components/answer/AnswerShell";
-import ArticleShell from "./components/article/ArticleShell";
-import BasicShell from "./components/basic/BasicShell";
-import GuideShell from "./components/guide/GuideShell";
-import ReportShell from "./components/guide/ReportShell";
-import CategoryIndexShell from "./components/related/CategoryIndexShell";
-import SearchShell from "./components/search/SearchShell";
-import TagIndexShell from "./components/related/TagIndexShell";
+import AnswerShell from "./pages/answer-page/AnswerShell";
+import ArticleShell from "./pages/article-page/ArticleShell";
+import BasicShell from "./pages/basic-page/BasicShell";
+import GuideShell from "./pages/guide-page/GuideShell";
+import ReportShell from "./pages/snapshot-guide-page/ReportShell";
+import CategoryIndexShell from "./pages/topic-listing/CategoryIndexShell";
+import SearchShell from "./pages/search/SearchShell";
+import TagIndexShell from "./pages/tag-index-page/TagIndexShell";
 import { PageVideoBanner } from "./pageIslands";
 
 /** A page's own fields around its blocks, by page type. The published page and the editor's preview both draw it. */

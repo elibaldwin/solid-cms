@@ -1,7 +1,7 @@
 import { Show } from "solid-js";
 import { formatDate, LONG } from "../../shared/dates";
 import { isoDate } from "./dates";
-import { useShell } from "./shell";
+import { useShell } from "../../pages/answer-page/shell";
 
 const longDate = (date: string | undefined) => formatDate(date, LONG);
 

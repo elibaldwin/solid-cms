@@ -3,13 +3,13 @@ import { Image } from "@cms/solid/image";
 import type { JSX } from "@solidjs/web";
 import { createMemo, For, Show } from "solid-js";
 import { firstWord, imageOf, sectionAnchor } from "../../shared/anchor";
-import GuidesList, { type GuideLink } from "./GuidesList";
+import GuidesList, { type GuideLink } from "../shared/GuidesList";
 import { publicHref } from "../../shared/links";
 import { BreadcrumbLd } from "../../head/ld";
 import { Icon } from "../../icons/Icon";
 import { part } from "../../measuring/fidelity";
-import { GridItem } from "../layout/GridItem";
-import { LayoutGrid } from "../layout/LayoutGrid";
+import { GridItem } from "../../components/layout/GridItem";
+import { LayoutGrid } from "../../components/layout/LayoutGrid";
 
 interface Block {
   id: string;
