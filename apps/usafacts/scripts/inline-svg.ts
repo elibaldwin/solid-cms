@@ -7,7 +7,7 @@ import { join, relative, resolve } from "node:path";
 
 /** What may stay inline, each with why: a drawing that isn't an icon. By file, and the one element it may use. */
 export const ALLOWED: readonly { file: string; element: string; why: string }[] = [
-  { file: "src/components/basic/AnimatedHeadlineRotation.tsx", element: "circle", why: "the ring around the pause button counts down to the next headline: its stroke is animated, so it isn't an icon" },
+  { file: "src/blocks/headers/homepage-animated-headline-rotation/AnimatedHeadlineRotation.tsx", element: "circle", why: "the ring around the pause button counts down to the next headline: its stroke is animated, so it isn't an icon" },
   { file: "src/components/cards/FancyCard.tsx", element: "path", why: "the card's wave is a drawing in its variant's color that grows and settles on hover, as live's wave image does, not an icon" },
 ];
 
@@ -15,10 +15,10 @@ const SHAPE = /<(path|circle|rect|ellipse|line|polyline|polygon)\b/g;
 
 /** Each inline SVG shape in the components outside the icons folder, as "file:line: <element>"; an empty list passes. */
 export async function inlineSvgProblems(app: string, allowed = ALLOWED): Promise<string[]> {
-  const root = join(app, "src/components");
+  const root = join(app, "src");
   const problems: string[] = [];
   for (const entry of await readdir(root, { recursive: true })) {
-    if (!/\.(tsx|jsx|ts|js)$/.test(entry)) continue;
+    if (!/\.(tsx|jsx|ts|js)$/.test(entry) || entry.startsWith("icons/") || entry.endsWith(".test.ts")) continue;
     const path = join(root, entry);
     const file = relative(app, path).replaceAll("\\", "/");
     const lines = (await readFile(path, "utf8")).split("\n");

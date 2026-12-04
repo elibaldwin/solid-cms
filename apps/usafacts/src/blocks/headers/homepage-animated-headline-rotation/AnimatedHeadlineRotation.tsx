@@ -1,7 +1,7 @@
 import { For, Show, createEffect, createSignal, onSettled } from "solid-js";
-import { publicHref } from "../../shared/links";
-import { Icon } from "../../icons/Icon";
-import { SEARCH_DIALOG } from "../search/SearchCard";
+import { publicHref } from "../../../shared/links";
+import { Icon } from "../../../icons/Icon";
+import { SEARCH_DIALOG } from "../../../components/search/SearchCard";
 
 interface Headline {
   line1Prefix?: string;

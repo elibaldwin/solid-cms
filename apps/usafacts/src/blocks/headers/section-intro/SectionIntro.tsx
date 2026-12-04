@@ -1,7 +1,7 @@
 import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { Show } from "solid-js";
-import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
+import { LayoutGrid } from "../../layout/layout-grid/LayoutGrid";
 
 const BACKGROUNDS = new Set(["Background 1", "Background 2", "Background 3"]);
 

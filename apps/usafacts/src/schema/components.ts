@@ -574,7 +574,7 @@ export const imported = [
       highlightedText: f.text({ label: "Highlighted words", help: "Words of the description to highlight. The first place they appear is marked.", showIf: { field: "type", equals: "Highlighted" } }),
     },
   }),
-  component(deferred(() => import("../components/basic/BasicHeader")), {
+  component(deferred(() => import("../blocks/headers/basic-header/BasicHeader")), {
     name: "BasicHeader",
     label: "Basic Header",
     mode: "static",
@@ -2483,7 +2483,7 @@ export const imported = [
       includeH3: f.boolean({ label: "Include all H3 headings", default: false }),
     },
   }),
-  component(deferred(() => import("../components/headers/LandingHeader")), {
+  component(deferred(() => import("../blocks/headers/landing-header/LandingHeader")), {
     name: "LandingHeader",
     label: "Landing Header",
     mode: "static",
@@ -2755,7 +2755,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(deferred(() => import("../components/basic/PhotoBanner")), {
+  component(deferred(() => import("../blocks/headers/photo-banner/PhotoBanner")), {
     name: "PhotoBanner",
     mode: "static",
     group: "Layout",
@@ -3197,7 +3197,7 @@ export const imported = [
       }),
     },
   }),
-  component(deferred(() => import("../components/basic/SectionIntro")), {
+  component(deferred(() => import("../blocks/headers/section-intro/SectionIntro")), {
     name: "SectionIntro",
     label: "Section Intro",
     mode: "static",

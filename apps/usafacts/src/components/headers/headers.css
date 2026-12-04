@@ -89,7 +89,7 @@
 @media (--breakpoint-md) {
   .uf-swooshy {
     padding-bottom: calc(var(--spacing-dXL) + var(--spacing-XS));
-    background-image: url("./assets/cropped-logo.svg");
+    background-image: url("../../blocks/headers/cropped-logo.svg");
     background-repeat: no-repeat;
     background-position: bottom;
     background-size: 100% auto;
