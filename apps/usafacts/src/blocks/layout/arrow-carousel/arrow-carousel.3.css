@@ -1,0 +1,8 @@
+
+.uf-carousel-controls {
+  display: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-S);
+  padding-top: var(--spacing-S);
+}

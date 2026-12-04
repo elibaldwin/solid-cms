@@ -1,0 +1,55 @@
+/* The landing and sign-up pages' headers. */
+
+/* LandingHeader: the title on the left, the text and its blocks on the right from lg up. */
+.uf-landing-header {
+  padding-bottom: var(--spacing-mXL);
+}
+.uf-landing-header-title {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-primary-on-white);
+}
+.uf-landing-header-body {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.uf-landing-header-description {
+  margin: 0;
+  padding-top: var(--spacing-S);
+  color: var(--color-secondary-on-white);
+}
+.uf-landing-header-description:not(:last-child) {
+  padding-bottom: var(--spacing-M);
+}
+@media (--breakpoint-md) {
+  .uf-landing-header {
+    padding-bottom: var(--spacing-dXL);
+  }
+  .uf-landing-header-description {
+    display: -webkit-box;
+    overflow: hidden;
+    padding-top: var(--spacing-M);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+  }
+  .uf-landing-header-description:not(:last-child) {
+    padding-bottom: var(--spacing-XXS);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-landing-header {
+    padding-bottom: var(--spacing-dXXL);
+  }
+  .uf-landing-header-title {
+    grid-column: 1 / 5;
+    padding-right: var(--spacing-XS);
+  }
+  .uf-landing-header-body {
+    grid-column: 5 / 13;
+  }
+  .uf-landing-header-description {
+    max-width: 43.4375rem;
+    padding-top: 0;
+  }
+}

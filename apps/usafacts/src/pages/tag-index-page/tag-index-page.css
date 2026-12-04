@@ -1,0 +1,36 @@
+
+
+/* A tag's index (SHELL-7) on the layout grid: the title and description, then the rows and the pages of them. */
+.uf-tag-index-grid > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.uf-tag-index-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-XXS);
+  padding: var(--spacing-L) 0;
+}
+.uf-tag-index-header .uf-trail ol {
+  margin: 0;
+  color: var(--color-secondary-on-white);
+}
+.uf-tag-index-title {
+  margin: 0;
+}
+.uf-tag-index-description {
+  max-width: 52.75rem;
+  margin: 0;
+  color: var(--color-secondary-on-white);
+}
+.uf-tag-index-list {
+  padding-bottom: var(--spacing-mXXL);
+}
+@media (--breakpoint-md) {
+  .uf-tag-index-header {
+    padding: var(--spacing-dXL) 0;
+  }
+  .uf-tag-index-list {
+    padding-bottom: var(--spacing-dXXL);
+  }
+}

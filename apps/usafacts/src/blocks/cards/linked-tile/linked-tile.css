@@ -1,0 +1,66 @@
+
+
+/* The linked tile: a row with its title and description, and its image beside it from md, over a hairline. */
+.uf-linked-tile {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: var(--spacing-L);
+  padding-bottom: var(--spacing-L);
+  border-bottom: 1px solid var(--color-hairline-on-white);
+  color: var(--color-primary-on-white);
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+.uf-linked-tile:focus-visible {
+  border-color: var(--color-button-dark);
+  outline: var(--focus-outline-width) dashed var(--color-button-dark);
+  outline-offset: var(--focus-outline-offset-wide);
+}
+@media (--breakpoint-md) {
+  .uf-linked-tile {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--spacing-M);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-linked-tile:hover {
+    border-color: var(--color-button-dark);
+  }
+}
+.uf-linked-tile-title {
+  /* Live's mb-[0.75rem], a written length rather than a spacing token. */
+  --uf-tile-title-gap: 0.75rem;
+  margin: 0 0 var(--uf-tile-title-gap);
+  color: var(--color-primary-on-white);
+}
+.uf-linked-tile-description {
+  max-width: 39rem;
+  margin: 0;
+  color: var(--color-secondary-on-white);
+}
+.uf-linked-tile-media {
+  position: relative;
+  flex: none;
+  width: 10.25rem;
+  height: 7.553rem;
+  margin-bottom: var(--spacing-S);
+  overflow: hidden;
+  border-radius: var(--radius-md);
+}
+@media (--breakpoint-md) {
+  .uf-linked-tile-media {
+    width: 11.875rem;
+    height: 8.75rem;
+    margin-bottom: 0;
+  }
+}
+.uf-linked-tile-media :where(.cms-image, picture, img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  object-fit: cover;
+}

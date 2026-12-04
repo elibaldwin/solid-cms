@@ -1,0 +1,81 @@
+/* The button card: a title, a description, an image and its buttons, on grey or white. With one button the card is the link. */
+.uf-button-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--spacing-M);
+  height: 100%;
+  padding: var(--spacing-M);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
+  color: var(--color-primary-on-white);
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+.uf-button-card[data-background="white"] {
+  background: var(--palette-white);
+}
+a.uf-button-card:is(:hover, :focus-visible) {
+  background: var(--color-button-semi-light);
+}
+a.uf-button-card:focus-visible {
+  outline: var(--focus-outline-width) dashed var(--color-button-dark);
+  outline-offset: var(--focus-outline-offset);
+}
+@media (--breakpoint-lg) {
+  .uf-button-card {
+    padding: var(--spacing-L);
+  }
+}
+.uf-button-card-image {
+  flex: none;
+  width: 7.5rem;
+  height: 7.5rem;
+  border-radius: var(--radius-sm);
+  object-fit: fill;
+}
+@media (--breakpoint-md) {
+  .uf-button-card-image {
+    width: 8.75rem;
+    height: 8.75rem;
+  }
+}
+.uf-button-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-XXS);
+}
+.uf-button-card-title,
+.uf-button-card-title :where(p, h1, h2, h3, h4, h5, h6) {
+  margin: 0;
+  color: var(--color-primary-on-white);
+}
+.uf-button-card-description,
+.uf-button-card-description :where(p) {
+  margin: 0;
+  color: var(--color-secondary-on-white);
+}
+.uf-button-card-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-XXS);
+}
+@media (--breakpoint-md) {
+  .uf-button-card-buttons {
+    flex-direction: row;
+    justify-content: flex-start;
+  }
+  .uf-button-card-buttons[data-align="right"] {
+    justify-content: flex-end;
+  }
+}
+.uf-button-card-btn {
+  width: 100%;
+  text-align: center;
+}
+@media (--breakpoint-md) {
+  .uf-button-card-btn {
+    width: fit-content;
+  }
+}

@@ -1,0 +1,5 @@
+
+/* A listing's row says only its date, as the live site's does. */
+.uf-page-item-date {
+  color: var(--color-secondary-on-white);
+}

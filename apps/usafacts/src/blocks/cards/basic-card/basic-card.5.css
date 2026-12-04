@@ -1,0 +1,7 @@
+
+.uf-help .uf-basic-card > .uf-basic-card-foot {
+  margin-top: auto;
+}
+.uf-help :is(a.uf-basic-card, .uf-basic-card[data-linked]):is(:hover, :focus-visible, :has(> .uf-basic-card-link:focus-visible)) {
+  background: var(--color-button-semi-light);
+}

@@ -1,0 +1,16 @@
+
+
+.uf-spacer[data-size="Base-S"] { padding-top: var(--spacing-base-S); }
+.uf-spacer[data-size="Base-M"] { padding-top: var(--spacing-base-M); }
+.uf-spacer[data-size="Base-L"] { padding-top: var(--spacing-base-L); }
+.uf-spacer[data-size="XXS"] { padding-top: var(--spacing-XXS); }
+.uf-spacer[data-size="XS"] { padding-top: var(--spacing-XS); }
+.uf-spacer[data-size="S"] { padding-top: var(--spacing-S); }
+.uf-spacer[data-size="M"] { padding-top: var(--spacing-M); }
+.uf-spacer[data-size="L"] { padding-top: var(--spacing-L); }
+.uf-spacer[data-size="XL"] { padding-top: var(--spacing-mXL); }
+.uf-spacer[data-size="XXL"] { padding-top: var(--spacing-mXXL); }
+@media (--breakpoint-md) {
+  .uf-spacer[data-size="XL"] { padding-top: var(--spacing-dXL); }
+  .uf-spacer[data-size="XXL"] { padding-top: var(--spacing-dXXL); }
+}

@@ -1,0 +1,11 @@
+
+.uf-dot-carousel-item > .uf-carousel-track > * {
+  width: calc(100% - var(--spacing-S) - var(--spacing-base-M));
+}
+/* As live's, where the slides are charts: a chart's grey reaches past each side by XS, so the gap is XXS between greys. */
+.uf-dot-carousel-item > .uf-carousel-track:has(> .uf-chart-block) {
+  gap: calc(var(--spacing-XXS) + 2 * var(--spacing-XS));
+}
+.uf-dot-carousel-item > .uf-carousel-track > .uf-chart-block {
+  width: calc(100% - 50px);
+}

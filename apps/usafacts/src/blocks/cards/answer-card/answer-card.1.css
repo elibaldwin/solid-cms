@@ -1,0 +1,135 @@
+
+/*
+ * The answer card (page-card.tsx): a link around a rounded box on grey or white. A large card is its text and
+ * "Learn more" beside a 298 by 239 picture, its shadow coming in under the pointer; a small one is its text and a round
+ * arrow, with its picture first from md up, its ground turning light under the pointer.
+ */
+.uf-answer-card {
+  display: block;
+  color: var(--color-primary-on-white);
+  text-decoration: none;
+}
+/* As live's focus:outline-none: a clear outline, so the box's own dashed one shows instead. */
+.uf-answer-card:focus {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+.uf-answer-card-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  padding: var(--spacing-L) var(--spacing-S);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
+  transition: box-shadow 0.3s ease-out;
+}
+.uf-answer-card-box[data-background="white"] {
+  background: var(--color-background-light);
+}
+.uf-answer-card:hover .uf-answer-card-box,
+.uf-answer-card:focus-visible .uf-answer-card-box {
+  box-shadow: var(--shadow-app);
+}
+.uf-answer-card:focus-visible .uf-answer-card-box {
+  outline: var(--focus-outline-width) dashed var(--palette-black);
+  outline-offset: var(--spacing-base-M);
+}
+.uf-answer-card-main {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+.uf-answer-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-XXS);
+  min-width: 0;
+  margin-bottom: var(--spacing-base-L);
+}
+.uf-answer-card-pre {
+  color: var(--color-primary-magenta);
+}
+.uf-answer-card-sources,
+.uf-answer-card:not([data-size="large"]) .uf-answer-card-pre {
+  color: var(--color-secondary-on-white);
+}
+.uf-answer-card-cta {
+  display: block;
+  width: 100%;
+}
+.uf-answer-card-cta[data-from-md] {
+  display: none;
+  margin-top: auto;
+}
+.uf-answer-card-cta[data-below-md] .uf-answer-card-more {
+  margin-top: var(--spacing-base-L);
+}
+.uf-answer-card:hover .uf-btn {
+  border-color: var(--palette-magenta-500);
+}
+.uf-answer-card-media {
+  display: block;
+  flex: none;
+  width: 18.625rem;
+  height: 14.9375rem;
+}
+/* The chart fills the box, as live's frame does (page-card.module.css). */
+.uf-answer-card-media .uf-flourish {
+  width: 100%;
+  height: 100%;
+}
+.uf-answer-card-media .uf-flourish-live {
+  height: 100%;
+}
+.uf-answer-card-media .uf-flourish-live iframe {
+  height: 100% !important;
+}
+.uf-answer-card-media img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+/* Small and aside cards: the text and the round arrow, then "Read more" and the picture on a phone. */
+.uf-answer-card:not([data-size="large"]) .uf-answer-card-box {
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: var(--spacing-L) var(--spacing-XS);
+  transition: background-color 0.15s;
+}
+.uf-answer-card:not([data-size="large"]):is(:hover, :focus-visible) .uf-answer-card-box {
+  box-shadow: none;
+  background: var(--color-button-extra-light);
+}
+.uf-answer-card-row {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+.uf-answer-card:not([data-size="large"]) .uf-answer-card-text {
+  margin-bottom: var(--spacing-XS);
+}
+.uf-answer-card[data-size="small"] .uf-answer-card-cta {
+  margin-bottom: var(--spacing-XS);
+}
+.uf-answer-card[data-size="small"] .uf-answer-card-media {
+  width: 100%;
+}
+.uf-round-arrow {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 3.875rem;
+  height: 3.875rem;
+  border-radius: var(--radius-full);
+  background: var(--palette-white);
+  box-shadow: var(--shadow-app);
+}
+.uf-round-arrow .uf-nl-arrow {
+  width: var(--spacing-icon-md);
+  height: var(--spacing-icon-md);
+}

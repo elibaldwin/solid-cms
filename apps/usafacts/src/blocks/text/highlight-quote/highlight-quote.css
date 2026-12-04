@@ -1,0 +1,65 @@
+
+
+/* A highlighted quote: a panel in its scale's color, the opening mark hanging in the margin. */
+.uf-quote {
+  --scale-bg: var(--palette-magenta-500);
+  --scale-text: var(--color-primary-on-dark);
+  position: relative;
+  margin: 0 calc(-1 * var(--spacing-XS));
+  overflow: hidden;
+  background: var(--scale-bg);
+  color: var(--scale-text);
+}
+.uf-quote[data-scale="magenta"] { --scale-bg: var(--palette-magenta-500); --scale-text: var(--color-primary-on-dark); --scale-mark: var(--palette-magenta-600); }
+.uf-quote[data-scale="green"] { --scale-bg: var(--palette-green-500); --scale-text: var(--color-primary-on-dark); --scale-mark: var(--palette-green-600); }
+.uf-quote[data-scale="purple"] { --scale-bg: var(--palette-purple-500); --scale-text: var(--color-primary-on-dark); --scale-mark: var(--palette-purple-600); }
+.uf-quote[data-scale="indigo"] { --scale-bg: var(--palette-indigo-500); --scale-text: var(--color-primary-on-dark); --scale-mark: var(--palette-indigo-600); }
+.uf-quote[data-scale="red"] { --scale-bg: var(--palette-red-500); --scale-text: var(--color-primary-on-dark); --scale-mark: var(--palette-red-600); }
+.uf-quote[data-scale="grey"] { --scale-bg: var(--palette-grey-700); --scale-text: var(--color-primary-on-dark); --scale-mark: var(--palette-grey-600); }
+.uf-quote[data-scale="orange"] { --scale-bg: var(--palette-orange-300); --scale-text: var(--color-primary-on-white); --scale-mark: var(--palette-orange-600); }
+.uf-quote[data-scale="olive"] { --scale-bg: var(--palette-olive-300); --scale-text: var(--color-primary-on-white); --scale-mark: var(--palette-olive-600); }
+.uf-quote[data-scale="yellow"] { --scale-bg: var(--palette-yellow-300); --scale-text: var(--color-primary-on-white); --scale-mark: var(--palette-magenta-600); }
+.uf-quote[data-scale="blue"] { --scale-bg: var(--palette-blue-300); --scale-text: var(--color-primary-on-white); --scale-mark: var(--palette-blue-200); }
+.uf-quote[data-scale="lavender"] { --scale-bg: var(--palette-lavender-300); --scale-text: var(--color-primary-on-white); --scale-mark: var(--palette-lavender-200); }
+.uf-quote blockquote {
+  margin: 0;
+}
+/* The logo behind the quote, centred and at least as large as the panel, in the scale's deeper shade. */
+.uf-quote-mark {
+  position: absolute;
+  --uf-centre: 50%;
+  top: var(--uf-centre);
+  left: var(--uf-centre);
+  width: auto;
+  height: 100%;
+  min-width: 100%;
+  min-height: 100%;
+  translate: -50% -50%;
+  color: var(--scale-mark, var(--palette-magenta-600));
+}
+.uf-quote-text {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: var(--spacing-dXL) var(--spacing-XS);
+}
+.uf-quote-text::before {
+  content: "\201C";
+  position: absolute;
+  left: var(--spacing-base-L);
+}
+.uf-quote-text::after {
+  content: "\201D";
+}
+@media (--breakpoint-md) {
+  .uf-quote {
+    margin: 0;
+    border-radius: var(--radius-sm);
+  }
+  .uf-quote-text {
+    padding: var(--spacing-dXL) var(--spacing-L);
+  }
+  .uf-quote-text::before {
+    left: var(--spacing-M);
+  }
+}

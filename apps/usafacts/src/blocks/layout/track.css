@@ -1,0 +1,105 @@
+
+
+/* The arrows: round, in the carousel's own looks or the shared button colors. */
+.uf-arrow {
+  --arrow-bg: var(--palette-white);
+  --arrow-text: var(--color-primary-on-white);
+  --arrow-border: transparent;
+  --arrow-hover-bg: var(--palette-magenta-500);
+  --arrow-hover-text: var(--palette-white);
+  --arrow-hover-border: var(--arrow-border);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 4rem;
+  height: 4rem;
+  padding: 0;
+  border: 1px solid var(--arrow-border);
+  border-radius: var(--radius-full);
+  background: var(--arrow-bg);
+  color: var(--arrow-text);
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+}
+.uf-arrow svg {
+  width: var(--spacing-icon-md);
+  height: var(--spacing-icon-md);
+}
+.uf-arrow[data-direction="left"] svg {
+  transform: rotate(180deg);
+}
+.uf-arrow[data-direction="up"] svg {
+  transform: rotate(-90deg);
+}
+.uf-arrow[data-direction="down"] svg {
+  transform: rotate(90deg);
+}
+.uf-arrow[data-size="medium"] {
+  width: var(--spacing-L);
+  height: var(--spacing-L);
+}
+.uf-arrow[data-size="small"] {
+  width: var(--spacing-M);
+  height: var(--spacing-M);
+}
+.uf-arrow[data-size="small"] svg {
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+}
+.uf-arrow:not(:disabled):is(:hover, :focus-visible) {
+  background: var(--arrow-hover-bg);
+  border-color: var(--arrow-hover-border);
+  color: var(--arrow-hover-text);
+}
+.uf-arrow:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.uf-arrow[data-look="secondary"],
+.uf-arrow[data-look="tertiary"] {
+  box-shadow: var(--shadow-app);
+}
+.uf-arrow[data-look="tertiary"] {
+  --arrow-hover-bg: var(--color-button-dark);
+}
+.uf-arrow[data-look="black"] {
+  --arrow-bg: var(--color-button-grey);
+  --arrow-text: var(--palette-white);
+}
+.uf-arrow[data-look="highlight"],
+.uf-arrow[data-look="primary"] {
+  --arrow-bg: var(--color-text-highlight);
+  --arrow-text: var(--palette-white);
+  --arrow-hover-bg: var(--palette-magenta-600);
+}
+.uf-arrow[data-look="plain"] {
+  --arrow-border: var(--color-hairline-on-white);
+  --arrow-hover-bg: var(--palette-white);
+  --arrow-hover-text: var(--color-primary-on-white);
+  --arrow-hover-border: var(--color-hairline-on-hover);
+}
+.uf-arrow[data-look="light-grey"],
+.uf-arrow[data-look="light-grey-on-grey"] {
+  --arrow-bg: var(--color-button-extra-light);
+}
+.uf-arrow[data-look="dark-grey"] {
+  --arrow-bg: var(--color-button-grey);
+  --arrow-text: var(--palette-white);
+}
+.uf-arrow[data-look^="outline"] {
+  --arrow-bg: var(--palette-white);
+  --arrow-border: var(--color-button-light);
+  --arrow-hover-bg: var(--palette-white);
+  --arrow-hover-text: var(--color-primary-on-white);
+  --arrow-hover-border: var(--palette-magenta-500);
+}
+.uf-arrow[data-look="outline-black"],
+.uf-arrow[data-look="outline-on-grey"] {
+  --arrow-border: var(--color-button-dark);
+}
+/* Live's disabled button-outline-black isn't faded: its border turns light and its arrow grey. */
+.uf-arrow[data-look^="outline"]:disabled {
+  opacity: 1;
+  border-color: var(--color-button-light);
+  color: var(--palette-grey-500);
+}

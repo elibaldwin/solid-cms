@@ -1,0 +1,188 @@
+
+/* The chosen topic shows only the pages tagged with it. */
+.uf-index:has(.uf-filter:nth-of-type(2) :checked) .uf-index-item:not([data-f~="1"]),
+.uf-index:has(.uf-filter:nth-of-type(3) :checked) .uf-index-item:not([data-f~="2"]),
+.uf-index:has(.uf-filter:nth-of-type(4) :checked) .uf-index-item:not([data-f~="3"]),
+.uf-index:has(.uf-filter:nth-of-type(5) :checked) .uf-index-item:not([data-f~="4"]),
+.uf-index:has(.uf-filter:nth-of-type(6) :checked) .uf-index-item:not([data-f~="5"]),
+.uf-index:has(.uf-filter:nth-of-type(7) :checked) .uf-index-item:not([data-f~="6"]),
+.uf-index:has(.uf-filter:nth-of-type(8) :checked) .uf-index-item:not([data-f~="7"]),
+.uf-index:has(.uf-filter:nth-of-type(9) :checked) .uf-index-item:not([data-f~="8"]),
+.uf-index:has(.uf-filter:nth-of-type(10) :checked) .uf-index-item:not([data-f~="9"]),
+.uf-index:has(.uf-filter:nth-of-type(11) :checked) .uf-index-item:not([data-f~="10"]),
+.uf-index:has(.uf-filter:nth-of-type(12) :checked) .uf-index-item:not([data-f~="11"]),
+.uf-index:has(.uf-filter:nth-of-type(13) :checked) .uf-index-item:not([data-f~="12"]) {
+  display: none;
+}
+
+/* Article cards: a thumbnail, or the site's mark, the title and the date, on grey. */
+.uf-article-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-XS);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.uf-article-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-S);
+  height: 100%;
+  padding: var(--spacing-S) var(--spacing-XS);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
+  color: var(--color-primary-on-white);
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+.uf-article-card:hover {
+  background: var(--color-button-semi-light);
+}
+.uf-article-thumb,
+.uf-page-item-media {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 4.3125rem;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-background-light);
+  box-shadow: var(--shadow-app);
+}
+.uf-article-thumb img {
+  width: 3.5rem;
+  height: 3.5rem;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+.uf-article-text,
+.uf-page-item-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-base-L);
+  flex: 1;
+  min-width: 0;
+}
+.uf-article-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.uf-article-date {
+  color: var(--color-secondary-on-white);
+}
+/* On a phone, a list that asks for it is three rows that scroll sideways. */
+@media not (--breakpoint-md) {
+  .uf-article-cards[data-carousel] {
+    grid-template-columns: none;
+    grid-template-rows: repeat(3, auto);
+    grid-auto-flow: column;
+    grid-auto-columns: 85%;
+    margin: 0 calc(-1 * var(--spacing-XS));
+    padding: 0 var(--spacing-XS);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 0 var(--spacing-XS);
+    scrollbar-width: none;
+  }
+  .uf-article-cards[data-carousel] > li {
+    scroll-snap-align: start;
+  }
+}
+@media (--breakpoint-md) {
+  .uf-article-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacing-S) calc(var(--spacing-S) + var(--spacing-base-M));
+  }
+  .uf-article-card {
+    align-items: center;
+  }
+  .uf-article-thumb {
+    width: 6.25rem;
+    height: 7.8125rem;
+  }
+  .uf-article-thumb img {
+    width: 6.25rem;
+    height: 6.25rem;
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-article-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Arrow cards: the small basic card, in a lockup three across. */
+.uf-arrow-cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.uf-arrow-cards > li > .uf-basic-card {
+  height: 100%;
+}
+
+/* Rows: the image or the site's mark, the title, a description and what kind of page it is, between hairlines. */
+.uf-page-items {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.uf-page-item {
+  display: flex;
+  gap: var(--spacing-S);
+  padding: var(--spacing-M) 0;
+  color: var(--color-primary-on-white);
+  text-decoration: none;
+}
+.uf-page-item-media {
+  background: var(--color-background-medium);
+  box-shadow: none;
+}
+.uf-page-item-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The site's mark, where a page has no image, fits the phone's narrow thumbnail whole rather than cut at its sides. */
+@media not (--breakpoint-md) {
+  .uf-page-item-media .uf-card-mark {
+    scale: 0.65;
+  }
+}
+.uf-page-item:hover .uf-page-item-title {
+  color: var(--color-text-highlight);
+}
+.uf-page-item-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--color-secondary-on-white);
+}
+.uf-page-item-meta {
+  display: flex;
+  gap: var(--spacing-base-L);
+  color: var(--color-secondary-on-white);
+}
+.uf-page-item-meta > span + span::before {
+  content: "\2022";
+  margin-right: var(--spacing-base-L);
+}
+@media (--breakpoint-md) {
+  .uf-page-item {
+    gap: var(--spacing-L);
+    padding: var(--spacing-L) 0;
+  }
+  .uf-page-item-media {
+    width: 6.25rem;
+    height: 7.25rem;
+  }
+}

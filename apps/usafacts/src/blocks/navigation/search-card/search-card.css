@@ -1,0 +1,110 @@
+
+.uf-help-search {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing-XXS);
+  min-width: 0;
+  padding: var(--spacing-M);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-background-light);
+  color: var(--color-primary-on-white);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow 0.3s ease-out;
+}
+/* Pressed, it opens the search dialog (SEARCH-3); under the pointer or focused it lifts, as live's. */
+.uf-help-search:is(:hover, :focus-visible) {
+  box-shadow: var(--shadow-app);
+}
+.uf-help-search:focus-visible {
+  outline: var(--focus-outline-width) dashed var(--color-button-dark);
+  outline-offset: var(--focus-outline-offset-wide);
+}
+.uf-help-search-heading,
+.uf-help-search-description {
+  display: block;
+}
+.uf-help-search-glass {
+  flex: none;
+  width: 5rem;
+  height: 5rem;
+}
+.uf-help-search-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-XXS);
+  margin-bottom: var(--spacing-base-L);
+}
+.uf-help-search-heading,
+.uf-help-search-description {
+  margin: 0;
+}
+.uf-help-search-description {
+  color: var(--color-secondary-on-white);
+}
+.uf-help-search-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-XXS);
+  min-height: 4.5rem;
+  padding: var(--spacing-base-L) var(--spacing-XS) var(--spacing-base-L) var(--spacing-S);
+  border-radius: var(--radius-full);
+  background: var(--color-background-medium);
+}
+/* As live's (search-card.tsx): the bar follows the text, and its icon is in a px-base-L span. */
+.uf-help-search-bar .uf-btn-icon {
+  flex: none;
+  box-sizing: content-box;
+  width: var(--spacing-icon-md);
+  height: var(--spacing-icon-md);
+  padding-inline: var(--spacing-base-L);
+}
+/* The examples take turns in the bar, fading, as the live one cycles them; with less motion, the first stays. */
+.uf-help-search-examples {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  min-width: 0;
+  color: var(--color-secondary-on-white);
+}
+.uf-help-search-example {
+  grid-area: 1 / 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.uf-help-search-examples[data-count="2"] > .uf-help-search-example {
+  animation: uf-help-two 6s infinite both;
+}
+.uf-help-search-examples[data-count="3"] > .uf-help-search-example {
+  animation: uf-help-three 9s infinite both;
+}
+.uf-help-search-examples[data-count="2"] > .uf-help-search-example:nth-child(2),
+.uf-help-search-examples[data-count="3"] > .uf-help-search-example:nth-child(3) {
+  animation-delay: -3s;
+}
+.uf-help-search-examples[data-count="3"] > .uf-help-search-example:nth-child(2) {
+  animation-delay: -6s;
+}
+@keyframes uf-help-two {
+  0%, 45% { opacity: 1; }
+  50%, 95% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes uf-help-three {
+  0%, 30% { opacity: 1; }
+  33.3%, 96.7% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uf-help-search-example {
+    animation: none !important;
+  }
+  .uf-help-search-example:not(:first-child) {
+    visibility: hidden;
+  }
+}

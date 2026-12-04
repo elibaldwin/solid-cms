@@ -1,0 +1,28 @@
+
+.uf-grid-item {
+  --mobile-rows: auto;
+  --mobile-cols: 1 / -1;
+  --tablet-rows: auto;
+  --tablet-cols: 1 / -1;
+  --desktop-rows: auto;
+  --desktop-cols: 1 / -1;
+  grid-row: var(--mobile-rows);
+  grid-column: var(--mobile-cols);
+  min-width: 0;
+}
+@media (--breakpoint-md) {
+  .uf-grid-item {
+    grid-row: var(--tablet-rows);
+    grid-column: var(--tablet-cols);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-grid-item {
+    grid-row: var(--desktop-rows);
+    grid-column: var(--desktop-cols);
+  }
+}
+/* What a grid item holds can narrow to it, so a wide line or row inside wraps or scrolls instead of widening the page. */
+.uf-grid-item > * {
+  min-width: 0;
+}

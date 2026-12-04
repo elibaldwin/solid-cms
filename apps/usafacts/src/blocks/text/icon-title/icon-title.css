@@ -1,0 +1,66 @@
+
+
+/* A title with an icon before it and a badge after its last word, in the type its heading level takes. */
+.uf-icon-title {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-base-M);
+}
+.uf-icon-title-icon {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  object-fit: contain;
+}
+.uf-icon-title-line {
+  min-width: 0;
+}
+.uf-icon-title-text {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+.uf-icon-title-last {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--spacing-base-L);
+  vertical-align: baseline;
+}
+/* It keeps its width beside the last word while it fits, and wraps rather than widen the page (MATCH-9). */
+.uf-icon-title-badge {
+  --scale-bg: var(--palette-yellow-300);
+  display: inline-flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  align-items: center;
+  align-self: center;
+  padding: var(--spacing-base-S) var(--spacing-base-M);
+  border-radius: var(--radius-xs);
+  background: var(--scale-bg);
+  color: var(--color-primary-on-white);
+  translate: 0 0.04em;
+}
+.uf-icon-title[data-style="display-1"] .uf-icon-title-badge { translate: 0 0.147em; }
+.uf-icon-title[data-style="display-2"] .uf-icon-title-badge { translate: 0 0.24em; }
+.uf-icon-title[data-style="display-3"] .uf-icon-title-badge { translate: 0 0.15em; }
+.uf-icon-title[data-style="display-4"] .uf-icon-title-badge { translate: 0 0.05em; }
+.uf-icon-title-badge[data-scale="magenta"] { --scale-bg: var(--palette-magenta-300); }
+.uf-icon-title-badge[data-scale="green"] { --scale-bg: var(--palette-green-300); }
+.uf-icon-title-badge[data-scale="purple"] { --scale-bg: var(--palette-purple-300); }
+.uf-icon-title-badge[data-scale="indigo"] { --scale-bg: var(--palette-indigo-300); }
+.uf-icon-title-badge[data-scale="red"] { --scale-bg: var(--palette-red-300); }
+.uf-icon-title-badge[data-scale="grey"] { --scale-bg: var(--palette-grey-300); }
+.uf-icon-title-badge[data-scale="orange"] { --scale-bg: var(--palette-orange-300); }
+.uf-icon-title-badge[data-scale="olive"] { --scale-bg: var(--palette-olive-300); }
+.uf-icon-title-badge[data-scale="yellow"] { --scale-bg: var(--palette-yellow-300); }
+.uf-icon-title-badge[data-scale="blue"] { --scale-bg: var(--palette-blue-300); }
+.uf-icon-title-badge[data-scale="lavender"] { --scale-bg: var(--palette-lavender-300); }
+.uf-icon-title-badge-image {
+  flex: none;
+  align-self: center;
+  height: 1em;
+  width: auto;
+  object-fit: contain;
+}

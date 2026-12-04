@@ -1,0 +1,13 @@
+
+.uf-big-number-context { padding-bottom: var(--spacing-XXS); }
+.uf-big-number-value {
+  margin: 0;
+  white-space: nowrap;
+}
+.uf-big-number-unit {
+  padding-left: var(--spacing-base-L);
+}
+.uf-big-number-sentence {
+  padding-top: var(--spacing-base-L);
+  color: var(--color-secondary-on-white);
+}

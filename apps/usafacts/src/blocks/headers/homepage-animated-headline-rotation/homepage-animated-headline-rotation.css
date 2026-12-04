@@ -1,0 +1,157 @@
+/* AnimatedHeadlineRotation: two highlighted lines in a grey box, changing every few seconds. */
+.uf-headline {
+  padding-inline: var(--spacing-XS);
+}
+.uf-headline-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-M);
+  max-width: var(--size-container);
+  min-height: 33.5rem;
+  margin-inline: auto;
+  padding: calc(var(--spacing-dXXL) + var(--spacing-mXL)) var(--spacing-XS) var(--spacing-dXL);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
+  text-align: center;
+}
+.uf-headline-stage {
+  display: grid;
+  width: 100%;
+}
+.uf-headline-slide {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-base-L);
+  margin: 0;
+  transition: opacity 0.5s ease-out, translate 0.5s ease-out;
+}
+.uf-headline-slide[data-state="away"] {
+  opacity: 0;
+  translate: var(--spacing-M) 0;
+  pointer-events: none;
+}
+.uf-headline-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: var(--spacing-XS);
+}
+/* On a phone, as live's: each line 16 px taller than its type (calc(1em + 16px)). */
+@media not (--breakpoint-md) {
+  .uf-headline-line {
+    line-height: calc(1em + var(--spacing-XXS));
+  }
+}
+.uf-headline-line mark {
+  padding-inline: var(--spacing-base-S);
+  background: transparent;
+  color: inherit;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.uf-headline-line mark[data-color="yellow"] { background: var(--palette-yellow-500); }
+.uf-headline-line mark[data-color="blue"] { background: var(--palette-blue-200); }
+.uf-headline-line mark[data-color="green"] { background: var(--palette-green-100); }
+.uf-headline-line mark[data-color="lavender"] { background: var(--palette-lavender-200); }
+.uf-headline-line mark[data-color="olive"] { background: var(--palette-olive-200); }
+.uf-headline-line mark[data-color="brand"] { background: var(--palette-magenta-100); }
+.uf-headline-cta {
+  display: flex;
+  justify-content: center;
+  min-height: 3.375rem;
+}
+.uf-headline-explore {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-base-M);
+  height: 3.375rem;
+  padding: 0 var(--spacing-S);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--palette-white);
+  color: var(--color-primary-on-white);
+  font: inherit;
+  /* Tailwind's text-sm, as live: 14 px on a 20 px line. */
+  line-height: 1.25rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.uf-headline-explore:is(:hover, :focus-visible) {
+  background: var(--color-button-dark);
+  color: var(--palette-white);
+}
+.uf-headline-explore svg {
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+}
+.uf-headline-controls {
+  position: absolute;
+  right: var(--spacing-S);
+  bottom: var(--spacing-S);
+  display: flex;
+  gap: var(--spacing-base-L);
+}
+.uf-headline-control {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.125rem;
+  height: 3.125rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--palette-grey-50);
+  color: var(--color-primary-on-white);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.uf-headline-control:is(:hover, :focus-visible) {
+  background: var(--palette-grey-100);
+}
+.uf-headline-control > svg {
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+}
+.uf-headline-control > .uf-headline-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  rotate: -90deg;
+}
+.uf-headline-ring circle {
+  fill: none;
+  stroke: var(--color-button-grey);
+  stroke-width: 0.5;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: uf-headline-ring 3s linear forwards;
+}
+.uf-headline-ring[data-held] circle {
+  animation-play-state: paused;
+}
+@keyframes uf-headline-ring {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uf-headline-slide[data-state="away"] {
+    translate: none;
+  }
+}
+@media (--breakpoint-md) {
+  .uf-headline {
+    padding-inline: var(--spacing-dXL);
+  }
+  .uf-headline-box {
+    min-height: 0;
+    padding: var(--spacing-dXXL) var(--spacing-dXL) var(--spacing-dXL);
+  }
+}

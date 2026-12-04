@@ -1,0 +1,12 @@
+
+@media (--breakpoint-md) {
+  .uf-guide-body {
+    padding-block: var(--spacing-dXXL);
+  }
+  .uf-guide-intro {
+    margin-bottom: var(--spacing-dXXL);
+  }
+  .uf-guide-section-title {
+    margin-bottom: var(--spacing-XXS);
+  }
+}

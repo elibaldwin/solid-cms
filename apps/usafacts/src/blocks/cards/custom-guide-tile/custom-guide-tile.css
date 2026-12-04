@@ -1,0 +1,139 @@
+
+.uf-custom-tile {
+  --tile-text: var(--color-primary-on-dark);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-XS);
+  height: 100%;
+  padding: var(--spacing-M) var(--spacing-S);
+  border-radius: var(--radius-lg);
+  background: var(--tile-color);
+  color: var(--tile-text);
+  text-decoration: none;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.uf-custom-tile[data-variant="outline"] {
+  --tile-text: var(--color-primary-on-white);
+  border: 1px solid var(--tile-color);
+  background: var(--color-background-medium);
+}
+.uf-custom-tile:focus-visible {
+  background: var(--tile-hover);
+  outline: var(--focus-outline-width) dashed var(--color-button-dark);
+  outline-offset: var(--focus-outline-offset);
+}
+.uf-custom-tile-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--spacing-base-L);
+  max-width: 42.9375rem;
+}
+/* Live keeps the eyebrow's row (pb-base-M) with nothing in it. */
+.uf-custom-tile-text > .uf-custom-tile-title:first-child {
+  margin-top: var(--spacing-base-M);
+}
+.uf-custom-tile-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-base-L);
+  padding-bottom: var(--spacing-base-M);
+}
+.uf-custom-tile[data-variant="outline"] .uf-custom-tile-eyebrow {
+  color: var(--color-secondary-on-white);
+}
+.uf-custom-tile-eyebrow > span + span::before {
+  content: "\2022";
+  margin-right: var(--spacing-base-L);
+}
+.uf-custom-tile-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  height: 6.75rem;
+}
+.uf-custom-tile-description,
+.uf-custom-tile-button {
+  display: none;
+}
+.uf-custom-tile-description {
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.uf-custom-tile-button {
+  margin-top: var(--spacing-XS);
+}
+/* As live's: the tile's width less a margin each side, wider from md on the narrower tiles, none beside the text. */
+.uf-custom-tile-image {
+  align-self: stretch;
+  max-width: 100%;
+  height: auto;
+  margin-inline: var(--spacing-XXS);
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.uf-custom-tile:focus-visible {
+  outline-offset: var(--focus-outline-offset-wide);
+}
+@media (--breakpoint-md) {
+  .uf-custom-tile {
+    padding: var(--spacing-L) var(--spacing-M);
+  }
+  .uf-custom-tile[data-size="3/3"] {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-L);
+  }
+  .uf-custom-tile[data-size="3/3"] .uf-custom-tile-title {
+    height: auto;
+    -webkit-line-clamp: 2;
+  }
+  .uf-custom-tile[data-size="3/3"] .uf-custom-tile-description {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+  }
+  .uf-custom-tile[data-size="3/3"] .uf-custom-tile-button {
+    display: inline-flex;
+  }
+  .uf-custom-tile-image {
+    margin-inline: var(--spacing-XS);
+  }
+  .uf-custom-tile[data-size="3/3"] .uf-custom-tile-image {
+    flex: none;
+    width: 31.5%;
+    margin-inline: 0;
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-custom-tile:hover {
+    background: var(--tile-hover);
+  }
+  .uf-custom-tile[data-variant="outline"]:hover {
+    border-color: var(--tile-outline-hover);
+    background: var(--palette-grey-50);
+  }
+  .uf-custom-tile[data-size="2/3"] {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-L);
+  }
+  .uf-custom-tile[data-size="2/3"] .uf-custom-tile-title {
+    height: auto;
+    -webkit-line-clamp: 2;
+  }
+  .uf-custom-tile[data-size="2/3"] .uf-custom-tile-description {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+  }
+  .uf-custom-tile[data-size="2/3"] .uf-custom-tile-button {
+    display: inline-flex;
+  }
+  .uf-custom-tile[data-size="2/3"] .uf-custom-tile-image {
+    flex: none;
+    width: 37.5%;
+    margin-inline: 0;
+  }
+}

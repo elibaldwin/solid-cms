@@ -1,0 +1,26 @@
+
+@media (--breakpoint-md) {
+  .uf-wide-callout {
+    gap: var(--spacing-L);
+  }
+  .uf-wide-callout-body {
+    padding-right: var(--spacing-dXL);
+  }
+}
+@media (--breakpoint-lg) {
+  a.uf-wide-callout:hover {
+    background: var(--palette-grey-50);
+  }
+  .uf-wide-callout-body {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--spacing-L);
+    padding-block: var(--spacing-dXL);
+  }
+  .uf-wide-callout-text {
+    flex: 1;
+  }
+  .uf-wide-callout .uf-btn {
+    flex: none;
+  }
+}

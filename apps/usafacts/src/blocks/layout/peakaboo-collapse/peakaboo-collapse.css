@@ -1,0 +1,67 @@
+
+
+/* It fades into white, so its text is drawn for white whatever it is in. */
+/* As live's (peakaboo-collapse.tsx): the button straight under the box. */
+.uf-peek {
+  display: flex;
+  flex-direction: column;
+  color: var(--color-primary-on-white);
+}
+.uf-peek-box {
+  position: relative;
+  height: 14.5625rem;
+  overflow: hidden;
+  timeline-scope: --uf-peek;
+}
+.uf-peek-scroll {
+  height: 100%;
+  overflow: hidden;
+  scrollbar-width: none;
+  scroll-timeline: --uf-peek block;
+}
+.uf-peek:not([data-modal]) .uf-peek-scroll {
+  overflow-y: auto;
+}
+.uf-peek-fade {
+  position: absolute;
+  inset: auto 0 0;
+  height: 7rem;
+  background: linear-gradient(transparent, var(--color-background-light));
+  pointer-events: none;
+}
+.uf-peek-more {
+  align-self: stretch;
+  width: auto;
+}
+@media (--breakpoint-md) {
+  .uf-peek-more {
+    align-self: flex-start;
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-peek-box {
+    height: 59.375rem;
+  }
+  .uf-peek-scroll {
+    overflow-y: auto;
+  }
+  .uf-peek-more {
+    display: none;
+  }
+}
+/* The fade goes as the end of the text scrolls into view, where scrolling can drive it. */
+@supports (animation-timeline: scroll()) {
+  .uf-peek-fade {
+    animation: uf-peek-fade linear both;
+    animation-timeline: --uf-peek;
+  }
+}
+@keyframes uf-peek-fade {
+  0%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 // GRID-5: one layout grid. Its variables are set in its own stylesheet, and only LayoutGrid writes its wrapper.
 const SRC = join(import.meta.dir, "../../..");
-const GRID_CSS = "components/layout/grid.css";
+const GRID_CSS = /^blocks\/layout\/layout-grid\/layout-grid(\.\d+)?\.css$/;
 const LAYOUT_GRID = "blocks/layout/layout-grid/LayoutGrid.tsx";
 
 const files = async (pattern: string) => {
@@ -14,7 +14,7 @@ const files = async (pattern: string) => {
 };
 
 test("GRID-5: no stylesheet but the grid's sets the grid's variables", async () => {
-  const setting = (await files("**/*.css")).filter((each) => each.path !== GRID_CSS).flatMap((each) => [...each.text.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/--uf-grid-[\w-]+\s*:/g)].map((match) => `${each.path}: ${match[0]}`));
+  const setting = (await files("**/*.css")).filter((each) => !GRID_CSS.test(each.path)).flatMap((each) => [...each.text.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/--uf-grid-[\w-]+\s*:/g)].map((match) => `${each.path}: ${match[0]}`));
   expect(setting).toEqual([]);
 });
 

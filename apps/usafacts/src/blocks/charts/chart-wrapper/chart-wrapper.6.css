@@ -1,0 +1,55 @@
+
+
+/* The chart's footer: its sources, and the site's mark at the right, as on the live site. */
+.uf-chart-foot-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-M);
+}
+.uf-chart-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-XXS);
+}
+.uf-chart-actions .uf-chart-described {
+  margin-bottom: 0;
+}
+/* The logo (chart-footer-icon.tsx): 100 px wide, 116 from md. */
+.uf-chart-mark {
+  flex: none;
+  width: calc(var(--spacing-dXL) + var(--spacing-S) - var(--spacing-base-M));
+  height: auto;
+}
+@media (--breakpoint-md) {
+  .uf-chart-foot-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .uf-chart-mark {
+    width: calc(var(--spacing-dXL) + var(--spacing-L) - var(--spacing-base-L) - var(--spacing-base-M));
+  }
+}
+
+/* Under the description, what kind of chart it is and its context, below a hairline (explain-this-chart.tsx). */
+.uf-described-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-M);
+  margin-top: var(--spacing-M);
+  padding-top: var(--spacing-M);
+  border-top: 1px solid var(--color-hairline-on-white);
+}
+.uf-described-section-head {
+  margin: 0 0 var(--spacing-base-L);
+}
+@media (--breakpoint-md) {
+  .uf-described-sections {
+    gap: var(--spacing-L);
+    margin-top: var(--spacing-L);
+    padding-top: var(--spacing-L);
+  }
+  .uf-described-section-head {
+    margin-bottom: var(--spacing-XXS);
+  }
+}

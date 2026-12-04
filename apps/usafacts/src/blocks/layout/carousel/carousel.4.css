@@ -1,0 +1,4 @@
+
+.uf-arrow-carousel[data-gapless] > .uf-carousel-track > * {
+  width: 90%;
+}

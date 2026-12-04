@@ -1,0 +1,23 @@
+
+
+/* LogoContainer: a magenta band, with a darker ribbon sweeping through it from md up. */
+.uf-logo-band {
+  position: relative;
+  overflow: hidden;
+  background: var(--palette-magenta-500);
+  color: var(--palette-white);
+}
+.uf-logo-band-content {
+  position: relative;
+}
+@media (--breakpoint-md) {
+  .uf-logo-band::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 60%;
+    background: var(--palette-magenta-900);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 400' preserveAspectRatio='none'%3E%3Cpath d='M0 60C320 0 520 120 760 230S1180 330 1440 40V110C1200 380 980 330 720 250S300 60 0 140Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    pointer-events: none;
+  }
+}

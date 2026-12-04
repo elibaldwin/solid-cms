@@ -1,0 +1,74 @@
+
+
+/* MediaMentionCard: the outlet, the story's headline, the quote and the button to the data, on white. */
+.uf-mention {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: var(--spacing-M);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-light);
+}
+.uf-mention-outlet {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-XXS);
+  margin-bottom: var(--spacing-L);
+}
+/* The outlet's logo in a 32 px box, as live's, so the name stands at the same place whatever the logo's width. */
+.uf-mention-logo {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--spacing-M);
+  height: var(--spacing-M);
+}
+.uf-mention-icon {
+  width: auto;
+  max-width: var(--spacing-M);
+  height: auto;
+  max-height: var(--spacing-M);
+  object-fit: contain;
+  filter: grayscale(1);
+}
+.uf-mention-story {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-XXS);
+  margin-bottom: var(--spacing-S);
+}
+.uf-mention-headline {
+  margin: 0;
+}
+.uf-mention-headline a {
+  text-decoration: none;
+}
+.uf-mention-headline a:hover {
+  color: var(--color-button-branded);
+}
+.uf-mention-last {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--spacing-base-M);
+  vertical-align: baseline;
+  line-height: inherit;
+}
+.uf-mention-headline .uf-btn-icon {
+  display: inline-block;
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+}
+/* As live's (rich text with overrideBodyStyle): the page's own type, 16/24 at 400. */
+.uf-mention-quote {
+  font-weight: 400;
+}
+.uf-mention-cta {
+  margin-top: auto;
+}
+@media (--breakpoint-md) {
+  .uf-mention {
+    padding: var(--spacing-L);
+  }
+}

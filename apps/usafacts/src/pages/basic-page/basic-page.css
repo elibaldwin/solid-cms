@@ -1,0 +1,4 @@
+/* A basic page (SHELL-5): its blocks down the page, each as wide as the page. */
+.uf-basic {
+  display: flow-root;
+}

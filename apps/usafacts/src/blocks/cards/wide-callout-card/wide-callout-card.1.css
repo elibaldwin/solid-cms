@@ -1,0 +1,41 @@
+
+
+/* Wide Callout Card: grey with a magenta stripe, its line large and the button beside it from lg up. */
+.uf-wide-callout:focus-visible {
+  outline-offset: var(--focus-outline-offset-wide);
+}
+.uf-wide-callout {
+  display: flex;
+  gap: var(--spacing-S);
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
+  color: var(--color-primary-on-white);
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+.uf-wide-callout-stripe {
+  flex: none;
+  align-self: stretch;
+  width: 0.75rem;
+  background: var(--palette-magenta-500);
+}
+.uf-wide-callout-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-S);
+  min-width: 0;
+  padding-block: var(--spacing-L);
+  padding-right: var(--spacing-M);
+}
+.uf-wide-callout-text {
+  max-width: 62.5rem;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.uf-wide-callout .uf-btn {
+  box-shadow: var(--shadow-app);
+}

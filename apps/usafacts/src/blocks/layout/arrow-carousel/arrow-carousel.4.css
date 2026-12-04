@@ -1,0 +1,45 @@
+
+.uf-carousel-controls:has(+ .uf-carousel-track) {
+  padding: 0 0 var(--spacing-L);
+}
+.uf-carousel-controls[data-ctas] {
+  display: flex;
+  justify-content: space-between;
+}
+.uf-carousel-ctas {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-XXS);
+  padding-inline-start: var(--spacing-XS);
+}
+.uf-carousel-arrows {
+  display: none;
+  gap: var(--spacing-base-L);
+  margin-inline-start: auto;
+}
+@media (--breakpoint-md) {
+  .uf-arrow-carousel {
+    margin-inline: 0;
+  }
+  .uf-arrow-carousel[data-overlap] {
+    margin-top: calc(-1 * (var(--spacing-mXL) + var(--spacing-base-S)));
+  }
+  .uf-arrow-carousel > .uf-carousel-track {
+    gap: var(--spacing-S);
+    padding-inline-start: 0;
+    scroll-padding-inline-start: 0;
+  }
+  .uf-arrow-carousel > .uf-carousel-track > * {
+    width: calc((100% - var(--spacing-S)) / 2);
+  }
+  .uf-arrow-carousel[data-gapless] > .uf-carousel-track > * {
+    width: 50%;
+  }
+  .uf-carousel-controls,
+  .uf-carousel-arrows {
+    display: flex;
+  }
+  .uf-carousel-ctas {
+    padding-inline-start: 0;
+  }
+}

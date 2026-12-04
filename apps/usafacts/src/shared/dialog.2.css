@@ -1,0 +1,36 @@
+
+
+/* The live side panel (modal.tsx): full width on a phone, 520 px from md up. The content modal is three quarters wide. */
+.uf-modal {
+  inset: 0 0 0 auto;
+  width: 100%;
+  max-width: 67.5rem;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--color-background-light);
+  color: var(--color-primary-on-white);
+}
+.uf-modal[data-side="left"] {
+  inset: 0 auto 0 0;
+}
+/* Only display follows [open]: a closing surface keeps its layout while it leaves (motion.css). */
+.uf-modal {
+  flex-direction: column;
+}
+.uf-modal[open] {
+  display: flex;
+}
+.uf-modal::backdrop {
+  background: var(--color-shim);
+}
+.uf-modal-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-S);
+  padding: var(--spacing-S) var(--spacing-XS);
+}

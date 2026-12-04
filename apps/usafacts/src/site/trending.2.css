@@ -1,0 +1,6 @@
+
+@media (--breakpoint-lg) {
+  .uf-trending:not([data-wide]) .uf-trending-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

@@ -1,0 +1,12 @@
+
+.uf-ab-test:empty {
+  display: none;
+}
+.uf-ab-variant {
+  padding: var(--spacing-XXS);
+  border: 1px dashed var(--palette-grey-400);
+  border-radius: var(--radius-xs);
+}
+.uf-ab-variant > .uf-note {
+  margin: 0 0 var(--spacing-XXS);
+}

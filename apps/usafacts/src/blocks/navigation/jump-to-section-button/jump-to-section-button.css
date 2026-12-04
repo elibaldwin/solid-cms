@@ -1,0 +1,14 @@
+
+
+/* A button to a section of the page. A floating one stays at the bottom of the screen. */
+/* AnchorScrollButton: live's button-primary, or its outline; in the page's flow it fills its column, as live's does. */
+.uf-anchor-jump:not([data-floating]) {
+  width: 100%;
+  text-align: center;
+}
+.uf-anchor-jump[data-floating] {
+  position: sticky;
+  bottom: var(--spacing-M);
+  z-index: 5;
+  box-shadow: var(--shadow-app);
+}

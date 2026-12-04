@@ -1,0 +1,46 @@
+
+/* The heading (chart-heading-wrapper): the title row and the subtitle M apart (L from md); XXS under a subtitle, M
+   (L from md) under a title alone. */
+.uf-chart-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-M);
+  margin-bottom: var(--spacing-M);
+}
+.uf-chart-head:has(.uf-chart-subtitle) {
+  margin-bottom: var(--spacing-XXS);
+}
+/* Live's title shares its row with the download button (32 px, md:my-base-M): the row is 32 px tall at least, 40 from md. */
+.uf-chart-inner:has(> .uf-chart-download[data-from="wrapper"]) .uf-chart-title {
+  min-height: var(--spacing-M);
+}
+@media (--breakpoint-md) {
+  .uf-chart-inner:has(> .uf-chart-download[data-from="wrapper"]) .uf-chart-title {
+    min-height: calc(var(--spacing-M) + 2 * var(--spacing-base-M));
+  }
+}
+@media (--breakpoint-md) {
+  .uf-chart-head {
+    gap: var(--spacing-L);
+  }
+  .uf-chart-head:not(:has(.uf-chart-subtitle)) {
+    margin-bottom: var(--spacing-L);
+  }
+}
+.uf-chart-title,
+.uf-chart-subtitle {
+  margin: 0;
+}
+/* The footer (chart-footer-wrapper): M under the chart, L from md. */
+.uf-chart-foot {
+  margin-top: var(--spacing-M);
+}
+@media (--breakpoint-md) {
+  .uf-chart-foot {
+    margin-top: var(--spacing-L);
+  }
+}
+.uf-chart-footnote {
+  margin: 0 0 var(--spacing-XS);
+  color: var(--color-secondary-on-white);
+}

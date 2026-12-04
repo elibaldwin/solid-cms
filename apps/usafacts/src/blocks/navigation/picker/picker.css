@@ -1,0 +1,265 @@
+/* The location picker in a title (PICK-1). */
+/*
+ * The picker in a title (picker-title.constants.ts): its shade a band behind the text, 90% of the line tall (82% from
+ * md) and 40% down; its underline a 2 px band 1 px from the bottom (6 px from md), under the whole phrase, chevron and
+ * all, as live's (PICK-3). The words before the last wrap as the title does; the last word and the chevron stay
+ * together. Each piece is padded base-M across.
+ */
+.uf-picker {
+  --picker-shade: var(--banner-picker, var(--color-shim));
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: inherit;
+  line-height: 1.1;
+  cursor: pointer;
+  background: linear-gradient(to right, var(--picker-shade) 100%, transparent 0%) 0 40% / auto 90% repeat-x;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* One phrase, as live's single trigger: one shade and one underline across every word, darker under the pointer and
+   with focus, and the focus ring around the whole phrase. */
+.uf-picker:is(:hover, :has(.uf-picker-open:focus-visible)) {
+  --picker-shade: var(--banner-picker-hover, var(--color-shim));
+}
+.uf-picker:has(.uf-picker-open:focus-visible) {
+  outline: var(--focus-outline-width) dashed currentColor;
+  outline-offset: var(--focus-outline-offset);
+}
+/* As live's: each run of words 4 px in from the shade's ends (mx-base-M), inside the underline, so it runs on across
+   the space between them; the last word and the chevron one box, centred on each other (inline-flex items-center), so
+   they stay together and the words before them wrap. */
+.uf-picker-underline > span {
+  margin-inline: var(--spacing-base-M);
+}
+.uf-picker-last {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-base-S);
+  white-space: nowrap;
+}
+.uf-picker-open {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.uf-picker-open:focus-visible {
+  outline: none;
+}
+.uf-picker-underline {
+  background: linear-gradient(to right, currentColor 100%, transparent 0%) 0 calc(100% - 1px) / auto var(--spacing-base-S) repeat-x;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.uf-picker-chevron {
+  flex: none;
+  rotate: 180deg;
+}
+@media (--breakpoint-md) {
+  .uf-picker {
+    background-size: auto 82%;
+  }
+  .uf-picker-underline {
+    background-position: 0 calc(100% - var(--spacing-base-M) - var(--spacing-base-S));
+  }
+}
+/* In the sheet the list is the sheet's body. */
+.uf-picker-sheet .uf-picker-panel {
+  position: static;
+  width: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+.uf-picker-panel {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  top: 100%;
+  margin-top: var(--spacing-XXS);
+  width: min(28rem, 90vw);
+  max-height: 60vh;
+  overflow: auto;
+  padding: var(--spacing-S);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-light);
+  color: var(--color-primary-on-white);
+  box-shadow: var(--shadow-app);
+  letter-spacing: normal;
+}
+/* The live picker (picker-search-modal.tsx): the close, from md up; under it the search field, with a back arrow on a
+   phone; then each group, which folds under its name, and its choices as rows over hairlines. */
+.uf-picker-sheet .uf-picker-head {
+  display: none;
+}
+.uf-picker-top {
+  display: flex;
+  flex: none;
+  gap: var(--spacing-base-L);
+  padding: calc(var(--spacing-L) + var(--spacing-base-M)) var(--spacing-XS) var(--spacing-XXS);
+}
+.uf-picker-back {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.uf-picker-search:not([hidden]) {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--spacing-base-L);
+  padding: var(--spacing-XXS);
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background: var(--color-background-medium);
+  cursor: text;
+}
+.uf-picker-search:focus-within {
+  border-color: var(--color-button-dark);
+}
+.uf-picker-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-primary-on-white);
+  /* The size is its type class's. */
+  font-family: inherit;
+  outline: none;
+}
+.uf-picker-search input::placeholder {
+  color: var(--color-secondary-on-white);
+}
+.uf-picker-sheet .uf-picker-body {
+  padding: 0 var(--spacing-XS);
+}
+/* The list fades out under the search and at the foot of the panel (picker-search-modal.tsx). */
+.uf-picker-sheet .uf-modal-main::before,
+.uf-picker-sheet .uf-modal-main::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  z-index: 1;
+  height: var(--spacing-S);
+  pointer-events: none;
+}
+.uf-picker-sheet .uf-modal-main::before {
+  top: 0;
+  background: linear-gradient(to top, transparent, var(--palette-white));
+}
+.uf-picker-sheet .uf-modal-main::after {
+  bottom: 0;
+  background: linear-gradient(to bottom, transparent, var(--palette-white));
+}
+.uf-picker-group {
+  margin: var(--spacing-L) 0;
+}
+.uf-picker-group:first-child {
+  margin-top: var(--spacing-M);
+}
+.uf-picker-kind {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-base-S);
+  list-style: none;
+  color: var(--color-secondary-on-white);
+  cursor: pointer;
+}
+.uf-picker-kind::-webkit-details-marker {
+  display: none;
+}
+.uf-picker-kind:hover {
+  color: var(--color-primary-on-white);
+}
+.uf-picker-fold {
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+}
+.uf-picker-group:not([open]) .uf-picker-fold {
+  rotate: 180deg;
+}
+.uf-picker-panel ul {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  color: var(--color-primary-on-white);
+}
+.uf-picker-panel li {
+  display: flex;
+  border-bottom: 1px solid var(--color-hairline-on-white);
+}
+.uf-picker-panel a {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-S) 0;
+  color: inherit;
+  text-decoration: none;
+}
+.uf-picker-go {
+  visibility: hidden;
+}
+/* A row's name with its subtitle under it, and the panel's notes, as live's (body-sm, the secondary text). */
+.uf-picker-name {
+  flex: 1;
+}
+.uf-picker-sub {
+  display: block;
+  color: var(--color-secondary-on-white);
+}
+.uf-picker-note,
+.uf-picker-overflow,
+.uf-picker-none {
+  margin: var(--spacing-M) 0 0;
+  color: var(--color-secondary-on-white);
+}
+.uf-picker-none:not([hidden]) {
+  display: flex;
+  gap: var(--spacing-base-L);
+}
+.uf-picker-none .uf-icon {
+  flex: none;
+  margin-top: var(--spacing-base-S);
+}
+.uf-picker-results .uf-picker-panel ul {
+  margin-top: var(--spacing-M);
+}
+@media (--breakpoint-md) {
+  .uf-picker-sheet .uf-picker-head {
+    display: flex;
+    padding: var(--spacing-M) var(--spacing-XS) var(--spacing-base-L);
+  }
+  .uf-picker-back {
+    display: none;
+  }
+  .uf-picker-top {
+    padding: var(--spacing-L) calc(var(--spacing-M) * 2) var(--spacing-XXS);
+  }
+  .uf-picker-sheet .uf-picker-body {
+    padding: 0 calc(var(--spacing-M) * 2);
+  }
+  .uf-picker-panel li:hover {
+    border-color: var(--palette-black);
+  }
+  .uf-picker-panel li:hover .uf-picker-go {
+    visibility: visible;
+  }
+}

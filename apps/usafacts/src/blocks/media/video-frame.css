@@ -1,0 +1,45 @@
+/* A video's still: its thumbnail, or a dark frame with a play mark, and its duration in the corner. */
+.uf-video-still {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
+}
+.uf-video-still-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.uf-video-still[data-dim] .uf-video-still-image {
+  opacity: 0.3;
+  filter: grayscale(1);
+}
+.uf-video-still-blank {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--color-button-grey);
+  color: var(--palette-white);
+}
+.uf-video-still[data-dim] .uf-video-still-blank {
+  background: var(--color-background-medium);
+  color: var(--color-hairline-on-grey);
+}
+.uf-video-still-blank svg {
+  width: var(--spacing-M);
+  height: var(--spacing-M);
+}
+.uf-video-duration {
+  position: absolute;
+  right: var(--spacing-XXS);
+  bottom: var(--spacing-XXS);
+  padding: var(--spacing-base-S) var(--spacing-base-L);
+  border-radius: var(--radius-xs);
+  background: var(--color-background-dark);
+  color: var(--palette-white);
+}

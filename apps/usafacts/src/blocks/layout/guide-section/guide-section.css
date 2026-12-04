@@ -1,0 +1,9 @@
+
+.uf-guide-section-description {
+  margin-bottom: var(--spacing-L);
+}
+.uf-guide-section-items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-S);
+}

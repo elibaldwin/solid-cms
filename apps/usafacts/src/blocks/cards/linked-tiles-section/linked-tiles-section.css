@@ -1,0 +1,5 @@
+
+/* Live doesn't register the section, so it is a plain block: its first tile's stored top margin falls through it. */
+.uf-linked-tiles {
+  display: block;
+}

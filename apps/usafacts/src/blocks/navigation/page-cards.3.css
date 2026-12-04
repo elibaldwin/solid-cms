@@ -1,0 +1,14 @@
+
+
+/* A list's own title, when it is plain text. */
+.uf-index-title {
+  margin: 0 0 var(--spacing-M);
+}
+.uf-index-header .uf-index-title {
+  margin: 0;
+}
+@media (--breakpoint-lg) {
+  .uf-index-title {
+    margin-bottom: var(--spacing-L);
+  }
+}

@@ -1,0 +1,43 @@
+/*
+ * An answer page (SHELL-2) or an explainer (SHELL-3) on LayoutGrid, as live's client-page.tsx: the banner above it, drawn
+ * from the page's fields (GRID-6), then the page's blocks as the grid's items, columns 3 to 10 from lg, and the first
+ * update status beside them in columns 1 and 2 on a page with a banner. Builder wrapped a page's blocks in boxes: those
+ * are display: contents so their blocks are items, as live's article stylesheet does for its wide blocks.
+ */
+/* As live's (client-page.tsx, "pb-mXXL pt-M md:py-dXL"), with a banner or without. */
+.uf-answer-grid {
+  padding: var(--spacing-M) 0 var(--spacing-mXXL);
+}
+@media (--breakpoint-md) {
+  .uf-answer-grid {
+    padding-block: var(--spacing-dXL);
+  }
+}
+.uf-answer-grid .cms-box:has(.uf-status),
+.uf-answer-grid .uf-layout-grid > .cms-box {
+  display: contents;
+}
+.uf-answer-grid .uf-layout-grid > *,
+.uf-answer-grid .uf-layout-grid > .cms-box > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+/* With a banner, the first update status stands apart: beside the page from lg up, and the Spacer after it goes. */
+.uf-answer:has(> .uf-banner) .uf-status:nth-child(1 of .uf-status) {
+  padding-bottom: var(--spacing-M);
+}
+.uf-answer:has(> .uf-banner) .uf-status:nth-child(1 of .uf-status) + .uf-spacer {
+  display: none;
+}
+@media (--breakpoint-lg) {
+  .uf-answer-grid .uf-layout-grid > *,
+  .uf-answer-grid .uf-layout-grid > .cms-box > * {
+    grid-column: 3 / 11;
+  }
+  /* It runs down the rows it spans, as live's grid item does; nothing is drawn below the date. */
+  .uf-answer:has(> .uf-banner) .uf-status:nth-child(1 of .uf-status) {
+    grid-column: 1 / 3;
+    grid-row: 1 / span 40;
+    padding: 0;
+  }
+}

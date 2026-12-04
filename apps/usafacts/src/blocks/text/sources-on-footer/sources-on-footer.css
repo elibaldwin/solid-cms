@@ -1,0 +1,102 @@
+/* The page parts of the basic pages: sources, archives, the trust and help sections, the sticky button, the callout. */
+
+/* SourcesOnFooter: on grey, the agencies under the line about them, two at first. */
+.uf-sources-footer {
+  padding-block: var(--spacing-mXXL);
+  background: var(--color-background-medium);
+}
+.uf-sources-footer-inner {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-base-L);
+}
+.uf-sources-footer-title {
+  margin: 0;
+}
+.uf-sources-footer-description {
+  margin: var(--spacing-XXS) 0 var(--spacing-M);
+  color: var(--color-secondary-on-white);
+}
+/* Live's list is pt-S under the description's pb-M (sources-on-footer.tsx, agency-list.tsx): with the column's gap, XXS more. */
+.uf-sources-footer-inner > .uf-sources-footer-list:first-of-type {
+  padding-top: var(--spacing-XXS);
+}
+.uf-sources-footer-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.uf-sources-footer-agency {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-M);
+  padding-block: var(--spacing-M);
+  border-bottom: 1px solid var(--color-hairline-on-grey);
+}
+.uf-sources-footer-list > .uf-sources-footer-agency:last-child,
+.uf-sources-footer-inner:has(> details[open]) > .uf-sources-footer-list > .uf-sources-footer-agency:last-child {
+  border-bottom-color: transparent;
+}
+.uf-sources-footer-inner:has(> details[open]) > .uf-sources-footer-list:first-of-type > .uf-sources-footer-agency:last-child {
+  border-bottom-color: var(--color-hairline-on-grey);
+}
+.uf-sources-footer-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-base-M);
+}
+.uf-sources-footer-name {
+  margin: 0;
+}
+.uf-sources-footer-sources {
+  margin: 0;
+  color: var(--palette-grey-600);
+}
+.uf-sources-footer-logo,
+.uf-sources-footer-book {
+  flex: none;
+  width: 7.5rem;
+  height: 7.5rem;
+}
+.uf-sources-footer-logo {
+  object-fit: contain;
+}
+.uf-sources-footer-book {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background: var(--color-hairline-on-white);
+  color: var(--color-secondary-on-white);
+}
+.uf-sources-footer-book svg {
+  width: var(--spacing-M);
+  height: var(--spacing-M);
+}
+.uf-sources-footer-more > summary {
+  list-style: none;
+}
+.uf-sources-footer-more > summary::-webkit-details-marker {
+  display: none;
+}
+.uf-sources-footer-more[open] > summary {
+  display: none;
+}
+@media (--breakpoint-md) {
+  .uf-sources-footer {
+    padding-block: var(--spacing-dXXL);
+  }
+  .uf-sources-footer-agency {
+    flex-direction: row;
+    align-items: center;
+    padding-block: var(--spacing-dXL);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-sources-footer-inner {
+    grid-column: 3 / 11;
+  }
+}

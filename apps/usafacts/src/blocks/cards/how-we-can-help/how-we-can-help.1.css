@@ -1,0 +1,70 @@
+
+
+/* How We Can Help: a band in the group's color, its title, and up to three white cards. */
+.uf-help {
+  --help-bg: var(--palette-indigo-500);
+  --help-box: var(--palette-indigo-800);
+  --help-text: var(--color-primary-on-dark);
+  padding-block: var(--spacing-dXXL) var(--spacing-mXXL);
+  background: var(--help-bg);
+  transition: background-color 0.3s;
+}
+.uf-help[data-color="green"],
+.uf-help:has(.uf-help-pick[data-color="green"]:checked) {
+  --help-bg: var(--palette-green-500);
+  --help-box: var(--palette-green-800);
+}
+.uf-help[data-color="yellow"],
+.uf-help:has(.uf-help-pick[data-color="yellow"]:checked) {
+  --help-bg: var(--palette-yellow-500);
+  --help-box: var(--palette-yellow-700);
+  --help-text: var(--color-primary-on-white);
+}
+.uf-help[data-color="blue"],
+.uf-help:has(.uf-help-pick[data-color="blue"]:checked) {
+  --help-bg: var(--palette-blue-500);
+  --help-box: var(--palette-blue-800);
+}
+.uf-help[data-color="olive"],
+.uf-help:has(.uf-help-pick[data-color="olive"]:checked) {
+  --help-bg: var(--palette-olive-500);
+  --help-box: var(--palette-olive-800);
+}
+.uf-help[data-color="purple"],
+.uf-help:has(.uf-help-pick[data-color="purple"]:checked) {
+  --help-bg: var(--palette-purple-500);
+  --help-box: var(--palette-purple-800);
+}
+.uf-help:has(.uf-help-pick[data-color="indigo"]:checked) {
+  --help-bg: var(--palette-indigo-500);
+  --help-box: var(--palette-indigo-800);
+  --help-text: var(--color-primary-on-dark);
+}
+.uf-help-inner {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.uf-help-title {
+  margin: 0 0 var(--spacing-mXXL);
+  color: var(--help-text);
+}
+.uf-help-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-XXS);
+}
+.uf-help-slot {
+  display: flex;
+  min-height: 10rem;
+}
+.uf-help-slot > * {
+  flex: 1;
+  min-width: 0;
+}
+.uf-help-cards > .uf-help-slot:first-child {
+  aspect-ratio: 1;
+}
+.uf-help .uf-basic-card {
+  justify-content: flex-start;
+  background: var(--color-background-light);
+}

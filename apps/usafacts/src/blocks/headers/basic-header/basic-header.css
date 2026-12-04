@@ -1,0 +1,53 @@
+
+
+/* BasicHeader: the title in magenta, the description under it, the icon beside them, on grey. */
+.uf-basic-header {
+  padding-block: var(--spacing-L) var(--spacing-mXL);
+  background: var(--color-background-medium);
+}
+.uf-basic-header-inner {
+  display: flex;
+  flex-direction: column;
+  grid-column: 1 / -1;
+  align-self: center;
+}
+.uf-basic-header-image {
+  flex: none;
+  width: 11.6875rem;
+  height: 11.6875rem;
+  margin: 0 0 var(--spacing-base-L) calc(-1 * var(--spacing-XS));
+  object-fit: contain;
+}
+.uf-basic-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-S);
+  min-width: 0;
+  max-width: 52.75rem;
+}
+.uf-basic-header-title {
+  margin: 0;
+  color: var(--color-text-highlight);
+}
+.uf-basic-header-description {
+  margin: 0;
+  color: var(--color-secondary-on-white);
+}
+@media (--breakpoint-md) {
+  .uf-basic-header {
+    padding-block: var(--spacing-dXL);
+  }
+  /* No gap: the title's column takes the width the picture leaves it, up to its own cap, as live's (WRAP-1). */
+  .uf-basic-header-inner {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+  }
+  .uf-basic-header-image {
+    width: 18.625rem;
+    height: 18.625rem;
+    margin: 0;
+  }
+  .uf-basic-header-text {
+    justify-content: center;
+  }
+}

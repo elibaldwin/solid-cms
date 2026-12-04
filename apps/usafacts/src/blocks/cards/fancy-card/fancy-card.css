@@ -1,0 +1,151 @@
+/* FancyCard: a feature card in one of the brand colors, a picture or an icon over a wave at its top. */
+.uf-fancy-card {
+  --fancy-bg: var(--palette-lavender-300);
+  --fancy-art: var(--palette-lavender-500);
+  --fancy-text: var(--color-primary-on-white);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  max-width: 25.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--fancy-bg);
+  color: var(--fancy-text);
+  text-decoration: none;
+}
+.uf-fancy-card[data-color="indigo"] { --fancy-bg: var(--palette-indigo-500); --fancy-art: var(--palette-indigo-300); --fancy-text: var(--palette-white); }
+.uf-fancy-card[data-color="purple"] { --fancy-bg: var(--palette-purple-500); --fancy-art: var(--palette-purple-300); --fancy-text: var(--palette-white); }
+.uf-fancy-card[data-color="green"] { --fancy-bg: var(--palette-green-500); --fancy-art: var(--palette-green-300); --fancy-text: var(--palette-white); }
+.uf-fancy-card[data-color="blue"] { --fancy-bg: var(--palette-blue-300); --fancy-art: var(--palette-blue-500); }
+.uf-fancy-card[data-color="yellow"] { --fancy-bg: var(--palette-yellow-500); --fancy-art: var(--palette-yellow-700); }
+.uf-fancy-card[data-color="magenta"] { --fancy-bg: var(--palette-magenta-900); --fancy-art: var(--palette-magenta-800); --fancy-text: var(--palette-white); }
+.uf-fancy-card-art,
+.uf-fancy-card-pictures {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+}
+.uf-fancy-card-art {
+  height: 15rem;
+  background: var(--fancy-art);
+}
+/* The wave, an element as live's is: from md up it is a little larger at rest and settles on hover. */
+/* Live's wave keeps its drawn proportions (fancy-card.tsx): 350 by 205 on a phone, 390 by 219 from md. */
+.uf-fancy-card-wave {
+  position: absolute;
+  inset: auto 0 0;
+  height: auto;
+  aspect-ratio: 350 / 205;
+  display: block;
+  width: 100%;
+  color: var(--fancy-bg);
+  transition: transform 0.3s ease-in-out;
+}
+/* Live's: bottom-[7%] right-[5%] of the art, 36% wide. */
+.uf-fancy-card-icon {
+  --uf-fancy-icon-right: 5%;
+  --uf-fancy-icon-bottom: 7%;
+  position: absolute;
+  right: var(--uf-fancy-icon-right);
+  bottom: var(--uf-fancy-icon-bottom);
+  width: 36%;
+  height: auto;
+  object-fit: contain;
+  transition: transform 0.3s ease-in-out;
+}
+.uf-fancy-card-pictures img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.uf-fancy-card-pictures .uf-fancy-card-desktop {
+  display: none;
+}
+.uf-fancy-card:is(:hover, :focus-visible) .uf-fancy-card-icon {
+  transform: scale(0.9);
+}
+.uf-fancy-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--spacing-M);
+}
+.uf-fancy-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-base-L);
+}
+.uf-fancy-card-eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-base-L);
+}
+.uf-fancy-card-eyebrow span + span::before {
+  content: "•";
+  margin-right: var(--spacing-base-L);
+}
+.uf-fancy-card-arrow,
+.uf-fancy-card-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  height: var(--spacing-M);
+  margin-top: var(--spacing-S);
+  border-radius: var(--radius-full);
+  background: var(--palette-white);
+  color: var(--color-primary-on-white);
+}
+.uf-fancy-card-arrow {
+  width: var(--spacing-M);
+}
+.uf-fancy-card-arrow .uf-nl-arrow {
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+}
+.uf-fancy-card-button {
+  padding-inline: var(--spacing-XS);
+}
+@media (--breakpoint-md) {
+  .uf-fancy-card-art {
+    height: auto;
+    aspect-ratio: 3 / 2;
+  }
+  .uf-fancy-card-pictures .uf-fancy-card-desktop {
+    display: block;
+    max-height: 17rem;
+    object-fit: contain;
+    transform: scale(1.1);
+    transition: transform 0.3s ease-in-out;
+  }
+  .uf-fancy-card-pictures .uf-fancy-card-phone {
+    display: none;
+  }
+  .uf-fancy-card:is(:hover, :focus-visible) .uf-fancy-card-desktop {
+    transform: scale(1);
+  }
+  .uf-fancy-card-wave {
+    aspect-ratio: 390 / 219;
+    transform: scale(1.1);
+  }
+  .uf-fancy-card:is(:hover, :focus-visible) .uf-fancy-card-wave {
+    transform: scale(1);
+  }
+  .uf-fancy-card-title,
+  .uf-fancy-card-description {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .uf-fancy-card-description {
+    -webkit-line-clamp: 3;
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-fancy-card-art,
+  .uf-fancy-card-pictures {
+    max-height: 17rem;
+  }
+}

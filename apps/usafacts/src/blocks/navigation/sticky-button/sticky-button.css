@@ -1,0 +1,44 @@
+
+
+/* StickyButton: held at the bottom of the screen, as wide as it can be on a phone; in the editor, where it sits. */
+.uf-sticky {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  padding: var(--spacing-S);
+  pointer-events: none;
+}
+.uf-sticky > .uf-btn {
+  pointer-events: auto;
+}
+.uf-sticky > .uf-btn[data-off] {
+  pointer-events: none;
+  opacity: 0.5;
+}
+.uf-sticky[data-editing] {
+  position: static;
+}
+.uf-sticky[data-variant="full"] {
+  padding: 0;
+}
+.uf-sticky[data-variant="full"] > .uf-btn {
+  width: 100%;
+  min-height: 3.25rem;
+  border-radius: 0;
+}
+@media (--breakpoint-md) {
+  .uf-sticky {
+    padding: var(--spacing-M);
+  }
+  .uf-sticky:not([data-variant="full"]) > .uf-btn {
+    width: auto;
+  }
+  .uf-sticky[data-variant="full"] {
+    padding: 0;
+  }
+  .uf-sticky[data-variant="full"] > .uf-btn {
+    min-height: 4.5rem;
+  }
+}

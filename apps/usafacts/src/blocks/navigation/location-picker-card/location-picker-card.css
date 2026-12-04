@@ -1,0 +1,42 @@
+
+
+/* The location picker as a card (GeoPickerCard): the question, and a button that opens the list. */
+.uf-picker-card {
+  padding: var(--spacing-L) var(--spacing-XS);
+  border-radius: var(--radius-lg);
+  background: var(--color-background-medium);
+}
+/* Live's 48 px icon is centred in a 56 px box (picker-card.tsx, m-auto), and the text starts XS below it, S from md. */
+.uf-picker-card-icon {
+  display: block;
+  width: var(--spacing-L);
+  height: var(--spacing-L);
+  margin: var(--spacing-base-M) var(--spacing-base-M) calc(var(--spacing-base-M) + var(--spacing-XS));
+  color: var(--color-location);
+}
+@media (--breakpoint-md) {
+  .uf-picker-card-icon {
+    margin-bottom: calc(var(--spacing-base-M) + var(--spacing-S));
+  }
+}
+.uf-picker-card-open .uf-btn-icon {
+  width: var(--spacing-icon-md);
+  height: var(--spacing-icon-md);
+}
+.uf-picker-card-text {
+  margin: 0 0 var(--spacing-S);
+  color: var(--color-primary-on-white);
+}
+@media (--breakpoint-md) {
+  .uf-picker-card {
+    padding: var(--spacing-dXL);
+  }
+  .uf-picker-card-text {
+    margin-bottom: var(--spacing-M);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-picker-card {
+    margin: 0 calc(-1 * var(--spacing-dXL));
+  }
+}

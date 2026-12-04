@@ -1,0 +1,52 @@
+
+
+/* The report's banner: a white panel over its image, the phone image below md when there is one. */
+.uf-report-image {
+  object-position: bottom;
+}
+.uf-report-image-phone {
+  display: none;
+}
+@media not (--breakpoint-md) {
+  .uf-report-image-wide {
+    display: none;
+  }
+  .uf-report-image-phone {
+    display: block;
+  }
+}
+.uf-report-grid {
+  padding-block: var(--spacing-mXXL);
+}
+.uf-report-panel {
+  padding: var(--spacing-M) var(--spacing-XS);
+  background: var(--color-primary-on-dark);
+  color: var(--color-primary-on-white);
+}
+/* Live's banner keeps its trail's place above the title, empty, as a report's trail shows no current page. */
+.uf-report-title {
+  margin: var(--spacing-base-L) 0 var(--spacing-XXS);
+}
+.uf-report-description {
+  max-width: 50rem;
+  margin: 0;
+  color: var(--color-secondary-on-white);
+}
+/* From lg, live's report panel reaches past its columns (banner.tsx, with the report's column span): 68 px out less
+   its XS padding on the left, 64 less XXS on the right, an L each side. */
+@media (--breakpoint-lg) {
+  .uf-report-panel {
+    margin-inline: calc(-1 * var(--spacing-L));
+  }
+}
+@media (--breakpoint-md) {
+  .uf-report-grid {
+    padding-block: var(--spacing-dXXL);
+  }
+  .uf-report-panel {
+    padding: var(--spacing-L);
+  }
+  .uf-report-title {
+    margin-bottom: var(--spacing-S);
+  }
+}

@@ -1,0 +1,157 @@
+
+/* More than one group: each an option, the chosen one in white, showing its cards. */
+.uf-help-pick {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.uf-help-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-L);
+}
+.uf-help-tabs {
+  display: flex;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--help-box);
+  transition: background-color 0.3s;
+}
+.uf-help-tab {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 6.5rem;
+  padding: var(--spacing-XXS);
+  border-radius: var(--radius-sm);
+  color: var(--tab-text, var(--help-text));
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.3s, color 0.3s;
+}
+.uf-help-pick:focus-visible + * {
+  outline: none;
+}
+.uf-help-panel {
+  display: none;
+}
+.uf-help-pick:nth-of-type(1):checked ~ .uf-help-tabs > .uf-help-tab:nth-child(1),
+.uf-help-pick:nth-of-type(2):checked ~ .uf-help-tabs > .uf-help-tab:nth-child(2),
+.uf-help-pick:nth-of-type(3):checked ~ .uf-help-tabs > .uf-help-tab:nth-child(3) {
+  background: var(--palette-white);
+  color: var(--color-primary-on-white);
+}
+.uf-help-pick:nth-of-type(1):focus-visible ~ .uf-help-tabs > .uf-help-tab:nth-child(1),
+.uf-help-pick:nth-of-type(2):focus-visible ~ .uf-help-tabs > .uf-help-tab:nth-child(2),
+.uf-help-pick:nth-of-type(3):focus-visible ~ .uf-help-tabs > .uf-help-tab:nth-child(3) {
+  outline: var(--focus-outline-width) dashed currentColor;
+  outline-offset: calc(-1 * var(--spacing-base-L));
+}
+.uf-help-pick:nth-of-type(1):checked ~ .uf-help-panels > .uf-help-panel:nth-child(1),
+.uf-help-pick:nth-of-type(2):checked ~ .uf-help-panels > .uf-help-panel:nth-child(2),
+.uf-help-pick:nth-of-type(3):checked ~ .uf-help-panels > .uf-help-panel:nth-child(3) {
+  display: block;
+}
+.uf-help[data-groups] .uf-help-cards > .uf-help-slot:first-child {
+  aspect-ratio: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .uf-help,
+  .uf-help-tabs,
+  .uf-help-tab {
+    transition: none;
+  }
+}
+@media (--breakpoint-md) {
+  .uf-help {
+    padding-bottom: var(--spacing-dXXL);
+  }
+  .uf-help-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--uf-grid-gap);
+  }
+  .uf-help-slot {
+    min-height: 12.5rem;
+  }
+  .uf-help-cards > .uf-help-slot:first-child,
+  .uf-help-cards[data-count="2"] > .uf-help-slot {
+    grid-column: span 2;
+  }
+  .uf-help-cards > .uf-help-slot:first-child {
+    aspect-ratio: auto;
+    min-height: 23.4375rem;
+  }
+  .uf-help[data-groups] .uf-help-slot {
+    min-height: 16.5rem;
+  }
+  .uf-help-tab {
+    min-height: 7.5rem;
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-help-title {
+    margin-bottom: var(--spacing-L);
+  }
+  .uf-help-cards {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .uf-help-slot {
+    grid-column: span 6;
+    min-height: 23.4375rem;
+  }
+  .uf-help-cards > .uf-help-slot:first-child,
+  .uf-help-cards[data-count="1"] > .uf-help-slot {
+    grid-column: span 12;
+  }
+  .uf-help-cards[data-count="2"] > .uf-help-slot:first-child {
+    grid-column: span 8;
+  }
+  .uf-help-cards[data-count="2"] > .uf-help-slot:nth-child(2) {
+    grid-column: span 4;
+  }
+  .uf-help-search {
+    padding: var(--spacing-L);
+  }
+  /* With groups, the band is grey and the options a box of their own beside the cards. */
+  .uf-help[data-groups]:has(.uf-help-pick[data-color]:checked) {
+    --help-text: var(--color-primary-on-white);
+    --help-box: var(--help-bg);
+    background: var(--palette-grey-20);
+  }
+  .uf-help[data-groups] .uf-help-tabs {
+    --tab-text: var(--color-primary-on-dark);
+  }
+  .uf-help[data-groups]:has(.uf-help-pick[data-color="yellow"]:checked) .uf-help-tabs {
+    --tab-text: var(--color-primary-on-white);
+  }
+  .uf-help[data-groups] .uf-help-cards[data-count="2"] > .uf-help-slot {
+    grid-column: span 12;
+  }
+  .uf-help[data-groups] .uf-help-slot {
+    min-height: 16.5rem;
+  }
+  .uf-help-groups {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--uf-grid-gap);
+    align-items: start;
+  }
+  .uf-help-tabs {
+    grid-column: span 4;
+    flex-direction: column;
+    gap: var(--spacing-XXS);
+    padding: var(--spacing-M);
+  }
+  .uf-help-tab {
+    flex: none;
+    justify-content: flex-start;
+    min-height: 0;
+    padding: var(--spacing-XXS) var(--spacing-M);
+    border-radius: var(--radius-lg);
+    text-align: left;
+  }
+  .uf-help-panels {
+    grid-column: span 8;
+  }
+}

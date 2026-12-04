@@ -1,0 +1,6 @@
+
+@media (--breakpoint-md) {
+  .uf-video-cta-open {
+    padding-right: var(--spacing-mXL);
+  }
+}

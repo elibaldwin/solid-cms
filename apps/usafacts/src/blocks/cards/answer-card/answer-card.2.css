@@ -1,0 +1,29 @@
+
+/* An answer page as an aside (aside-page-card.tsx): its chart or picture, 74 by 59, then its title; above it from lg. */
+.uf-answer-aside a {
+  justify-content: flex-start;
+  gap: var(--spacing-XXS);
+}
+.uf-answer-aside-media {
+  --uf-aside-media-width: 4.625rem;
+  --uf-aside-media-height: 3.6875rem;
+  flex-shrink: 0;
+  width: var(--uf-aside-media-width);
+  height: var(--uf-aside-media-height);
+  overflow: hidden;
+}
+.uf-answer-aside .uf-answer-card-media {
+  width: 100%;
+  height: 100%;
+}
+.uf-answer-aside-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.uf-answer-aside-text {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-base-S);
+}

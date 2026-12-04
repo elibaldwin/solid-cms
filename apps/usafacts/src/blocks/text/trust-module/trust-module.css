@@ -1,0 +1,131 @@
+
+
+/* Trust Module: the heading and its text, then the cards; side by side from lg up. */
+.uf-trust {
+  padding-block: var(--spacing-mXXL);
+  background: var(--color-background-light);
+}
+.uf-trust-inner {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.uf-trust-heading {
+  margin: 0;
+}
+.uf-trust-description {
+  margin-top: var(--spacing-XXS);
+  color: var(--color-secondary-on-white);
+}
+.uf-trust-side {
+  margin-top: var(--spacing-L);
+}
+.uf-trust-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-XXS);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.uf-trust-card {
+  --trust-inset: var(--spacing-M);
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
+  transition: background-color 0.15s;
+}
+.uf-trust-card[data-stripe] {
+  --trust-inset: var(--spacing-S);
+  border-left: 0.75rem solid var(--palette-magenta-500);
+}
+.uf-trust-card:has(summary:is(:hover, :focus-visible), .uf-trust-link:is(:hover, :focus-visible)) {
+  background: var(--color-button-semi-light);
+}
+.uf-trust-card summary {
+  display: block;
+  list-style: none;
+  cursor: pointer;
+}
+.uf-trust-card summary::-webkit-details-marker {
+  display: none;
+}
+.uf-trust-card-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-XXS);
+  margin: 0;
+  padding: 0 var(--spacing-base-L) 0 var(--trust-inset);
+  color: var(--color-primary-on-white);
+  text-decoration: none;
+}
+.uf-trust-card-title > span:first-child {
+  padding-block: var(--spacing-M);
+  transition: padding 0.3s;
+}
+.uf-trust-card details[open] .uf-trust-card-title > span:first-child {
+  padding-bottom: var(--spacing-XXS);
+}
+.uf-trust-link {
+  align-items: center;
+}
+.uf-trust-caret {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--spacing-L);
+  height: var(--spacing-L);
+  margin-top: var(--spacing-XS);
+  border-radius: var(--radius-full);
+  transition: rotate 0.3s, background-color 0.3s, color 0.3s;
+}
+.uf-trust-link .uf-trust-caret {
+  margin-top: 0;
+  rotate: -90deg;
+}
+.uf-trust-caret svg {
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+}
+.uf-trust-card details[open] .uf-trust-caret {
+  rotate: 180deg;
+}
+.uf-trust-card details:not([open]) summary:hover .uf-trust-caret {
+  background: var(--palette-magenta-500);
+  color: var(--palette-white);
+}
+.uf-trust-card-body {
+  padding: 0 var(--spacing-M) var(--spacing-M) var(--trust-inset);
+  color: var(--color-secondary-on-white);
+}
+.uf-trust-cta,
+.uf-trust-more {
+  margin-top: var(--spacing-M);
+}
+.uf-trust-cta {
+  margin-top: var(--spacing-S);
+}
+@media (prefers-reduced-motion: reduce) {
+  .uf-trust-card-title > span:first-child,
+  .uf-trust-caret {
+    transition: none;
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-trust {
+    padding-block: var(--spacing-dXL);
+  }
+  .uf-trust-inner {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--uf-grid-gap);
+  }
+  .uf-trust-text {
+    grid-column: 1 / span 4;
+  }
+  .uf-trust-side {
+    grid-column: 6 / span 7;
+    margin-top: 0;
+  }
+}

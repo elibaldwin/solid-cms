@@ -1,0 +1,77 @@
+
+@media (--breakpoint-lg) {
+  .uf-arrow-carousel > .uf-carousel-track > * {
+    width: calc((100% - 2 * var(--spacing-S)) / 3);
+  }
+  .uf-arrow-carousel[data-gapless] > .uf-carousel-track > * {
+    width: calc(100% / 3);
+  }
+}
+
+/* Carousel: centred on the grid's middle columns from lg up, faded at the edges, with an arrow over each side. */
+.uf-carousel {
+  position: relative;
+}
+.uf-carousel > .uf-carousel-track {
+  gap: var(--spacing-XXS);
+  padding-inline: var(--spacing-XS);
+  scroll-padding-inline: var(--spacing-XS);
+}
+.uf-carousel-fade,
+.uf-carousel-side {
+  display: none;
+}
+@media (--breakpoint-md) {
+  .uf-carousel > .uf-carousel-track {
+    gap: var(--spacing-S);
+    padding-inline: var(--spacing-dXL);
+    scroll-padding-inline: var(--spacing-dXL);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-carousel > .uf-carousel-track[data-center] {
+    --center-width: min(var(--size-container), 100% - 2 * var(--spacing-dXL));
+    --center-col: calc((var(--center-width) - 11 * var(--spacing-XS)) / 12);
+    --centering: max((100% - (var(--center-col) * var(--center-cols) + (var(--center-cols) - 1) * var(--spacing-XS))) / 2, var(--spacing-dXL));
+    padding-inline: var(--centering);
+    scroll-padding-inline: var(--centering);
+  }
+  .uf-carousel-fade {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    display: block;
+    width: min(15vw, 15rem);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s;
+  }
+  .uf-carousel-fade[data-side="left"] {
+    left: 0;
+    background: linear-gradient(90deg, var(--palette-white), transparent);
+  }
+  .uf-carousel-fade[data-side="right"] {
+    right: 0;
+    background: linear-gradient(90deg, transparent, var(--palette-white));
+  }
+  .uf-carousel-fade[data-shown] {
+    opacity: 1;
+  }
+  .uf-carousel-side {
+    position: absolute;
+    top: calc(100% / 3);
+    display: grid;
+    width: var(--spacing-L);
+    height: var(--spacing-L);
+    transform: translateY(-50%);
+  }
+  .uf-carousel-side[data-direction="left"] {
+    left: var(--spacing-L);
+  }
+  .uf-carousel-side[data-direction="right"] {
+    right: var(--spacing-L);
+  }
+  .uf-carousel-side:disabled {
+    display: none;
+  }
+}

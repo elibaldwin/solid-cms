@@ -1,0 +1,113 @@
+
+
+/* PhotoBanner: the photo behind, a white card over it, centred or under a magenta stripe to the left. */
+.uf-photo-banner {
+  position: relative;
+  padding-block: var(--spacing-L);
+  background: var(--color-background-medium);
+}
+.uf-photo-banner-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.uf-photo-banner-card {
+  position: relative;
+  grid-column: 1 / -1;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-S);
+  padding: var(--spacing-L) var(--spacing-XS);
+  border-radius: var(--radius-sm);
+  background: var(--palette-white);
+  text-align: center;
+}
+.uf-photo-banner[data-variant="stripe"] .uf-photo-banner-card {
+  align-items: flex-start;
+  border-top: var(--spacing-base-L) solid var(--palette-magenta-500);
+  text-align: left;
+}
+.uf-photo-banner-logo {
+  width: 3.75rem;
+  height: 2.4375rem;
+  color: var(--color-text-highlight);
+}
+.uf-photo-banner-title {
+  margin: 0;
+}
+.uf-photo-banner-title p {
+  margin: 0;
+}
+.uf-photo-banner-description {
+  margin: 0;
+  color: var(--color-secondary-on-white);
+}
+.uf-photo-banner-jump {
+  margin-top: var(--spacing-base-L);
+}
+.uf-photo-banner-links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-XXS);
+  margin: var(--spacing-base-L) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.uf-photo-banner-links li {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-base-M);
+}
+/* As live's link class: grey with the highlight's underline, the highlight's color under the pointer. */
+.uf-photo-banner-links a {
+  color: var(--color-secondary-on-white);
+  text-decoration: underline;
+  text-decoration-color: var(--color-text-highlight);
+  text-underline-offset: var(--spacing-base-M);
+  /* The live .link draws its focus as a dashed border, kept clear until then; its padding is taken back by its margin. */
+  border: var(--focus-outline-width) dashed transparent;
+  border-radius: var(--radius-xs);
+  padding: 0 var(--spacing-base-M) var(--spacing-base-L);
+  margin: 0 calc(-1 * var(--spacing-base-M));
+  transition: color 0.15s;
+}
+.uf-photo-banner-links a:is(:hover, :focus-visible) {
+  color: var(--color-text-highlight);
+}
+.uf-photo-banner-links a:focus-visible {
+  border-color: var(--color-secondary-on-white);
+  outline: none;
+}
+.uf-photo-banner-links .uf-btn-icon {
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+}
+@media (--breakpoint-md) {
+  .uf-photo-banner {
+    padding-block: var(--spacing-dXXL);
+  }
+  .uf-photo-banner[data-variant="stripe"] {
+    padding-block: calc(var(--spacing-dXXL) + var(--spacing-mXL)) var(--spacing-dXL);
+  }
+  .uf-photo-banner-card {
+    padding: var(--spacing-dXL) var(--spacing-L);
+  }
+  .uf-photo-banner[data-variant="stripe"] .uf-photo-banner-card {
+    grid-column: 1 / 7;
+  }
+  .uf-photo-banner-logo {
+    width: 5rem;
+    height: 3.25rem;
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-photo-banner-card {
+    grid-column: 2 / 12;
+  }
+}

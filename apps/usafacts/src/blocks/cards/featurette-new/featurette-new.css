@@ -1,0 +1,67 @@
+
+
+/* FeaturetteV2: a wide grey box holding its link, its words and button, and a picture beside them from lg up. The box
+   takes the hover's ground, as live's wrapper does; the link inside fills it. */
+.uf-featurette {
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
+  transition: background-color 0.3s;
+}
+.uf-featurette:has(.uf-featurette-link:is(:hover, :focus-visible)) {
+  background: var(--palette-grey-50);
+}
+.uf-featurette-link {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: var(--color-primary-on-white);
+  text-decoration: none;
+}
+.uf-featurette-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: var(--spacing-mXL) var(--spacing-M) 0;
+}
+.uf-featurette-title,
+.uf-featurette-subtitle {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.uf-featurette-subtitle {
+  margin-top: var(--spacing-XXS);
+  color: var(--color-secondary-on-white);
+}
+.uf-featurette-button {
+  margin-top: var(--spacing-XS);
+}
+.uf-featurette-link:is(:hover, :focus-visible) .uf-featurette-button {
+  border-color: var(--color-text-highlight);
+}
+.uf-featurette-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+@media (--breakpoint-md) {
+  .uf-featurette-text {
+    justify-content: center;
+    padding-top: var(--spacing-dXL);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-featurette-link {
+    flex-direction: row;
+  }
+  .uf-featurette-text {
+    padding: var(--spacing-L) 0 var(--spacing-L) var(--spacing-M);
+  }
+  .uf-featurette-image {
+    max-width: 41.75rem;
+    margin-top: auto;
+  }
+}

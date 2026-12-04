@@ -1,0 +1,4 @@
+
+.uf-archive-card > a.uf-list-link:is(:hover, :focus-visible) {
+  border-color: var(--palette-black);
+}

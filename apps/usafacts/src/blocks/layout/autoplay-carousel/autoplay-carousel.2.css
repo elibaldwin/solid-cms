@@ -1,0 +1,24 @@
+
+.uf-autoplay-arrows {
+  position: absolute;
+  right: var(--spacing-XXS);
+  bottom: var(--spacing-S);
+  z-index: 1;
+  display: flex;
+  gap: var(--spacing-base-L);
+}
+.uf-carousel-steps {
+  display: flex;
+  gap: var(--spacing-base-L);
+  margin-top: var(--spacing-XXS);
+}
+/* As live's: flat bars sharing the row, 4 px, square, on the medium ground, the current one black. */
+.uf-autoplay-carousel .uf-carousel-step {
+  flex: 1;
+  height: var(--spacing-base-M);
+  border-radius: 0;
+  background: var(--color-background-medium);
+}
+.uf-autoplay-carousel .uf-carousel-step[aria-current] {
+  background: var(--color-button-dark);
+}

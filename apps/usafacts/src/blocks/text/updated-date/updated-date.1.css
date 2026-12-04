@@ -1,0 +1,17 @@
+
+.uf-update-icon {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-full);
+  background: var(--color-button-extra-light);
+  position: relative;
+}
+.uf-update-icon {
+  display: grid;
+  place-items: center;
+}
+.uf-update-icon svg {
+  width: var(--spacing-S);
+  height: var(--spacing-S);
+}

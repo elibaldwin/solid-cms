@@ -1,0 +1,239 @@
+/* An article (SHELL-4): its banner, the date beside the body from lg up, the body column, then its sources on grey. */
+/* Live's text column is gap-XS, gap-S from md (page-banner.tsx). */
+.uf-article-banner .uf-banner-summary {
+  margin: var(--spacing-XS) 0 0;
+  max-width: 50rem;
+}
+@media (--breakpoint-md) {
+  .uf-article-banner .uf-banner-summary {
+    margin-top: var(--spacing-S);
+  }
+}
+.uf-article-banner .uf-trail ol {
+  text-transform: uppercase;
+}
+/* On the layout grid, as live's (client-page.tsx): pb-mXXL pt-M, md:pb-dXL md:pt-mXXL; the date in columns 1 and 2. */
+.uf-article-grid {
+  padding-block: var(--spacing-M) var(--spacing-mXXL);
+}
+.uf-article-aside {
+  margin-bottom: var(--spacing-M);
+}
+/* A wide article's blocks are the grid's items, as live's (article.module.css): the whole width, then columns 4 to
+   10 from lg; an aside (a newsletter ask, a callout) the rail beside the block it follows, at most 250 px, centred on
+   it; what live marks full-columns (a highlight quote, a card lockup, an inline newsletter) from column 4, L before
+   it, to the end. */
+.uf-article[data-variant="wide"] .uf-article-body {
+  --uf-rail: 15.625rem;
+  display: contents;
+}
+.uf-article[data-variant="wide"] .uf-article-body > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+@media (--breakpoint-md) {
+  .uf-article-grid {
+    padding-block: var(--spacing-mXXL) var(--spacing-dXL);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-article-aside {
+    margin: 0;
+  }
+  .uf-article[data-variant="wide"] .uf-article-body > * {
+    grid-column: 4 / 10;
+  }
+  .uf-article[data-variant="wide"] .uf-article-body > :is(.uf-quote, .uf-card-lockup-block, .uf-nl-inline, .uf-article-related) {
+    grid-column: 4 / -1;
+  }
+  .uf-article[data-variant="wide"] .uf-article-body > :is(.uf-quote, .uf-card-lockup-block, .uf-nl-inline) {
+    margin-left: calc(-1 * var(--spacing-L));
+  }
+  .uf-article[data-variant="wide"] .uf-article-body > aside {
+    grid-column: 10 / -1;
+    align-self: center;
+    margin-left: auto;
+  }
+  /* The rail's limit gives way to an aside's own (the newsletter ask is 230 px). */
+  :where(.uf-article[data-variant="wide"] .uf-article-body) > aside {
+    max-width: var(--uf-rail);
+  }
+}
+
+/* As live (client-page.tsx), an article's main has a hairline frame, but for the viz lab's. */
+.uf-main:has(.uf-article:not([data-format="viz-lab-page"])) {
+  border: 1px solid var(--color-hairline-on-grey);
+}
+
+/*
+ * The body (FID-20), as live's (article.module.css): each block, the last too, keeps a step below it, over a bottom
+ * margin the block stores (its own class); a stored top margin stays. A standard article's blocks are a column (live's
+ * builder blocks are a flex column), so the steps don't fold into the margins around them. The related pages follow
+ * the last block's step: in a wide article they are a grid item of their own, XS below it and 40 px from md
+ * (client-page.tsx).
+ */
+.uf-article-body {
+  min-width: 0;
+}
+.uf-article[data-variant="standard"] .uf-article-body {
+  display: flex;
+  flex-direction: column;
+}
+.uf-article .uf-article-body > :not(.uf-article-related) {
+  margin-bottom: var(--spacing-mXL);
+}
+.uf-article[data-variant="wide"] .uf-article-body > .uf-article-related {
+  margin-top: var(--spacing-XS);
+}
+@media (--breakpoint-md) {
+  .uf-article[data-variant="wide"] .uf-article-body > .uf-article-related {
+    margin-top: calc(var(--spacing-M) + var(--spacing-base-L));
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-article .uf-article-body > :not(.uf-article-related) {
+    margin-bottom: var(--spacing-dXL);
+  }
+}
+/* In a wide article, a block in the body's columns after a chart in full columns (any but a full page one) keeps the
+   step above it too (article.module.css). */
+.uf-article[data-variant="wide"] .uf-article-body > .uf-chart:not(.uf-icw, [data-width^="full"]) + :not(.uf-chart, .uf-quote, .uf-card-lockup-block, .uf-nl-inline, aside, .uf-article-related) {
+  margin-top: var(--spacing-mXL);
+}
+@media (--breakpoint-lg) {
+  .uf-article[data-variant="wide"] .uf-article-body > .uf-chart:not(.uf-icw, [data-width^="full"]) + :not(.uf-chart, .uf-quote, .uf-card-lockup-block, .uf-nl-inline, aside, .uf-article-related) {
+    margin-top: var(--spacing-dXL);
+  }
+}
+.uf-article-body .cms-rich-text {
+  max-width: 50rem;
+}
+.uf-article-body .cms-rich-text > :where(p, ul, ol) {
+  margin-bottom: var(--spacing-M);
+  color: var(--color-secondary-on-white);
+}
+.uf-article-body .cms-rich-text > :where(h2, h3, h4) {
+  margin: var(--spacing-dXL) 0 var(--spacing-M);
+}
+.uf-article-body .cms-rich-text > :first-child {
+  margin-top: 0;
+}
+/* An annotation's note is kept after the text's blocks; the last block is the last one shown. */
+.uf-article-body .cms-rich-text > :nth-last-child(1 of :not(.cms-annotation-note)) {
+  margin-bottom: 0;
+}
+.uf-article-related .uf-cards {
+  gap: var(--spacing-S);
+}
+@media (--breakpoint-md) {
+  .uf-article-related .uf-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The date and byline: an icon in a circle, then the text; in a column beside the body from lg up. */
+.uf-published {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-XXS);
+}
+.uf-published-icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-full);
+  background: var(--color-button-extra-light);
+}
+.uf-published-icon svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.uf-published-text {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.uf-published-by {
+  color: var(--color-secondary-on-white);
+}
+.uf-published-by a,
+.uf-byline a {
+  color: inherit;
+  text-decoration: underline solid var(--color-text-highlight) var(--link-underline-thickness);
+  text-underline-offset: var(--link-underline-offset);
+}
+.uf-byline :where(p, div, h1, h2, h3, h4, h5, h6) {
+  display: inline;
+  margin: 0;
+  font: inherit;
+}
+@media (--breakpoint-lg) {
+  .uf-published {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* The viz lab's banner: centered, on grey when it has a hero chart. */
+.uf-viz-banner {
+  background: var(--color-background-light);
+}
+.uf-viz-banner[data-grey] {
+  background: var(--color-background-medium);
+}
+.uf-viz-banner-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-XS);
+  padding-top: var(--spacing-mXL);
+  padding-bottom: var(--uf-viz-pb-phone, var(--spacing-mXL));
+  text-align: center;
+}
+.uf-viz-lab-tag {
+  padding: var(--spacing-base-S) var(--spacing-base-L);
+  background: var(--palette-magenta-800);
+  color: var(--color-primary-on-dark);
+  /* The live tag's -0.56 px is off the type scale (TOK-4). */
+  letter-spacing: -0.035rem;
+  text-decoration: none;
+}
+.uf-viz-banner-title,
+.uf-viz-banner-summary {
+  max-width: 50rem;
+  margin: 0;
+}
+.uf-viz-banner-divider {
+  display: none;
+  margin-bottom: var(--spacing-M);
+}
+@media not (--breakpoint-lg) {
+  .uf-viz-banner-divider[data-phone] {
+    display: block;
+  }
+}
+@media (--breakpoint-md) {
+  .uf-viz-banner-head {
+    gap: var(--spacing-S);
+    padding-top: var(--spacing-dXXL);
+    padding-bottom: var(--uf-viz-pb-wide, var(--spacing-dXL));
+  }
+}
+@media (--breakpoint-lg) {
+  /* Live's lg:pt-[145px]; TOK-4: dXXL and S, 144 px. */
+  .uf-viz-banner-head {
+    padding-top: calc(var(--spacing-dXXL) + var(--spacing-S));
+  }
+  .uf-viz-banner-divider[data-desktop] {
+    display: block;
+  }
+  .uf-viz-banner-divider[data-width="8"],
+  .uf-viz-banner .uf-chart[data-width="full-8"] {
+    max-width: calc((100% - 11 * var(--spacing-M)) * 8 / 12 + 7 * var(--spacing-M));
+    margin-left: auto;
+    margin-right: auto;
+  }
+}

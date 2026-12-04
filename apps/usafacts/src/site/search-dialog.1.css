@@ -1,0 +1,20 @@
+
+.uf-search-submit {
+  display: flex;
+  flex-shrink: 0;
+  padding: var(--spacing-base-L);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-primary-on-white);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+/* Its hover is the light grey; its focus is the browser's own ring, as live's. */
+.uf-search-submit:hover {
+  background: var(--palette-grey-50);
+}
+.uf-search-submit svg {
+  width: var(--spacing-icon-md);
+  height: var(--spacing-icon-md);
+}

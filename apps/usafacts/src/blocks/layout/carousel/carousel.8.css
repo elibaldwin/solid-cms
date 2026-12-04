@@ -1,0 +1,9 @@
+
+@media (--breakpoint-md) {
+  .uf-dot-carousel-item > .uf-carousel-track:has(> .uf-chart-block) {
+    gap: var(--spacing-XXS);
+  }
+  .uf-dot-carousel-item > .uf-carousel-track > :is(*, .uf-chart-block) {
+    width: 100%;
+  }
+}

@@ -1,0 +1,129 @@
+
+
+/* Sources (sources-modal.tsx): the line "Source: the first agency", in cta-text with its arrow, opens a panel from
+   the right (the whole screen on a phone): "Source" or "Sources" in display-3, then each agency's fields, label in
+   display-4 over its value in secondary body-md. With more than one agency, each folds. */
+.uf-sources {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* Under the pointer the line turns magenta, not the button (cta-text hover:text-text-highlight on its inner line). */
+.uf-sources:hover .uf-sources-line {
+  color: var(--color-text-highlight);
+}
+/* An interactive chart's sources, in one line (sources-inline.tsx): body-md in the secondary color, an agency as a link. */
+.uf-sources-inline {
+  margin: 0;
+  color: var(--color-secondary-on-white);
+}
+.uf-sources-inline-link {
+  color: inherit;
+  text-decoration: underline solid var(--color-text-highlight) var(--link-underline-thickness);
+  text-underline-offset: var(--link-underline-offset);
+  transition: color 0.15s;
+}
+.uf-sources-inline-link:is(:hover, :focus-visible) {
+  color: var(--color-text-highlight);
+}
+.uf-sources-arrow {
+  display: inline-flex;
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+  margin-left: var(--spacing-base-M);
+  vertical-align: middle;
+}
+.uf-sources-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-M);
+  padding: var(--spacing-S) var(--spacing-XS) var(--spacing-L);
+  overflow-y: auto;
+  color: var(--color-primary-on-white);
+}
+.uf-sources-title {
+  margin: 0;
+}
+.uf-sources-agencies,
+.uf-sources-agency,
+.uf-sources-entry {
+  display: flex;
+  flex-direction: column;
+}
+.uf-sources-list {
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--spacing-M);
+}
+.uf-sources-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-base-M);
+}
+.uf-sources-field h3 {
+  margin: 0;
+}
+.uf-sources-field :is(p, a, li),
+.uf-sources-explanation {
+  margin: 0;
+  color: var(--color-secondary-on-white);
+}
+/* The live .link: a dashed border kept clear until focus, base-L under the line, taken back but for 6 px. */
+.uf-sources-field a {
+  align-self: flex-start;
+  margin: 0 calc(-1 * var(--spacing-base-M)) calc(-1 * var(--spacing-base-M)) calc(-1 * var(--focus-outline-width));
+  padding: 0 var(--spacing-base-M) var(--spacing-base-L) 0;
+  border: var(--focus-outline-width) dashed transparent;
+  border-radius: var(--radius-xs);
+  text-decoration: underline solid var(--color-text-highlight) var(--link-underline-thickness);
+  text-underline-offset: var(--link-underline-offset);
+}
+.uf-sources-field a:focus-visible {
+  border-color: var(--color-secondary-on-white);
+  outline: none;
+}
+.uf-sources-field a:is(:hover, :focus-visible) {
+  color: var(--color-text-highlight);
+}
+.uf-sources-field ul {
+  margin: 0;
+  padding-left: var(--spacing-XS);
+  list-style: disc outside;
+}
+.uf-sources-explanation {
+  margin-top: var(--spacing-XXS);
+}
+.uf-sources-after {
+  margin-top: var(--spacing-M);
+}
+.uf-sources-last {
+  margin-bottom: var(--spacing-L);
+}
+.uf-sources-fold {
+  border-bottom: 1px solid var(--color-hairline-on-white);
+}
+.uf-sources-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-S);
+  padding: var(--spacing-S) 0;
+  list-style: none;
+  cursor: pointer;
+}
+.uf-sources-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.uf-sources-fold[open] .uf-sources-chevron {
+  rotate: 180deg;
+}
+@media (--breakpoint-md) {
+  .uf-sources-body {
+    padding: var(--spacing-M) var(--spacing-mXL) var(--spacing-L);
+  }
+}

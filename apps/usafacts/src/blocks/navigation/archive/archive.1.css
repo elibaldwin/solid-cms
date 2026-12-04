@@ -1,0 +1,118 @@
+
+
+/* Archive: on grey, its title, then a card for each month or year in a row that scrolls. The grey is on the title's
+   band and the cards' band, as live's. */
+.uf-archive-head,
+.uf-archive-body {
+  background: var(--color-background-medium);
+}
+.uf-archive-head {
+  display: block;
+  list-style: none;
+  cursor: default;
+}
+.uf-archive-head::-webkit-details-marker {
+  display: none;
+}
+summary.uf-archive-head {
+  cursor: pointer;
+}
+.uf-archive-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.uf-archive-title {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-XXS);
+  margin: 0;
+  padding-block: var(--spacing-M);
+}
+.uf-archive[data-line] .uf-archive-bar {
+  border-top: 1px solid var(--color-hairline-default);
+}
+summary.uf-archive-head:hover .uf-archive-title > span {
+  color: var(--palette-magenta-500);
+}
+.uf-archive-caret {
+  flex: none;
+  width: var(--spacing-icon-md);
+  height: var(--spacing-icon-md);
+  color: var(--palette-magenta-500);
+  transition: rotate 0.2s;
+}
+.uf-archive-fold:not([open]) .uf-archive-caret {
+  rotate: 180deg;
+}
+/* SIGNUP-2: from md, while the cards show, the buttons that step the row, as live's. */
+.uf-archive-steps {
+  display: none;
+  gap: calc(var(--spacing-base-M) + var(--spacing-base-L));
+  padding-left: var(--spacing-S);
+  cursor: default;
+}
+@media (--breakpoint-md) {
+  .uf-archive-steps {
+    display: flex;
+  }
+  .uf-archive-fold:not([open]) .uf-archive-steps {
+    display: none;
+  }
+}
+.uf-archive-row {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: stretch;
+  gap: var(--spacing-XXS);
+  margin: 0;
+  padding: 0 0 var(--spacing-M);
+  overflow-x: auto;
+  scrollbar-width: none;
+  list-style: none;
+}
+.uf-archive-card {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 90%;
+  padding: var(--spacing-M);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-light);
+  scroll-snap-align: start;
+}
+/* On a phone the row runs to the screen's edges and each card is 90% of it, centred as it snaps, as live's; from md
+   it doesn't snap. */
+@media not (--breakpoint-md) {
+  .uf-archive-body {
+    padding-inline: 0;
+  }
+  .uf-archive-row {
+    padding-inline: var(--spacing-XS);
+    scroll-snap-type: x mandatory;
+  }
+  .uf-archive-card {
+    scroll-snap-align: center;
+  }
+}
+.uf-archive-headline {
+  margin: 0 0 var(--spacing-M);
+}
+.uf-archive-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-XXS) var(--spacing-S) var(--spacing-XS) 0;
+  border-top: 1px solid var(--color-hairline-default);
+  color: var(--color-primary-on-white);
+  text-decoration: none;
+}
+/* A link is live's list-item-link with its rule on top (archive-card.tsx: border-b-0 border-t). Live's sit in a div,
+   so the last card's aren't a list's last row: their rule stays at rest. */
+a.uf-archive-item.uf-list-link {
+  border-bottom-width: 0;
+}
+.uf-archive-card > a.uf-list-link {
+  border-color: var(--color-hairline-on-white);
+}

@@ -1,0 +1,25 @@
+
+/* A chart across the screen is mXL from its top (mXXL from md), and a full-12 one's heading sits in the page's margins inside its
+   7 px (base-L): the button ends its title's row there, as live's does. */
+.uf-chart:is([data-width="full-8"], [data-width="full-12"]) .uf-chart-download {
+  top: var(--spacing-mXL);
+}
+.uf-chart[data-width="full-12"]:not([data-inset]) .uf-chart-download {
+  right: calc(var(--spacing-base-L) + var(--spacing-XS));
+}
+@media (--breakpoint-md) {
+  .uf-chart:is([data-width="full-8"], [data-width="full-12"]) .uf-chart-download {
+    top: calc(var(--spacing-mXXL) + var(--spacing-base-M));
+  }
+  .uf-chart[data-width="full-12"]:not([data-inset]) .uf-chart-download {
+    right: calc(var(--spacing-base-L) + var(--spacing-mXXL));
+  }
+  .uf-chart[data-width="full-12"][data-inset] .uf-chart-download {
+    right: var(--spacing-dXL);
+  }
+}
+@media (--breakpoint-xl) {
+  .uf-chart[data-width="full-12"]:not([data-inset]) .uf-chart-download {
+    right: var(--spacing-base-L);
+  }
+}

@@ -1,0 +1,49 @@
+
+
+/* Breadcrumb: the trail to this page, in the eyebrow style, parted by a slash or a dot. */
+/* As live's: the list's own text-base (text-lg from md) sets the line, and each item is an inline flex in the eyebrow
+   type, centred on it. */
+.uf-breadcrumb ol {
+  --uf-crumb-size: 1rem;
+  --uf-crumb-line: 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--uf-crumb-size);
+  line-height: var(--uf-crumb-line);
+}
+@media (--breakpoint-md) {
+  .uf-breadcrumb ol {
+    --uf-crumb-size: 1.125rem;
+    --uf-crumb-line: 1.75rem;
+  }
+}
+.uf-breadcrumb li {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-secondary-on-white);
+}
+/* Live's separator after each item but the last: a slash or a dot, 5 by 10, base-L either side. */
+.uf-crumb-mark {
+  --uf-crumb-mark-width: 0.3125rem;
+  --uf-crumb-mark-height: 0.625rem;
+  flex: none;
+  width: var(--uf-crumb-mark-width);
+  height: var(--uf-crumb-mark-height);
+  margin-inline: var(--spacing-base-L);
+}
+.uf-crumb-mark[data-shape="slash"] {
+  background: currentColor;
+  clip-path: polygon(14% 94%, 64% 0.5%, 81% 0.5%, 31% 94%);
+}
+.uf-breadcrumb a {
+  text-decoration: none;
+  transition: color 0.15s;
+}
+.uf-breadcrumb a:is(:hover, :focus-visible) {
+  color: var(--color-text-highlight);
+}
+/* Live's outline-focus: 4 px out. */
+.uf-breadcrumb a:focus-visible {
+  outline-offset: var(--focus-outline-offset-wide);
+}

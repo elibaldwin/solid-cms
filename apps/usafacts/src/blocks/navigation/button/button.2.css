@@ -1,0 +1,4 @@
+
+.uf-basic-card-button.uf-btn:is(:hover, :focus-visible) {
+  border-color: var(--color-button-light);
+}

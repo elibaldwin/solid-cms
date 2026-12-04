@@ -1,0 +1,172 @@
+
+
+/* Brand content: cards with the date, the title and the description, and an arrow; on grey, or on white. */
+.uf-brand-cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.uf-brand-card {
+  display: flex;
+  flex-direction: column;
+  height: 18.5rem;
+  padding: var(--spacing-M);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
+  color: var(--color-primary-on-white);
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+/* As live's surfaces: the card and its pill take a deeper ground under the pointer and with focus. */
+.uf-brand-card[data-white] {
+  background: var(--palette-white);
+}
+.uf-brand-card:is(:hover, :focus-visible) {
+  background: var(--color-button-semi-light);
+}
+.uf-brand-card[data-white]:is(:hover, :focus-visible) {
+  background: var(--color-background-medium);
+}
+.uf-brand-card-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-XXS);
+  min-height: var(--spacing-S);
+  color: var(--color-secondary-on-white);
+}
+/* As live's: eyebrow-sm. */
+.uf-brand-card-pill {
+  padding: var(--spacing-base-M) var(--spacing-base-L);
+  border-radius: var(--radius-full);
+  background: var(--palette-grey-50);
+  transition: background-color 0.15s;
+}
+.uf-brand-card:focus-visible {
+  outline-offset: var(--focus-outline-offset-wide);
+}
+.uf-brand-card:is(:hover, :focus-visible) .uf-brand-card-pill {
+  background: var(--palette-grey-100);
+}
+.uf-brand-card[data-white] .uf-brand-card-pill {
+  background: var(--palette-grey-20);
+}
+.uf-brand-card[data-white]:is(:hover, :focus-visible) .uf-brand-card-pill {
+  background: var(--palette-grey-50);
+}
+.uf-brand-card-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin-top: var(--spacing-XS);
+}
+.uf-brand-card-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  flex: 1;
+  margin-top: var(--spacing-XXS);
+  color: var(--color-secondary-on-white);
+}
+.uf-brand-card-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  margin-top: var(--spacing-S);
+  padding: var(--spacing-base-L);
+  border-radius: var(--radius-xl);
+  background: var(--color-button-branded);
+  color: var(--color-primary-on-dark);
+}
+.uf-brand-card-arrow svg {
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+}
+@media (--breakpoint-md) {
+  .uf-brand-card {
+    height: 20.75rem;
+    padding: var(--spacing-L);
+  }
+}
+
+/* A sheet over the page, from the right: a popover, so it opens and closes with no script. */
+/* The brand articles' sheet, as live's: from the right, three quarters wide from md, its close in a bar above, the title,
+   the line under it and "All articles" with the cards, in wide margins. */
+.uf-sheet {
+  inset: 0 0 0 auto;
+  flex-direction: column;
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--color-background-light);
+  color: var(--color-primary-on-white);
+  box-shadow: var(--shadow-app);
+}
+.uf-sheet:popover-open {
+  display: flex;
+}
+.uf-sheet::backdrop {
+  background: var(--color-shim);
+}
+.uf-sheet-bar {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  padding: var(--spacing-S) var(--spacing-XS);
+}
+.uf-sheet-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--spacing-XS) var(--spacing-L);
+  overflow-y: auto;
+}
+.uf-sheet-title {
+  margin: 0;
+}
+.uf-sheet-description {
+  margin: var(--spacing-M) 0 0;
+  color: var(--color-secondary-on-white);
+}
+.uf-sheet-section {
+  margin-top: var(--spacing-L);
+  padding-block: var(--spacing-mXL);
+  border-bottom: 1px solid var(--color-hairline-on-white);
+}
+.uf-sheet-section > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-S);
+  list-style: none;
+  cursor: pointer;
+}
+.uf-sheet-section > summary::-webkit-details-marker {
+  display: none;
+}
+.uf-sheet-section[open] > summary {
+  margin-bottom: var(--spacing-M);
+}
+.uf-sheet-section[open] .uf-sheet-section-caret {
+  rotate: 180deg;
+}
+@media (--breakpoint-md) {
+  .uf-sheet {
+    width: 75%;
+  }
+  .uf-sheet-bar {
+    padding: var(--spacing-M);
+  }
+  .uf-sheet-body {
+    padding-inline: var(--spacing-mXL);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-sheet-body {
+    padding-inline: calc(var(--spacing-dXL) + var(--spacing-mXXL) + var(--spacing-base-M));
+  }
+}

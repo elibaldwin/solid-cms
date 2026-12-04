@@ -1,0 +1,163 @@
+
+.uf-answer-title {
+  margin: var(--spacing-XS) 0 var(--spacing-S);
+  max-width: 50rem;
+}
+
+/* The banner: its theme's colors, a wave of its wave color, the icon in its icon color. */
+.uf-banner {
+  --banner-bg: var(--banner-indigo-background);
+  --banner-wave: var(--banner-indigo-wave);
+ 
+  --banner-text: var(--banner-indigo-text);
+  --banner-picker: var(--banner-indigo-picker);
+  --banner-picker-hover: var(--banner-indigo-picker-hover);
+  position: relative;
+  /* As live's: a banner shorter than its wave (no icon, a one-line title) cuts the wave at its edge. */
+  overflow: hidden;
+  background: var(--banner-bg);
+  color: var(--banner-text);
+}
+.uf-banner:is([data-theme="indigo"], [data-theme="green"], [data-theme="purple"], [data-theme="dark-magenta"], :not([data-theme])) {
+  --banner-link-hover: var(--palette-grey-200);
+}
+.uf-banner[data-theme="green"] { --banner-bg: var(--banner-green-background); --banner-wave: var(--banner-green-wave); --banner-text: var(--banner-green-text); --banner-picker: var(--banner-green-picker); --banner-picker-hover: var(--banner-green-picker-hover); }
+.uf-banner[data-theme="purple"] { --banner-bg: var(--banner-purple-background); --banner-wave: var(--banner-purple-wave); --banner-text: var(--banner-purple-text); --banner-picker: var(--banner-purple-picker); --banner-picker-hover: var(--banner-purple-picker-hover); }
+.uf-banner[data-theme="lavender"] { --banner-bg: var(--banner-lavender-background); --banner-wave: var(--banner-lavender-wave); --banner-text: var(--banner-lavender-text); --banner-picker: var(--banner-lavender-picker); --banner-picker-hover: var(--banner-lavender-picker-hover); }
+.uf-banner[data-theme="blue"] { --banner-bg: var(--banner-blue-background); --banner-wave: var(--banner-blue-wave); --banner-text: var(--banner-blue-text); --banner-picker: var(--banner-blue-picker); --banner-picker-hover: var(--banner-blue-picker-hover); }
+.uf-banner[data-theme="dark-magenta"] { --banner-bg: var(--banner-dark-magenta-background); --banner-wave: var(--banner-dark-magenta-wave); --banner-text: var(--banner-dark-magenta-text); --banner-picker: var(--banner-dark-magenta-picker); --banner-picker-hover: var(--banner-dark-magenta-picker-hover); }
+.uf-banner[data-theme="brand-content"] { --banner-bg: var(--banner-brand-content-background); --banner-wave: var(--banner-brand-content-wave); --banner-text: var(--banner-brand-content-text); --banner-picker: var(--banner-brand-content-picker); --banner-picker-hover: var(--banner-brand-content-picker-hover); }
+/* The wave, in the wave color, from the icon set (page-banner.tsx): across the top, 188 px tall, on a phone and from md,
+   and the large one, 761 by 568, sweeping up to the bottom right corner from lg up. */
+.uf-banner-wave {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 11.75rem;
+  color: var(--banner-wave);
+}
+.uf-banner-wave:is([data-icon="banner-wave-medium"], [data-icon="banner-wave-large"]) {
+  display: none;
+}
+/* The icon above the text below lg, at the start with no padding; the text padded XS across (dXL from md). */
+/* Live's banner row is 1440 px with dXL inside (page-banner.tsx): the container holds the content. */
+.uf-banner-inner {
+  box-sizing: content-box;
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--spacing-XXS);
+  max-width: var(--size-container);
+  margin: 0 auto;
+  padding: var(--spacing-S) 0 var(--spacing-mXL);
+}
+.uf-banner-text {
+  padding-inline: var(--spacing-XS);
+}
+/* Live keeps its icon's holder (pt-S, md:pt-M) and the gap after it (gap-XXS, md:gap-S) with no icon in it, so a
+   banner without one starts its text that far down too, until lg lays the two side by side. */
+.uf-banner-inner:not(:has(.uf-banner-icon)) {
+  padding-top: calc(var(--spacing-S) + var(--spacing-XXS));
+}
+.uf-banner-title {
+  margin: 0;
+  max-width: 50rem;
+  color: inherit;
+}
+.uf-banner-icon {
+  display: block;
+  width: 11.6875rem;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+/* The trail is in the eyebrow style: mono, uppercase. Its line is live's ol's (text-base, md:text-lg): 24 px, 28 from md. */
+.uf-trail ol {
+  --uf-trail-line: 1.5rem;
+  min-height: var(--uf-trail-line);
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-XXS);
+  list-style: none;
+  margin: 0 0 var(--spacing-XS);
+  padding: 0;
+}
+.uf-trail li + li::before {
+  content: "/";
+  margin-right: var(--spacing-XXS);
+  opacity: 0.6;
+}
+.uf-trail a {
+  text-decoration: none;
+}
+/* The trail is the theme's breadcrumb color, black on a light theme, not its text color: brand content's title is magenta. */
+.uf-banner[data-theme="brand-content"] .uf-trail {
+  color: var(--color-primary-on-white);
+}
+/* The live eyebrow changes color under the pointer and with focus: grey on the dark banners, secondary on the light. */
+.uf-trail a:is(:hover, :focus-visible) {
+  color: var(--banner-link-hover, var(--color-secondary-on-white));
+  text-decoration: none;
+}
+/* Live's outline-focus: 4 px out. */
+.uf-trail a:focus-visible {
+  outline-offset: var(--focus-outline-offset-wide);
+}
+@media (--breakpoint-md) {
+  .uf-trail ol {
+    --uf-trail-line: 1.75rem;
+  }
+  .uf-banner-wave[data-icon="banner-wave"] {
+    display: none;
+  }
+  .uf-banner-wave[data-icon="banner-wave-medium"] {
+    display: block;
+  }
+  .uf-banner-inner {
+    gap: var(--spacing-S);
+    padding: var(--spacing-M) 0 var(--spacing-dXXL);
+  }
+  .uf-banner-inner:not(:has(.uf-banner-icon)) {
+    padding-top: calc(var(--spacing-M) + var(--spacing-S));
+  }
+  .uf-banner-text {
+    padding-inline: var(--spacing-dXL);
+  }
+  .uf-banner-icon {
+    width: 19.1875rem;
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-banner-wave[data-icon="banner-wave-medium"] {
+    display: none;
+  }
+  .uf-banner-wave[data-icon="banner-wave-large"] {
+    display: block;
+    top: auto;
+    left: auto;
+    right: 0;
+    bottom: 0;
+    width: 47.5625rem;
+    height: 35.5rem;
+  }
+  .uf-banner-inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-base-L);
+    /* Live's 568 px is the whole banner, its padding in it (the box is content-box for its width). */
+    min-height: calc(35.5rem - 2 * var(--spacing-dXL));
+    padding: var(--spacing-dXL);
+  }
+  .uf-banner-inner:not(:has(.uf-banner-icon)) {
+    padding-top: var(--spacing-dXL);
+  }
+  .uf-banner-text {
+    max-width: 50rem;
+    padding-inline: 0;
+  }
+  .uf-banner-icon {
+    width: 25.5rem;
+  }
+}

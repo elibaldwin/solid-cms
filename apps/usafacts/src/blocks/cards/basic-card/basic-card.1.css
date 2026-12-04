@@ -1,0 +1,46 @@
+
+
+/* Live's card (basic-card.tsx) spaces its parts by their own margins; only the number cards have a gap. */
+.uf-basic-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: var(--spacing-S) var(--spacing-XS);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
+  color: var(--color-primary-on-white);
+  text-decoration: none;
+  transition: background-color 0.15s, box-shadow 0.15s;
+}
+:is(a.uf-basic-card, .uf-basic-card[data-linked]):is(:hover, :focus-visible, :has(> .uf-basic-card-link:focus-visible)) {
+  background: var(--color-button-semi-light);
+}
+/* The live card's ring is the outline-focus one: 4 px off. */
+:is(a.uf-basic-card, .uf-basic-card-link):focus-visible {
+  outline-offset: var(--spacing-base-M);
+}
+/* NEST-2: a card whose words hold a link is a box. Its link is laid over it, and the words' links lie above that, as
+   do its words in the editor's preview, to be typed into. */
+.uf-basic-card[data-linked] {
+  position: relative;
+}
+.uf-basic-card-link {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.uf-basic-card[data-linked] :is(a:not(.uf-basic-card-link), [data-cms-edit]) {
+  position: relative;
+  z-index: 1;
+}
+.uf-basic-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-base-L);
+}
+/* As live's: inside a card a text-size run is an inline block, so its lines take its own height and not the title's
+   (.basic-card .rich-text span[class*=ql-size-]). */
+.uf-basic-card :is(.uf-basic-card-title, .uf-basic-card-description) span[style*="font-size"] {
+  display: inline-block;
+}

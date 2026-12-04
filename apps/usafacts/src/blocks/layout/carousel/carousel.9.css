@@ -1,0 +1,6 @@
+
+/* As live's slides (shrink-0 grow-0 basis-full min-w-0): the track's whole width, whatever they hold. */
+.uf-autoplay-frame > .uf-carousel-track > * {
+  flex: 0 0 100%;
+  min-width: 0;
+}

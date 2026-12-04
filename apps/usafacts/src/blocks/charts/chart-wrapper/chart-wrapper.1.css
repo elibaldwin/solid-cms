@@ -1,0 +1,95 @@
+
+
+/* A chart's card. Large and extra large reach past the column from lg up; full page runs the width of the page. */
+.uf-chart {
+  margin: 0 calc(-1 * var(--spacing-XS));
+  padding: var(--spacing-L) var(--spacing-XS);
+  background: var(--color-background-medium);
+}
+@media (--breakpoint-md) {
+  .uf-chart {
+    margin: 0;
+    padding: var(--spacing-L);
+    border-radius: var(--radius-sm);
+  }
+}
+/* The live wrapper's widths (chart-wrapper.tsx): large and extra large reach past the column on both sides from lg;
+   full page runs the width of the screen, its content in the middle eight columns (840 px at most) or all twelve. */
+@media (--breakpoint-lg) {
+  /* 76 px and 150 px (lg:-mx-[4.75rem], lg:-mx-[9.375rem]), as sums of spacing tokens. */
+  .uf-chart[data-width="large"] {
+    margin-inline: calc(-1 * (var(--spacing-L) + var(--spacing-S) + var(--spacing-base-M)));
+  }
+  .uf-chart[data-width="extra-large"] {
+    margin-inline: calc(-1 * (var(--spacing-dXXL) + var(--spacing-S) + var(--spacing-base-M) + var(--spacing-base-S)));
+  }
+}
+@media (--breakpoint-xl) {
+  /* 108 px, and 218 px for the live 219 (TOK-4: the nearest sum of tokens). */
+  .uf-chart[data-width="large"] {
+    margin-inline: calc(-1 * (var(--spacing-dXL) + var(--spacing-S) + var(--spacing-base-M)));
+  }
+  .uf-chart[data-width="extra-large"] {
+    margin-inline: calc(-1 * (var(--spacing-dXXL) + var(--spacing-dXL) + var(--spacing-XXS) + var(--spacing-base-S)));
+  }
+}
+.uf-chart:is([data-width="full-8"], [data-width="full-12"]) {
+  /* The screen's width from inside the column: geometry, not a spacing token. */
+  --uf-bleed: calc(50% - 50vw);
+  width: 100vw;
+  margin-inline: var(--uf-bleed);
+  padding-block: var(--spacing-mXL);
+  border-radius: 0;
+}
+.uf-chart[data-width="full-12"] {
+  padding-inline: 0;
+}
+/* Its inner box sits in from the screen's edge (live's px-[7px]; TOK-4: base-L), and its heading and footer inside the
+   page's margins, as live's: XS on a phone, mXXL from md, none from xl. */
+.uf-chart[data-width="full-12"] .uf-chart-inner {
+  padding-inline: var(--spacing-base-L);
+}
+/* With inset padding, as live's hasInsetPadding: the page's margins on the chart itself, XS and dXL from md. */
+.uf-chart[data-width="full-12"][data-inset] {
+  padding-inline: var(--spacing-XS);
+}
+.uf-chart[data-width="full-12"][data-inset] .uf-chart-inner,
+.uf-chart[data-width="full-12"][data-inset] :is(.uf-chart-head, .uf-chart-foot) {
+  padding-inline: 0;
+}
+@media (--breakpoint-md) {
+  .uf-chart[data-width="full-12"][data-inset] {
+    padding-inline: var(--spacing-dXL);
+  }
+}
+.uf-chart[data-width="full-12"] :is(.uf-chart-head, .uf-chart-foot) {
+  padding-inline: var(--spacing-XS);
+}
+@media (--breakpoint-md) {
+  .uf-chart[data-width="full-12"] :is(.uf-chart-head, .uf-chart-foot) {
+    padding-inline: var(--spacing-mXXL);
+  }
+}
+@media (--breakpoint-xl) {
+  .uf-chart[data-width="full-12"] :is(.uf-chart-head, .uf-chart-foot) {
+    padding-inline: 0;
+  }
+}
+/* As live's: the chart's inner box is at most the screen-xl width, centred, however wide the screen. */
+.uf-chart:is([data-width="full-8"], [data-width="full-12"]) .uf-chart-inner {
+  max-width: 80rem;
+  margin: 0 auto;
+}
+@media (--breakpoint-md) {
+  .uf-chart:is([data-width="full-8"], [data-width="full-12"]) {
+    padding-block: var(--spacing-mXXL);
+  }
+  .uf-chart[data-width="full-8"] {
+    padding-inline: var(--spacing-dXL);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-chart[data-width="full-8"] .uf-chart-inner {
+    max-width: 52.5rem;
+  }
+}

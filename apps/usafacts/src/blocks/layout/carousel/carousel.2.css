@@ -1,0 +1,24 @@
+/* The carousels (HOME-3): a row that scrolls sideways and snaps to each slide; the slides are the blocks themselves. */
+.uf-carousel-track {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.uf-carousel-track::-webkit-scrollbar {
+  display: none;
+}
+div.uf-carousel-track > * {
+  flex: none;
+  min-width: 0;
+  margin: 0;
+  scroll-snap-align: start;
+}
+/* A slide whose chart hasn't drawn adds no height (SLIDE-1): the row is as tall as the charts that have, and a waiting
+   one shows its skeleton within that. Until one has drawn, the first slide sets the height. */
+.uf-carousel-track:has(.uf-chart-box[data-state="drawn"]) > :has(.uf-chart-box:not([data-state="drawn"], [data-state="failed"])),
+.uf-carousel-track:has(.uf-chart-box[data-state]):not(:has(.uf-chart-box[data-state="drawn"])) > :not(:first-child) {
+  contain: size;
+  overflow: clip;
+}

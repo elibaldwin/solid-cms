@@ -1,0 +1,4 @@
+
+.uf-arrow-carousel > .uf-carousel-track > * {
+  width: calc(90% - var(--spacing-XXS));
+}

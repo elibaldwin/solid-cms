@@ -1,0 +1,38 @@
+
+.uf-modal-main {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.uf-modal-body {
+  position: absolute;
+  inset: 0;
+  padding: var(--spacing-S) var(--spacing-XS) var(--spacing-L);
+  overflow-y: auto;
+  scroll-padding-top: var(--spacing-L);
+  scrollbar-width: none;
+}
+.uf-modal-fade {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--spacing-L);
+  background: linear-gradient(var(--color-background-light), transparent);
+  pointer-events: none;
+}
+@media (--breakpoint-md) {
+  .uf-modal-head {
+    padding: var(--spacing-M);
+  }
+  .uf-modal-body {
+    padding: var(--spacing-dXL) var(--spacing-dXXL) var(--spacing-L) calc(var(--spacing-dXXL) + var(--spacing-dXL));
+    scroll-padding-top: var(--spacing-dXL);
+  }
+  .uf-modal-fade {
+    height: var(--spacing-dXL);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uf-modal-sticky[data-hidden] {
+    translate: none;
+  }
+}

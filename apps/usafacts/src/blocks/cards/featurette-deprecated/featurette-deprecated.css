@@ -1,0 +1,59 @@
+
+
+/* Featurette (the older one): a link in its theme color, the icon beside the words from md up. */
+.uf-featurette-old {
+  --featurette-bg: var(--palette-magenta-500);
+  --featurette-hover: var(--palette-magenta-600);
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-L) var(--spacing-S);
+  border-radius: var(--radius-lg);
+  background: var(--featurette-bg);
+  color: var(--color-primary-on-dark);
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+.uf-featurette-old:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--featurette-hover) 35%, var(--featurette-bg));
+}
+.uf-featurette-old-image {
+  width: 11.25rem;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.uf-featurette-old-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.uf-featurette-old-title {
+  margin-block: var(--spacing-XXS);
+}
+.uf-featurette-old-subtitle {
+  max-width: 41rem;
+}
+/* As live's: an outline button set in body-md, not the buttons' cta-text. */
+.uf-featurette-old-button {
+  margin-top: var(--spacing-S);
+}
+@media (--breakpoint-md) {
+  .uf-featurette-old {
+    flex-direction: row-reverse;
+    column-gap: var(--spacing-L);
+    padding: var(--spacing-L) var(--spacing-M);
+  }
+  .uf-featurette-old-image {
+    flex: none;
+    width: 15.8125rem;
+  }
+  .uf-featurette-old-text {
+    flex: 1;
+    justify-content: center;
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-featurette-old-image {
+    width: 20.625rem;
+  }
+}

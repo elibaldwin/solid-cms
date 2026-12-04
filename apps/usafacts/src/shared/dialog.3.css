@@ -1,0 +1,50 @@
+
+/* On a phone the live panel is a sheet with rounded top corners; from md up, 520 px against the side. */
+@media not (--breakpoint-md) {
+  .uf-modal[data-size="panel"] {
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
+  /* A panel that wraps its content (wrapContent) is a sheet from the foot, as tall as what it holds. */
+  .uf-modal[data-size="panel"][data-fit] {
+    inset: auto 0 0;
+    height: auto;
+    max-height: 100dvh;
+  }
+}
+@media (--breakpoint-md) {
+  .uf-modal[data-size="panel"] {
+    max-width: 32.5rem;
+  }
+}
+/* The live panels' close (button-icon): a 48 px ring in the light button color, magenta under the pointer. */
+.uf-modal-close[data-look="ring"] {
+  display: grid;
+  place-items: center;
+  width: var(--spacing-L);
+  height: var(--spacing-L);
+  padding: 0;
+  border: 1px solid var(--color-button-light);
+  background: none;
+}
+.uf-modal-close[data-look="ring"]:is(:hover, :focus-visible) {
+  border-color: var(--palette-magenta-500);
+  background: none;
+}
+.uf-modal-close {
+  display: flex;
+  flex: none;
+  padding: var(--spacing-base-L);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-background-medium);
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.uf-modal-close:is(:hover, :focus-visible) {
+  background: var(--palette-grey-100);
+}
+.uf-modal-close svg {
+  width: 1rem;
+  height: 1rem;
+}

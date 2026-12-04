@@ -1,0 +1,112 @@
+
+
+/* Guides as cards: "Appears in" and "Explore other guides". */
+.uf-guides-heading {
+  margin: 0;
+  padding-bottom: var(--spacing-L);
+}
+.uf-guides ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-M);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* A list-item-link (.uf-list-link), as live's, the arrow stepping on under the pointer. */
+.uf-guide-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-S);
+  padding-bottom: var(--spacing-M);
+  color: var(--color-primary-on-white);
+  text-decoration: none;
+}
+/* Live's fenceposts (guide-card.module.css): the last card's space under it is pulled in, S, and XXS from md. */
+li:last-of-type > .uf-guide-card {
+  margin-bottom: calc(-1 * var(--spacing-S));
+}
+@media (--breakpoint-md) {
+  li:last-of-type > .uf-guide-card {
+    margin-bottom: calc(-1 * var(--spacing-XXS));
+  }
+}
+.uf-guide-card-image {
+  flex: none;
+  display: block;
+  width: 11rem;
+  height: 8.75rem;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
+}
+.uf-guide-card-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.uf-guide-card-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1;
+  min-width: 0;
+}
+/* Live's is an inline span in a block, so its line is the block's 24 px (body-md's), not the badge text's own. */
+.uf-guide-card-pre {
+  --uf-guide-pre-line: 1.5rem;
+  min-height: var(--uf-guide-pre-line);
+  display: flex;
+  align-items: center;
+  color: var(--color-secondary-on-white);
+}
+.uf-guide-card-title {
+  margin: var(--spacing-base-L) 0 0;
+}
+.uf-guide-card-text .uf-count {
+  margin-top: var(--spacing-XS);
+}
+.uf-count {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--spacing-base-M) var(--spacing-base-L);
+  border-radius: var(--radius-xl);
+  background: var(--color-button-extra-light);
+  color: var(--color-primary-on-white);
+}
+.uf-guide-card-arrow {
+  flex: none;
+  width: var(--spacing-S);
+  height: var(--spacing-S);
+  transition: transform 0.3s ease-in-out;
+}
+.uf-guide-card:hover .uf-guide-card-arrow {
+  transform: translateX(calc(var(--spacing-base-L) + var(--spacing-base-M)));
+}
+/* As live's (guide-card.tsx): the picture over the text, side by side from md, with the arrow beside them both. */
+.uf-guide-card-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing-S);
+  min-width: 0;
+}
+@media (--breakpoint-md) {
+  .uf-guide-card {
+    gap: var(--spacing-L);
+  }
+  .uf-guide-card-main {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--spacing-L);
+  }
+  .uf-guide-card-image {
+    width: 13.9375rem;
+    height: 11.125rem;
+  }
+  .uf-guide-card-title {
+    margin-top: var(--spacing-XXS);
+  }
+}

@@ -1,0 +1,14 @@
+
+.uf-table-scroll {
+  overflow-x: auto;
+}
+.uf-data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.uf-data-table th,
+.uf-data-table td {
+  padding: var(--spacing-base-L) var(--spacing-XXS);
+  border-bottom: 1px solid var(--color-hairline-on-grey);
+  text-align: left;
+}

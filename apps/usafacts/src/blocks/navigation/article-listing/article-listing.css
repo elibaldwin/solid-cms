@@ -1,0 +1,57 @@
+/* A listing: one page in a list by hand, under a hairline that darkens on hover, with an arrow from lg. */
+.uf-listing {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0 var(--spacing-XXS);
+  border-top: 1px solid var(--color-hairline-on-white);
+  color: var(--color-primary-on-white);
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+.uf-listing:focus-visible {
+  outline: var(--focus-outline-width) dashed var(--color-button-dark);
+  outline-offset: var(--focus-outline-offset);
+}
+.uf-listing-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-base-L);
+  padding: var(--spacing-M) 0 var(--spacing-L);
+}
+.uf-listing-title {
+  margin: 0;
+  color: var(--color-primary-on-white);
+}
+.uf-listing-subtitle {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--color-secondary-on-white);
+  overflow-wrap: anywhere;
+}
+.uf-listing-date {
+  margin: 0;
+  color: var(--color-secondary-on-white);
+}
+.uf-listing-arrow {
+  display: flex;
+  flex: none;
+  align-self: center;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.uf-listing-arrow .uf-btn-icon {
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+}
+@media (--breakpoint-lg) {
+  .uf-listing:is(:hover, :focus-visible) {
+    border-color: var(--color-button-dark);
+  }
+  .uf-listing:is(:hover, :focus-visible) .uf-listing-arrow {
+    opacity: 1;
+  }
+}

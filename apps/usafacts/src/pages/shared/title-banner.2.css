@@ -1,0 +1,12 @@
+
+/* The dot between a guide's trail items is the set's dot (breadcrumb.tsx), base-L either side, in place of the slash. */
+.uf-trail[data-separator="dot"] li + li::before {
+  content: none;
+}
+.uf-trail[data-separator="dot"] ol {
+  gap: 0;
+}
+.uf-trail[data-separator="dot"] li {
+  display: inline-flex;
+  align-items: center;
+}

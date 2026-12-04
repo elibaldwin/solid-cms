@@ -1,0 +1,122 @@
+
+
+/* SpotlightArticle: an article and a chart from it, side by side on the grid from md up, as one link. The link carries
+   the block's own class and the grid is inside it, as live's, so a block's own display doesn't undo the grid (SPOT-1). */
+.uf-spotlight-link {
+  grid-column: 1 / -1;
+  display: block;
+  padding-top: var(--spacing-L);
+  color: inherit;
+  text-decoration: none;
+}
+.uf-spotlight-grid {
+  display: grid;
+  gap: var(--spacing-S);
+}
+.uf-spotlight-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-M);
+}
+.uf-spotlight-words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-XXS);
+}
+.uf-spotlight-description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--color-secondary-on-white);
+}
+.uf-spotlight-arrow {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--spacing-L);
+  height: var(--spacing-L);
+  border: 1px solid var(--color-button-light);
+  border-radius: var(--radius-full);
+  background: var(--palette-white);
+  transition: border-color 0.15s;
+}
+.uf-spotlight-arrow .uf-nl-arrow {
+  width: var(--spacing-icon-md);
+  height: var(--spacing-icon-md);
+}
+.uf-spotlight-arrow-phone {
+  display: flex;
+}
+.uf-spotlight-link:is(:hover, :focus-visible) .uf-spotlight-arrow {
+  border-color: var(--palette-magenta-500);
+}
+.uf-spotlight-chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-S);
+  height: 16.375rem;
+  overflow: hidden;
+  padding: var(--spacing-XXS) var(--spacing-XS);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
+  transition: background-color 0.3s;
+}
+.uf-spotlight-link:is(:hover, :focus-visible) .uf-spotlight-chart {
+  background: var(--palette-grey-50);
+}
+.uf-spotlight-caption {
+  flex: none;
+}
+.uf-spotlight-scaled {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+.uf-spotlight-image {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+@media (--breakpoint-md) {
+  .uf-spotlight-link {
+    padding-block: var(--spacing-L);
+    border-top: 1px solid var(--color-hairline-on-white);
+  }
+  .uf-spotlight-grid {
+    grid-template-columns: repeat(var(--uf-grid-cols), minmax(0, 1fr));
+    column-gap: var(--uf-grid-gap);
+    row-gap: 0;
+    align-items: center;
+  }
+  .uf-spotlight-text {
+    grid-column: span 5;
+  }
+  .uf-spotlight-arrow {
+    display: flex;
+  }
+  .uf-spotlight-arrow-phone {
+    display: none;
+  }
+  .uf-spotlight-chart {
+    grid-column: span 3;
+    height: 24.1875rem;
+    padding-block: var(--spacing-M);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-spotlight-link {
+    padding-block: var(--spacing-M);
+  }
+  .uf-spotlight-text {
+    grid-column: span 6;
+  }
+  .uf-spotlight-chart {
+    grid-column: 8 / 13;
+    padding-inline: var(--spacing-M);
+  }
+}

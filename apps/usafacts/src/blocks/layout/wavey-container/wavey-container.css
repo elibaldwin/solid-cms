@@ -1,0 +1,26 @@
+
+
+/* WaveyContainer: a band of grey or yellow, with a wave in a second shade from md up. */
+.uf-wavey {
+  --wavey-bg: var(--color-background-medium);
+  --wavey-wave: var(--palette-grey-50);
+  position: relative;
+  background: var(--wavey-bg);
+}
+.uf-wavey[data-color="yellow"] {
+  --wavey-bg: var(--palette-yellow-300);
+  --wavey-wave: var(--palette-yellow-500);
+}
+.uf-wavey-content {
+  position: relative;
+}
+@media (--breakpoint-md) {
+  .uf-wavey::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--spacing-dXXL) + var(--spacing-dXL) + var(--spacing-XS)) 0 0;
+    background: var(--wavey-wave);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 600' preserveAspectRatio='none'%3E%3Cpath d='M0 120C240 20 420 20 640 110S1080 230 1440 60V600H0Z'/%3E%3C/svg%3E") center top / 100% 100% no-repeat;
+    pointer-events: none;
+  }
+}

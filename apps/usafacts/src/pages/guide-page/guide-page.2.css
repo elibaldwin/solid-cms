@@ -1,0 +1,52 @@
+
+.uf-trail-dot {
+  margin-inline: var(--spacing-base-L);
+}
+.uf-guide-header-card .uf-trail a:hover {
+  color: var(--color-text-highlight);
+  text-decoration: none;
+}
+.uf-guide-pretitle {
+  margin: 0 0 var(--spacing-base-L);
+  color: var(--palette-magenta-500);
+}
+.uf-guide-title {
+  margin: 0;
+}
+@media (--breakpoint-md) {
+  .uf-guide-header-grid {
+    padding-block: var(--spacing-dXL);
+  }
+  .uf-guide-header-card {
+    padding: var(--spacing-dXL);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-guide-header-card {
+    margin-inline: calc(-1 * var(--spacing-dXL));
+  }
+}
+
+/* The intro and the sections, on grey. */
+.uf-guide-body {
+  padding-block: var(--spacing-mXXL);
+  background: var(--color-background-medium);
+}
+.uf-guide-intro {
+  margin-bottom: var(--spacing-mXXL);
+}
+.uf-guide-intro h2,
+.uf-guide-section-title {
+  margin: 0 0 var(--spacing-XS);
+}
+.uf-guide-description,
+.uf-guide-section-description {
+  margin: 0 0 var(--spacing-M);
+  color: var(--color-secondary-on-white);
+}
+/* Live's list of sections holds the guide's content as one child, so its gap never falls between them: the content's
+   own spacers space them (MATCH-6). */
+.uf-guide-sections {
+  display: flex;
+  flex-direction: column;
+}

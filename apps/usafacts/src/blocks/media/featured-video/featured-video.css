@@ -1,0 +1,64 @@
+
+
+/* FeaturedVideo: its label, then the still and the words side by side from lg up. */
+.uf-featured-video[data-padded] {
+  padding-bottom: var(--spacing-mXL);
+}
+.uf-featured-video-inner {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-M);
+}
+.uf-featured-video-label,
+.uf-featured-video-title {
+  margin: 0;
+}
+.uf-featured-video-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-M);
+}
+.uf-featured-video-media {
+  display: block;
+}
+.uf-featured-video-text {
+  display: flex;
+  flex-direction: column;
+}
+.uf-featured-video-description {
+  margin-top: var(--spacing-XXS);
+  color: var(--color-secondary-on-white);
+}
+.uf-featured-video-description p {
+  margin: 0;
+}
+/* As live's: the primary button painted black, which turns magenta-600 under the pointer. */
+.uf-featured-video-button {
+  margin-top: var(--spacing-M);
+}
+.uf-featured-video .uf-btn.uf-featured-video-button {
+  --btn-hover-bg: var(--palette-magenta-600);
+}
+@media (--breakpoint-md) {
+  .uf-featured-video[data-padded] {
+    padding-bottom: var(--spacing-dXL);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-featured-video-inner {
+    gap: var(--spacing-S);
+  }
+  .uf-featured-video-row {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--spacing-L);
+  }
+  .uf-featured-video-media,
+  .uf-featured-video-text {
+    width: 50%;
+  }
+  .uf-featured-video-button {
+    margin-top: var(--spacing-S);
+  }
+}
