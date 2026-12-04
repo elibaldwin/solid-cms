@@ -24,7 +24,7 @@ import quiz from "../components/quiz/quiz.css?inline";
 import article from "../components/article/article.css?inline";
 import embeds from "../blocks/charts/embeds.css?inline";
 import chartLoad from "../blocks/charts/load.css?inline";
-import guides from "../components/guides/guides.css?inline";
+import guides from "../blocks/cards/linked-guide-tile/linked-guide-tile.css?inline";
 import grid from "../components/layout/grid.css?inline";
 import carousels from "../components/layout/carousels.css?inline";
 import basic from "../components/basic/basic.css?inline";

@@ -1,6 +1,6 @@
 import { editable } from "@cms/solid/edit";
 import type { JSX } from "@solidjs/web";
-import { publicHref } from "../../shared/links";
+import { publicHref } from "../../../shared/links";
 
 /**
  * A row that links to a page or a file: its title and description beside its image (the block inside it), above the

@@ -3,9 +3,9 @@ import { Image, type ImageAsset } from "@cms/solid/image";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import type { JSX } from "@solidjs/web";
 import { Match, Show, Switch } from "solid-js";
-import { Arrow } from "../newsletter/newsletter";
-import { publicHref } from "../../shared/links";
-import { Icon } from "../../icons/Icon";
+import { Arrow } from "../../../components/newsletter/newsletter";
+import { publicHref } from "../../../shared/links";
+import { Icon } from "../../../icons/Icon";
 import { highlightWords } from "./highlight";
 
 interface Props {

@@ -3,7 +3,7 @@ import { extractExternal, fieldsOf, fixedOf, isImageField, itemOf, type AnyField
 import config from "../cms.config";
 import importConfig from "../import.config";
 import { featuredTarget, isDrawable } from "../src/blocks/charts/featured";
-import { highlightWords } from "../src/components/cards/highlight";
+import { highlightWords } from "../src/blocks/cards/basic-card/highlight";
 
 /** Every field of every type and component, nested ones too, by its owner and dotted path. */
 function* everyField(): Generator<[string, AnyField, string]> {

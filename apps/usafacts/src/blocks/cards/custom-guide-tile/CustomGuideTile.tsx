@@ -1,8 +1,8 @@
 import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { For, Show } from "solid-js";
-import { firstWord } from "../../shared/anchor";
-import { publicHref } from "../../shared/links";
+import { firstWord } from "../../../shared/anchor";
+import { publicHref } from "../../../shared/links";
 
 interface ThemeColor {
   "500"?: unknown;

@@ -1,7 +1,7 @@
 import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { Show } from "solid-js";
-import { publicHref } from "../../shared/links";
+import { publicHref } from "../../../shared/links";
 
 interface ThemeColor {
   "500"?: { token?: string };

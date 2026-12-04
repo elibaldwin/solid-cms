@@ -1,8 +1,8 @@
 import { Show } from "solid-js";
-import FlourishLive from "../../blocks/charts/flourish-live/FlourishLive";
-import { Arrow } from "../newsletter/newsletter";
-import { Icon } from "../../icons/Icon";
-import { Bulb } from "./Callout";
+import FlourishLive from "../../charts/flourish-live/FlourishLive";
+import { Arrow } from "../../../components/newsletter/newsletter";
+import { Icon } from "../../../icons/Icon";
+import { Bulb } from "../callout/Callout";
 
 interface CardData {
   title?: string;

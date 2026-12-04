@@ -1,10 +1,10 @@
 import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { Show } from "solid-js";
-import { ChartIsland } from "../../pageIslands";
-import { isDrawable, type PickedChart } from "../../blocks/charts/featured";
-import { Arrow } from "../newsletter/newsletter";
-import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
+import { ChartIsland } from "../../../pageIslands";
+import { isDrawable, type PickedChart } from "../../charts/featured";
+import { Arrow } from "../../../components/newsletter/newsletter";
+import { LayoutGrid } from "../../layout/layout-grid/LayoutGrid";
 
 interface Page {
   title?: string;

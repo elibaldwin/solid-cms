@@ -1,8 +1,8 @@
 import { Image } from "@cms/solid/image";
 import { Show } from "solid-js";
-import { assetOf } from "../../shared/asset";
-import { scaleOf } from "../../design/theme";
-import { Icon } from "../../icons/Icon";
+import { assetOf } from "../../../shared/asset";
+import { scaleOf } from "../../../design/theme";
+import { Icon } from "../../../icons/Icon";
 
 interface ThemeColor {
   "500"?: unknown;

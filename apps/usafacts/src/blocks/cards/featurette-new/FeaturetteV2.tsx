@@ -1,7 +1,7 @@
 import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { Show } from "solid-js";
-import { publicHref } from "../../shared/links";
+import { publicHref } from "../../../shared/links";
 
 /** A wide link to a page (HOME-1): its title, a line about it and a button, with a picture beside them from lg up. */
 export default function FeaturetteV2(props: { title?: string; subtitle?: string; image?: ImageAsset; url?: string; buttonText?: string; openInNewWindow?: boolean; id?: string; class?: string }) {

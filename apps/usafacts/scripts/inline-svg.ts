@@ -8,7 +8,7 @@ import { join, relative, resolve } from "node:path";
 /** What may stay inline, each with why: a drawing that isn't an icon. By file, and the one element it may use. */
 export const ALLOWED: readonly { file: string; element: string; why: string }[] = [
   { file: "src/blocks/headers/homepage-animated-headline-rotation/AnimatedHeadlineRotation.tsx", element: "circle", why: "the ring around the pause button counts down to the next headline: its stroke is animated, so it isn't an icon" },
-  { file: "src/components/cards/FancyCard.tsx", element: "path", why: "the card's wave is a drawing in its variant's color that grows and settles on hover, as live's wave image does, not an icon" },
+  { file: "src/blocks/cards/fancy-card/FancyCard.tsx", element: "path", why: "the card's wave is a drawing in its variant's color that grows and settles on hover, as live's wave image does, not an icon" },
 ];
 
 const SHAPE = /<(path|circle|rect|ellipse|line|polyline|polygon)\b/g;

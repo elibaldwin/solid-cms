@@ -510,7 +510,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(deferred(() => import("../components/cards/BasicCard")), {
+  component(deferred(() => import("../blocks/cards/basic-card/BasicCard")), {
     name: "BasicCard",
     mode: "static",
     group: "Content",
@@ -828,7 +828,7 @@ export const imported = [
       ),
     },
   }),
-  component(deferred(() => import("../components/cards/ButtonCard")), {
+  component(deferred(() => import("../blocks/cards/button-card/ButtonCard")), {
     name: "ButtonCard",
     label: "Button Card",
     mode: "static",
@@ -976,7 +976,7 @@ export const imported = [
       }),
     },
   }),
-  component(deferred(() => import("../components/cards/Callout")), {
+  component(deferred(() => import("../blocks/cards/callout/Callout")), {
     name: "Callout",
     mode: "static",
     group: "Navigation",
@@ -1279,7 +1279,7 @@ export const imported = [
       onRoute: f.text({ group: "Advanced" }),
     },
   }),
-  component(deferred(() => import("../components/guide/CustomGuideTile")), {
+  component(deferred(() => import("../blocks/cards/custom-guide-tile/CustomGuideTile")), {
     name: "CustomGuideTile",
     label: "Custom Guide Tile",
     mode: "static",
@@ -1415,7 +1415,7 @@ export const imported = [
       size: f.select(["small", "large", "aside"], { label: "Variant", default: "large" }),
     },
   }),
-  component(deferred(() => import("../components/cards/FancyCard")), {
+  component(deferred(() => import("../blocks/cards/fancy-card/FancyCard")), {
     name: "FancyCard",
     mode: "static",
     group: "Content",
@@ -1518,7 +1518,7 @@ export const imported = [
       chart: pickedChart({ label: "Chart", help: "A chart picked from the page, drawn live in place of the image." }),
     },
   }),
-  component(deferred(() => import("../components/cards/Featurette")), {
+  component(deferred(() => import("../blocks/cards/featurette-deprecated/Featurette")), {
     name: "Featurette",
     label: "Featurette (Deprecated)",
     mode: "static",
@@ -1538,7 +1538,7 @@ export const imported = [
       buttonText: f.text(),
     },
   }),
-  component(deferred(() => import("../components/cards/FeaturetteV2")), {
+  component(deferred(() => import("../blocks/cards/featurette-new/FeaturetteV2")), {
     name: "FeaturetteV2",
     label: "Featurette (New)",
     mode: "static",
@@ -1990,7 +1990,7 @@ export const imported = [
       }),
     },
   }),
-  component(deferred(() => import("../components/parts/HowWeCanHelp")), {
+  component(deferred(() => import("../blocks/cards/how-we-can-help/HowWeCanHelp")), {
     name: "HowWeCanHelp",
     label: "How We Can Help",
     mode: "static",
@@ -2504,7 +2504,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(deferred(() => import("../components/guides/LinkedGuideTile")), {
+  component(deferred(() => import("../blocks/cards/linked-guide-tile/LinkedGuideTile")), {
     name: "LinkedGuideTile",
     label: "Linked Guide Tile",
     mode: "static",
@@ -2553,7 +2553,7 @@ export const imported = [
       secondaryCategory: f.ref("category", { select: { name: true } }),
     },
   }),
-  component(deferred(() => import("../components/cards/LinkedTile")), {
+  component(deferred(() => import("../blocks/cards/linked-tile/LinkedTile")), {
     name: "LinkedTile",
     label: "Linked Tile",
     mode: "static",
@@ -2638,7 +2638,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(deferred(() => import("../components/cards/MediaMentionCard")), {
+  component(deferred(() => import("../blocks/cards/media-mention-card/MediaMentionCard")), {
     name: "MediaMentionCard",
     mode: "static",
     group: "Content",
@@ -3250,7 +3250,7 @@ export const imported = [
       }),
     },
   }),
-  component(deferred(() => import("../components/cards/SpotlightArticle")), {
+  component(deferred(() => import("../blocks/cards/spotlight-article/SpotlightArticle")), {
     name: "SpotlightArticle",
     label: "Spotlight Article",
     mode: "static",
@@ -3847,7 +3847,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(deferred(() => import("../components/cards/ChartCard")), {
+  component(deferred(() => import("../blocks/cards/chart-card/ChartCard")), {
     name: "ChartCard",
     mode: "static",
     group: "Not registered",
@@ -3878,14 +3878,14 @@ export const imported = [
       color: f.text(),
     },
   }),
-  component(deferred(() => import("../components/cards/LinkedTilesSection")), {
+  component(deferred(() => import("../blocks/cards/linked-tiles-section/LinkedTilesSection")), {
     name: "LinkedTilesSection",
     mode: "static",
     group: "Not registered",
     props: {},
     slots: { children: {} },
   }),
-  component(deferred(() => import("../components/parts/WideCalloutCard")), {
+  component(deferred(() => import("../blocks/cards/wide-callout-card/WideCalloutCard")), {
     name: "Wide Callout Card",
     mode: "static",
     group: "Navigation",

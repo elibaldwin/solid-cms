@@ -2,11 +2,11 @@ import { editable, isEditing } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { For, Show } from "solid-js";
-import { Arrow } from "../newsletter/newsletter";
-import { publicHref } from "../../shared/links";
-import { imageOf } from "../../shared/anchor";
-import { SearchCardButton } from "../search/SearchCard";
-import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
+import { Arrow } from "../../../components/newsletter/newsletter";
+import { publicHref } from "../../../shared/links";
+import { imageOf } from "../../../shared/anchor";
+import { SearchCardButton } from "../../../components/search/SearchCard";
+import { LayoutGrid } from "../../layout/layout-grid/LayoutGrid";
 
 interface Card {
   kind?: string;
