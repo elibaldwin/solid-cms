@@ -8,7 +8,7 @@
   border-top: var(--spacing-base-L) solid var(--palette-magenta-500);
   background: var(--color-background-light);
 }
-/* Grey while a grey viz banner shows (viz-banner-header-tracker.tsx; viz-header.ts keeps it to the banner). */
+/* Grey while a grey viz banner shows (viz-banner-header-tracker.tsx; HeaderScroll.tsx keeps it to the banner). */
 html:has(.uf-viz-banner[data-grey]) .uf-header:not([data-viz-away]) {
   background: var(--palette-grey-20);
 }

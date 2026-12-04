@@ -4,7 +4,6 @@ import type { SkeletonHeight } from "../../blocks/charts/flourish";
 import Sources, { uniqueSources } from "../../blocks/charts/Sources";
 import FlourishFrame from "../../blocks/charts/FlourishFrame";
 import { part } from "../../measuring/fidelity";
-import { VIZ_HEADER_SCRIPT } from "./viz-header";
 import { GridItem } from "../../blocks/layout/grid-item/GridItem";
 import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 
@@ -55,10 +54,6 @@ export default function VizBanner(props: { title: string; description?: string; 
           </Show>
         </GridItem>
       </LayoutGrid>
-      <Show when={hero() || props.viz?.header?.backgroundColor === "grey"}>
-        {/* oxlint-disable-next-line solid/no-innerhtml -- the app's own script, as the header's (ANIM-3). */}
-        <script innerHTML={VIZ_HEADER_SCRIPT} />
-      </Show>
       <Show when={hero()}>
         {(viz) => (
           <LayoutGrid>
