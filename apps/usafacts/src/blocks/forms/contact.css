@@ -18,7 +18,7 @@
 /* From lg, live's magenta swoosh along the bottom, as wide as the band (SIGNUP-1). */
 @media (--breakpoint-lg) {
   .uf-contact[data-background="magenta"] {
-    background-image: url("./assets/cropped-logo-magenta.svg");
+    background-image: url("./cropped-logo-magenta.svg");
     background-repeat: no-repeat;
     background-position: bottom;
     background-size: 100% auto;

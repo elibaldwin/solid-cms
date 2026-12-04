@@ -1,6 +1,6 @@
 import { editable } from "@cms/solid/edit";
 import { Show } from "solid-js";
-import { Arrow } from "../../../components/newsletter/newsletter";
+import { Arrow } from "../../forms/newsletter";
 import { Icon } from "../../../icons/Icon";
 import { publicHref } from "../../../shared/links";
 

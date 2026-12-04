@@ -1,6 +1,6 @@
 import { editable } from "@cms/solid/edit";
 import { createMemo, createUniqueId, For, Show } from "solid-js";
-import BigNumber from "../../blocks/charts/big-number/BigNumber";
+import BigNumber from "../../charts/big-number/BigNumber";
 
 interface Month {
   year?: string;

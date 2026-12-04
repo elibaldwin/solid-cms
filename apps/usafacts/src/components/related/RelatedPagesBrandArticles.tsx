@@ -1,6 +1,6 @@
 import { editable, isEditing } from "@cms/solid/edit";
 import { createMemo, createUniqueId, For, Show } from "solid-js";
-import { Arrow } from "../newsletter/newsletter";
+import { Arrow } from "../../blocks/forms/newsletter";
 import { Icon } from "../../icons/Icon";
 import { listingDate, PageCards, shown, type PageCard } from "./cards";
 

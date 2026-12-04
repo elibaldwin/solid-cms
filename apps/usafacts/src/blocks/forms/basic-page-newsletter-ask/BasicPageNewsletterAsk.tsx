@@ -1,5 +1,5 @@
 import { Match, Switch } from "solid-js";
-import { CollapsedView, DEFAULT_DESCRIPTION, DEFAULT_TITLE, DEFAULT_TOGGLE, HIGHLIGHT_DESCRIPTION, HIGHLIGHT_TITLE, HighlightView, ShortView, shown } from "./newsletter";
+import { CollapsedView, DEFAULT_DESCRIPTION, DEFAULT_TITLE, DEFAULT_TOGGLE, HIGHLIGHT_DESCRIPTION, HIGHLIGHT_TITLE, HighlightView, ShortView, shown } from "../newsletter";
 
 /** A basic page's ask (QUIET-3): tall as the highlight, short as the basic ask, or collapsed to one line. */
 export default function BasicPageNewsletterAsk(props: {

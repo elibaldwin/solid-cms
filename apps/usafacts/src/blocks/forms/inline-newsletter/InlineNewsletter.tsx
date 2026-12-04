@@ -1,4 +1,4 @@
-import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, InlineView, listOf, shown, type EmailList } from "./newsletter";
+import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, InlineView, listOf, shown, type EmailList } from "../newsletter";
 
 /** The inline ask (QUIET-3), in its newsletter's words when it names one. */
 export default function InlineNewsletter(props: { emailList?: EmailList; title?: string; description?: string; id?: string; class?: string }) {

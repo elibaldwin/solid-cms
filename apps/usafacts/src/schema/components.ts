@@ -2379,7 +2379,7 @@ export const imported = [
       }),
     },
   }),
-  component(deferred(() => import("../components/calculator/InflationCalculator")), {
+  component(deferred(() => import("../blocks/forms/interactive-inflation-calculator/InflationCalculator")), {
     name: "Interactive Inflation Calculator",
     mode: "static",
     group: "Custom components",

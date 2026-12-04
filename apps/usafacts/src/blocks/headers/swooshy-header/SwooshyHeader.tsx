@@ -1,7 +1,7 @@
 import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { Show } from "solid-js";
-import { SignUp } from "../../../components/newsletter/newsletter";
+import { SignUp } from "../../forms/newsletter";
 import { LayoutGrid } from "../../layout/layout-grid/LayoutGrid";
 
 /**

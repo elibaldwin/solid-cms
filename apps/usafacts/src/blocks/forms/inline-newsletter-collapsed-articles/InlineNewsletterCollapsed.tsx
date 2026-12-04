@@ -1,5 +1,5 @@
 import { Show } from "solid-js";
-import { AsideView, CollapsedView, DEFAULT_DESCRIPTION, DEFAULT_TITLE, DEFAULT_TOGGLE, listOf, shown, type EmailList } from "./newsletter";
+import { AsideView, CollapsedView, DEFAULT_DESCRIPTION, DEFAULT_TITLE, DEFAULT_TOGGLE, listOf, shown, type EmailList } from "../newsletter";
 
 /** One line that opens the ask (QUIET-3), clear or filled; or, as an aside, the ask itself beside the text. */
 export default function InlineNewsletterCollapsed(props: {

@@ -4,7 +4,7 @@ import { publicHref } from "../shared/links";
 import { Icon } from "../icons/Icon";
 import { socialIconName } from "../icons/set";
 import { part } from "../measuring/fidelity";
-import { InertSignUp } from "../components/newsletter/newsletter";
+import { InertSignUp } from "../blocks/forms/newsletter";
 import { GridItem } from "../blocks/layout/grid-item/GridItem";
 import { LayoutGrid } from "../blocks/layout/layout-grid/LayoutGrid";
 import { thisYear } from "../shared/dates";

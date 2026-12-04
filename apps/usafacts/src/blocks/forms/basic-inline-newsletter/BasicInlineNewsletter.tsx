@@ -1,4 +1,4 @@
-import { BasicView, listOf, shown, type EmailList } from "./newsletter";
+import { BasicView, listOf, shown, type EmailList } from "../newsletter";
 
 /** The basic ask (QUIET-3): the letter, the title and its line, and the form, between optional hairlines. */
 export default function BasicInlineNewsletter(props: {

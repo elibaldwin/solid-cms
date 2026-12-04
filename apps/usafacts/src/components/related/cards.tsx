@@ -1,7 +1,7 @@
 import { Image } from "@cms/solid/image";
 import { For, Match, Show, Switch } from "solid-js";
 import { pictureOf, type PagePictures } from "./picture";
-import { Arrow } from "../newsletter/newsletter";
+import { Arrow } from "../../blocks/forms/newsletter";
 import { Icon } from "../../icons/Icon";
 import { formatDate, SHORT } from "../../shared/dates";
 

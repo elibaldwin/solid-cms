@@ -6,7 +6,7 @@ import { Icon } from "../icons/Icon";
 import { Panel } from "../shared/Panel";
 import { MOTION_SCRIPT } from "../shared/motion";
 import { part } from "../measuring/fidelity";
-import { InertSignUp } from "../components/newsletter/newsletter";
+import { InertSignUp } from "../blocks/forms/newsletter";
 import { SEARCH_DIALOG } from "../components/search/SearchCard";
 import { SearchDialog } from "./SearchDialog";
 import { exampleTerms } from "./Trending";

@@ -2,7 +2,7 @@ import { editable, isEditing } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { For, Show } from "solid-js";
-import { Arrow } from "../../../components/newsletter/newsletter";
+import { Arrow } from "../../forms/newsletter";
 import { publicHref } from "../../../shared/links";
 import { imageOf } from "../../../shared/anchor";
 import { SearchCardButton } from "../../../components/search/SearchCard";
