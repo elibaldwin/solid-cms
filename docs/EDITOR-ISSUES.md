@@ -988,3 +988,23 @@ Measured against the kept copy of live's page, replayed offline, at 1280.
 
 Section 3.34 (v10.46): SPOT-1, MARK-1, WRAP-1, as M77.
 
+Settled in M77 (closed 2026-12-04): on `/elections` the four cards draw their charts inside their panes (Flourish by id, an embed, Datawrapper), the four highlights are 75 px tall on 64 px words, and the title column is 822 px with live's break; the same in the preview. The answer title's early break (issue 83) was the headless gutter, not a fault.
+
+## 85. A spotlight card with no title and a chart that couldn't be loaded (2026-12-04)
+
+The owner, of the first spotlight card on `/crash-course/campaign-funding` on :4600 (after M77's change), with the card selected: "why isn't this card rendering correctly?"
+
+Two faults, both older than M77; M77 only turned an empty pane into a line that says the chart failed. Measured against live's kept copy of the page, replayed offline.
+
+- The chart. This card's pick names its chart by a data address (`remoteJsonUrl`), the only one of the 36 that does; one featured visualization does too. The pick stores the address as text, and the chart component reads only an address that came through the site's reader of chart data (`remoteJsonSource`, which keeps one file per address in `.data/flourish`), so there is nothing to draw. The address is also not the one the answer's own chart uses now (the card keeps the copy made when it was picked in Builder), and that older file isn't among the kept ones. Live asks `staticweb.usafacts.org` for the stored address and draws a 352.5 by 256.9 frame.
+- The page. The block has no `page`, so no title, no description and no link. Live's card links to the answer the chart came from, with its title and description. 4 of the 36 cards have a chart and no page. The other card on this page, which points at an article, has its page (and is hidden by its own stored style on live and here).
+- The line "This chart couldn't be loaded." is scaled down with the chart to under half size, and its "Try again" can't be reached inside a card.
+
+Section 3.34 (v10.47): SPOT-2, SPOT-3, in M78.
+
+## 86. A failed render was kept as an empty page (2026-12-04)
+
+The build session, in M77: "a render that fails is cached as an empty page with a 200. /elections was 15 bytes with x-cms-cache hit until a stylesheet change gave it a new key." Seen on the dev server; not yet known for the production build. Behind a CDN the empty answer would be kept for the page's lifetime.
+
+Section 3.35 (v10.47): FAIL-1, in M78, first.
+
