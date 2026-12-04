@@ -39,7 +39,7 @@ const pickedChart = (options: { label: string; help: string }) =>
     options,
   );
 
-const richTextBlock = component(deferred(() => import("../components/text/RichTextBlock")), {
+const richTextBlock = component(deferred(() => import("../blocks/text/rich-text/RichTextBlock")), {
   name: "RichText",
   mode: "static",
   group: "Content",
@@ -1305,7 +1305,7 @@ export const imported = [
       buttonText: f.text(),
     },
   }),
-  component(deferred(() => import("../components/article/CustomStyledText")), {
+  component(deferred(() => import("../blocks/text/custom-styled-text/CustomStyledText")), {
     name: "CustomStyledText",
     mode: "static",
     group: "Content",
@@ -1339,7 +1339,7 @@ export const imported = [
       }),
     },
   }),
-  component(deferred(() => import("../components/answer/DataUpdateStatus")), {
+  component(deferred(() => import("../blocks/text/data-update-status/DataUpdateStatus")), {
     name: "DataUpdateStatus",
     label: "Data Update Status",
     mode: "static",
@@ -1976,7 +1976,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(deferred(() => import("../components/article/HighlightQuote")), {
+  component(deferred(() => import("../blocks/text/highlight-quote/HighlightQuote")), {
     name: "HighlightQuote",
     label: "Highlight Quote",
     mode: "static",
@@ -2196,7 +2196,7 @@ export const imported = [
       ),
     },
   }),
-  component(deferred(() => import("../components/article/IconTitle")), {
+  component(deferred(() => import("../blocks/text/icon-title/IconTitle")), {
     name: "IconTitle",
     label: "Icon Title",
     mode: "static",
@@ -2696,7 +2696,7 @@ export const imported = [
       maxRows: f.number({ label: "Maximum number of rows displayed", default: 10 }),
     },
   }),
-  component(deferred(() => import("../components/answer/PCMEntry")), {
+  component(deferred(() => import("../blocks/text/pcm-entry/PCMEntry")), {
     name: "PCMEntry",
     mode: "static",
     group: "Custom components",
@@ -3221,7 +3221,7 @@ export const imported = [
       name: f.text({ default: "children" }),
     },
   }),
-  component(deferred(() => import("../components/parts/SourcesOnFooter")), {
+  component(deferred(() => import("../blocks/text/sources-on-footer/SourcesOnFooter")), {
     name: "SourcesOnFooter",
     mode: "static",
     group: "Layout",
@@ -3390,7 +3390,7 @@ export const imported = [
       siblings: f.pageQuery("siblings"),
     },
   }),
-  component(deferred(() => import("../components/parts/TrustModule")), {
+  component(deferred(() => import("../blocks/text/trust-module/TrustModule")), {
     name: "TrustModule",
     label: "Trust Module",
     mode: "static",
@@ -3573,7 +3573,7 @@ export const imported = [
       }),
     },
   }),
-  component(deferred(() => import("../components/answer/UpdatedDate")), {
+  component(deferred(() => import("../blocks/text/updated-date/UpdatedDate")), {
     name: "UpdatedDate",
     label: "Updated Date",
     mode: "static",

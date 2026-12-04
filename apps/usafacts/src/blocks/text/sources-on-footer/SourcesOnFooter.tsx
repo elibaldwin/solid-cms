@@ -1,8 +1,8 @@
 import { editable, isEditing } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { For, Show } from "solid-js";
-import { Icon } from "../../icons/Icon";
-import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
+import { Icon } from "../../../icons/Icon";
+import { LayoutGrid } from "../../layout/layout-grid/LayoutGrid";
 
 interface Agency {
   logo?: ImageAsset | { asset?: ImageAsset };

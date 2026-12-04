@@ -1,7 +1,7 @@
 import { editable } from "@cms/solid/edit";
-import { Icon } from "../../icons/Icon";
-import { useArticle } from "../../pages/article-page/context";
-import { scaleOf } from "../../design/theme";
+import { Icon } from "../../../icons/Icon";
+import { useArticle } from "../../../pages/article-page/context";
+import { scaleOf } from "../../../design/theme";
 
 /**
  * A quote set apart in a colored panel: the theme color it names, else the article banner's theme, else magenta, as

@@ -1,6 +1,6 @@
 import { editable } from "@cms/solid/edit";
 import { RichText as Body, type RichTextAnnotation, type RichTextValue } from "@cms/solid/richtext";
-import { Icon } from "../../icons/Icon";
+import { Icon } from "../../../icons/Icon";
 
 const parts = {
   trigger: () => <Icon name="book-16" class="cms-annotation-icon" label="annotation" />,

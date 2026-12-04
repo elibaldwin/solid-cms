@@ -3,8 +3,8 @@ import { Image, type ImageAsset } from "@cms/solid/image";
 import type { RichTextValue } from "@cms/solid/richtext";
 import { Dynamic } from "@solidjs/web";
 import { Show } from "solid-js";
-import { scaleOf } from "../../design/theme";
-import { Icon } from "../../icons/Icon";
+import { scaleOf } from "../../../design/theme";
+import { Icon } from "../../../icons/Icon";
 
 interface Node {
   type?: string;

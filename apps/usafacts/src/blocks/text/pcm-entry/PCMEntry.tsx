@@ -1,7 +1,7 @@
 import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { Show } from "solid-js";
-import { Icon } from "../../icons/Icon";
+import { Icon } from "../../../icons/Icon";
 
 const DESCRIPTION = "We use AI to summarize the data, charts, and analysis we have on USAFacts";
 const QUESTION = "Where do my tax dollars go?";
