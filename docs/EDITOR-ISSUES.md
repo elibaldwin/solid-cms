@@ -914,3 +914,12 @@ Found at the look at M71's end, not by the owner. On `/signup` the archives for 
 
 Now SAME-4, in M73, which changes the archives anyway (ISLAND-5).
 
+## 78. The stylesheet sent with every page (2026-12-03)
+
+From the page-weight look of issue 75: every page carries the site's whole stylesheet inline (259 kB, about 40 kB compressed, 46 source files, none over 26 kB), and with no client routing each page a reader opens sends it again. Asked what was next, then: "what are your thoughts on the different possible approaches for reducing css size? let's discuss".
+
+Put to the owner: (A) one file with a cached address, sent once; (B) inline only what a page's components use; (C) a few cached files by family; (D) trimming the stylesheet itself (the type classes at three widths, rules that match nothing), measured on M71's sample; (E) critical CSS inline and the rest late. Recommended A, then D, and C only if the numbers still asked for it; within A, a hashed name (always in step with the page, but a change to the CSS changes every page) or a fixed name (one purge for a change to the CSS, at the risk of a page and a stylesheet out of step for a moment).
+
+The owner: "ok yeah the single cached file (A) sounds pretty good to me. hashed file names sound fine".
+
+Section 3.31 (v10.40), CSSFILE-1 to CSSFILE-5, as M74. D is not in it: the owner hasn't asked for it. A fixed name is worth another look when deploys stop purging everything (issue 74).
