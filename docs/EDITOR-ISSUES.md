@@ -868,6 +868,8 @@ At M71's end the sample showed an answer's address in the largest category still
 
 While M72 was being built, the owner: "note on lifetimes: in addition to server maxage, we should also be able to optionally set stale-while-revalidate lifetimes for each page type". FRESH-1 already had the four values per type; v10.38 says each is optional by itself and tests a type that sets only that one.
 
+After M72's close, asked whether the hour should also cap `stale-while-revalidate`, the owner: "the stale while revalidate thing sounds fine as is." And of the built server sending HTML uncompressed: "we can hold off on our own html compression; like you said, cdns should handle that." Neither changes the spec.
+
 ## 75. Solid looked back on, what a page sends, and the place picker as an island (2026-12-03)
 
 The owner: "I want to look back at the choice of Solid as a framework for the project; I initially picked it partially out of curiousity (because I hadn't used it in a project before) and partially because I thought that its fine-grained reactivity and support for islands could be a good fit. How do you think this has turned out? what has worked well or been challenging? Then I'm curious to look a bit at the code that gets bundled and sent for real pages on the site, how tree-shaking etc has worked out for components being used on pages, that kind of thing".
