@@ -235,6 +235,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0227 — The app is laid out by page type and by block](#0227--the-app-is-laid-out-by-page-type-and-by-block) | active. 2026-12-04. ORG-1 to ORG-5 (v10's M81) |
 | [0228 — The stylesheet is joined by group, and an order check proves a move](#0228--the-stylesheet-is-joined-by-group-and-an-order-check-proves-a-move) | active. 2026-12-04. CSSMOVE-1 (v10's M81) |
 | [0229 — A rule belongs to the component its selector starts from](#0229--a-rule-belongs-to-the-component-its-selector-starts-from) | active. 2026-12-04. CSSMOVE-2 (v10's M81) |
+| [0230 — The dev server's dependency scan reads what the browser loads](#0230--the-dev-servers-dependency-scan-reads-what-the-browser-loads) | active. 2026-12-04. OPTDEP-1 (v10's M82) |
 
 <!-- /index -->
 
@@ -3128,3 +3129,19 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Consequences:**
   - 30 rules moved: the carousels' track widths and the autoplay steps to each carousel, the card rules a dot carousel, a guide section, How We Can Help or the wide callout places, the card marks to page cards, and the article page's clip, the answer column and the banner highlights to the page types. One stays: Video Series hands its heading to the Arrow Carousel it draws.
   - Tested in usafacts' css-owners.test (CSSMOVE-2).
+
+## 0230 — The dev server's dependency scan reads what the browser loads
+
+**Status:** active. 2026-12-04. OPTDEP-1 (v10's M82).
+
+- **Context:**
+  - The dev server pre-bundles the packages a page imports, from a scan of its entries as it starts. Of the host's entries the scan could read only the client entry, which reaches the islands through a virtual module, and the editor's and the preview's entries are virtual too: the scan reads no virtual module. It found nothing, so Vite found each dependency when a page first asked for it, optimized again, and answered requests already in flight with a 504 "Outdated Optimize Dep".
+  - Two more things hid dependencies from files the scan did read. The Solid plugin excludes the packages that ship Solid source (`@cms/editor`, `@cms/solid`, `@cms/ui`), and the scan doesn't read an excluded package. And the scan drops code it judges unreachable: without Solid's compiler `ref={el}` isn't an assignment, so the chart island's `if (!root || !box) return` hid its `import("@flourish/live-api")`.
+- **Decision:**
+  - In dev, `cmsEditor()` gives the client environment's scan the files behind its virtual entries: the app's config, page view, layout and islands, which the host already names, and the editor's own modules. An app that writes its own editor or preview entry has that file read instead. Nothing is listed by hand.
+  - It takes the packages linked from the workspace out of the exclude list. Vite serves those as source whatever the list says, so the list only kept the scan from reading them. An installed package that ships Solid source stays excluded.
+  - The scan keeps every module whole, with tree-shaking off on the scan's own run only. Vite's bundling of the dependencies gets the same plugin and is left as it was.
+  - A build is unchanged.
+- **Consequences:**
+  - A cold start finds every dependency the site's pages, the editor and the preview load, and optimizes none again: ten for usafacts, `@flourish/live-api` among them.
+  - A test in each app (`scripts/dev-deps.test.ts`, OPTDEP-1) starts a dev server on an empty cache and a database of its own and asks a page, the editor and its preview. It takes 4 to 5 s and runs with the app's unit tests in `check` and `verify`. If a later Vite or Solid plugin changes what this relies on (the scan's plugin name, the exclude list), the test fails instead of the dev server quietly going back to optimizing late.

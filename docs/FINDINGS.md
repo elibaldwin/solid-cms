@@ -1963,3 +1963,45 @@ Without pausing, one element differed: the headline rotation's ring, whose 3-sec
 ### The sample's HTML (ORG-5)
 
 The 30 pages' HTML, ids that differ by run aside, was the same as before at every commit that moved a file. The first request after a module changes can stream its async parts at another moment, so the comparison runs after one warm-up request.
+
+## v10 — M82: the dev server's dependencies (2026-12-04)
+
+OPTDEP-1. DECISIONS 0230 has what was built. All runs below are on invented content (the charts spec's answer page, or the tests' own), on databases and dependency caches of their own; none touched :4600's.
+
+### The cause, on a cold cache
+
+A dev server of usafacts on an empty cache, `DEBUG=vite:deps`, then the chart page (its chart drawn as with the key, other hosts answered by stand-ins), the editor and its preview. At d7706823:
+
+- The scan's only entry was the editor package's client entry, and it found nothing ("Scan completed: no dependencies found").
+- Every start optimized again three times, in this order or close to it: `lucide` and `@floating-ui/dom` (the editor), `@flourish/live-api` (the chart island), and five `@tiptap/*` modules (the editor's rich text). Seven starts: the pages one after another, then all at once, once and four times each. The same three rounds every time.
+- No 504 reached the browser in these seven. A 504 needs a page to ask for a dependency under a hash a later round has replaced, which these timings didn't produce. The charts spec met it in five of M81's `check` runs, with the same late finds in its server's log.
+
+Why the scan missed each:
+
+| Dependency | Imported by | Missed because |
+|---|---|---|
+| `@flourish/live-api` | the chart island, dynamically | the island is behind a virtual module; and read directly, the scan dropped the import as unreachable, after `if (!root \|\| !box) return`, where `root` is set by `ref={root}`, which only Solid's compiler makes an assignment |
+| `lucide`, `@floating-ui/dom` | `@cms/ui` | the editor's entry is virtual; and `@cms/ui` is in the Solid plugin's exclude list, which the scan doesn't read past |
+| `@tiptap/*` | `@cms/richtext` through the editor | the editor's entry is virtual |
+
+### After
+
+- The scan finds ten at the start: `@floating-ui/dom`, `@flourish/live-api`, `@solidjs/web`, five `@tiptap/*`, `lucide` and `solid-js`. No round after it, with the pages one after another or four at once.
+- Timings as read (not compared further): listening after about 1.0 s both before and after; the editor and its preview ready at 3.9 to 5.0 s from the start.
+- The 500 "Couldn't load this page" on a first request, seen after M81's restart of :4600: not seen in any cold start here. The home page asked as the server came up answered 404 (the charts fixture has no home page) and the tests' pages 200. Not chased.
+
+### A build is unchanged
+
+Production builds at d7706823 and with the fix, each in a run directory of its own: usafacts' 2,008 files and the reference app's 241 are the same, except Solid's `buildId` in four files (the server functions' manifests and the two server bundles). Two builds of the same tree differ in the same four.
+
+### The test (GUARD-2)
+
+`scripts/dev-deps.test.ts` in usafacts and in the reference app: an empty cache of its own (`.vite-<run>_optdep`), a database of its own, reset and dropped after, the scheduler off. On d7706823's `vite.ts` both fail, naming what was optimized late: usafacts' "@flourish/live-api, @floating-ui/dom, lucide" and then the five `@tiptap/*`; the reference app's "lucide, @floating-ui/dom" and the five `@tiptap/*`.
+
+| | Time | Peak (bun, the dev server and Chromium) |
+|---|--:|--:|
+| usafacts | 4.4 s | 1,584 MB |
+| reference | 4.2 s | 1,488 MB |
+| `check` with both, and both apps' browser tests | 2m59s | 2,564 MB (limit 4,500) |
+
+Cheap enough for `check`: they run with each app's unit tests.
