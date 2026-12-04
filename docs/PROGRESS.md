@@ -330,8 +330,34 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - **Seen, not fixed:**
     - The editor's own JSON field still reads its value whole, so selecting a block whose JSON holds thousands of values raises a fan-in warning in the editor (DECISIONS 0213).
     - In usafacts' `--project=prod` run, places.spec's PLACES-2, PLACES-6 failed in each of three full runs: twice with M75's code and once with it stashed. It passed alone. It wasn't looked into further.
-- WIDE-2: M76 (v10.43, issue 79), the editor's JSON field follows its value as a whole and raises no fan-in warning. Not started.
-- PICK-3: M76 (v10.42, issue 80), a picked phrase of several words as one underlined run on one baseline, as live's. Not started.
+- **M76 as built (2026-12-03): PICK-3, WIDE-2, and BRAND-2's mark (issue 81) and outlines (issue 82).** Four commits and one for the docs (DECISIONS 0214; FINDINGS' "v10 — M76"). `check` passed on the four together; no `verify` from this side.
+  - **PICK-3:**
+    - The title's picked phrase is drawn as live's: one underline span around the whole phrase, the word runs inside it with their 4 px margins, and the last word with the chevron.
+    - The underline now runs unbroken across the spaces and the chevron, on one line under every word.
+    - Measured against the kept copy of live's Rhode Island answer (how many people live there), at 1280 and 390, replayed offline: ours matches live to the 0.1 px, relative to the words (FINDINGS). Nothing was asked of usafacts.org.
+    - The words were already on one baseline. What the owner saw was the last word's underline drawn 1.6 px higher, inside its flex box, and the 8 px gap between the runs.
+    - Tested in usafacts' places.spec with the fixture's "Seattle, WA" and "Cook County, IL" at 1280 and 390, natural and wrapped: one underline, a piece per line covering each word, one baseline with the title's text, the last word on the chevron's line, and the list still opens. The preview draws it the same.
+    - The new tests fail on the old picker.
+  - **WIDE-2:**
+    - The JSON input follows its value as a whole, from a plain copy.
+    - Selecting such a block also raised a second warning, the inspector's validation of the block (`snapshot(deep(block))`), so the inspector's, the region inspector's and the entry form's validation now follow everything as `deep` did, except inside a JSON field's value (`fields/followed.ts`).
+    - Undo, redo, a reload after a save and a restored version each put a JSON value in place whole (DECISIONS 0214).
+    - Tested in the reference app's json-field.spec with a new block, `DataSummary`: one JSON field, 4,000 values, selected with no fan-in warning, then an edit, its undo and its redo each shown in the field and the preview.
+    - Without the change it fails with two warnings: the JSON input (7,013 values) and the validation (2,015).
+    - The reference app gained migration 0035, which only records the new block (0 statements); nothing to run for usafacts.
+    - The test puts the 97,000 characters in at once, as a paste would, because Playwright's `fill` takes 30 s to type that much; the app takes 21 ms.
+  - **BRAND-2's mark:**
+    - The usafacts editor's mark is the logo's line in white on the magenta square, as the app icon draws it, no longer the outline filled.
+    - The line is 1 px at 24 px. The logo's own width would be 0.6 px there, too faint to read; 1.25 px closes the gaps between the lines.
+    - Checked at 24 px on the sign-in screen, light and dark. BRAND-1 and BRAND-2 pass.
+  - **BRAND-2's outlines:**
+    - A theme can give `outline`, per scheme as `accent` is: the color the preview draws over the site in (a block's outline, its label and buttons, a drop's target, a comparison's changed mark), with its label's text chosen for contrast.
+    - It is the `--cms-outline` token, the accent when the host gives none, so the demos and the reference app are unchanged. `preview.tsx` sends it to the overlay in place of the accent.
+    - usafacts gives the former blue, `#2f5fe0`. The rest of the editor stays magenta. A fragment's outline and the added, removed and moved marks keep their own colors.
+    - Tested in ui's tokens.test (the theme's properties with and without `outline`) and usafacts' shell.spec: a selected block's outline and label are rgb(47, 95, 224), and an enabled primary button is still the magenta. Without the config's `outline` the shell test fails on the magenta.
+  - **Seen, not fixed:**
+    - At 1280 the Rhode Island title breaks its first line one word later on live than ours ("in" ends live's first line and starts ours' second). That is the title's width or face, not PICK-3.
+    - usafacts' `--project=prod` run alone still fails places.spec's PLACES-2, PLACES-6, as in M75.
 - READ-3: not built. Measured under M70: a list's total costs 3 to 6 ms on answer pages and nothing elsewhere, and the order by publishing time at most 1.8 ms a page; below the owner's bar of a meaningful difference, so it waits unless the owner asks for it.
 - **M71 closed (2026-12-03), by the spec's owner.** `verify` at 7b8f5b7: 24 of 24 in 5m24s, through the guard, at most 3,083 MB. The run before it, at e21f448, failed on one job: the reference app's RT-1 and RT-3 (richstyle.spec) read the wrong caret under load, and its retry could never pass because it made its page at the address the first attempt had taken; 7b8f5b7 fixes both, for every spec that makes a page at a fixed address. No migration.
   - *The look, on the build session's copy of the full import (a server of the spec's owner's on :4643) and on :4600.* Real pages carry 5 to 46 tags (0.1 to 1.7 kB), none carries `all`, and a second request is a hit. The trade article's SEO title changed and published: its own page purged, and the home page, the economy index and two answer pages, which show it in cards, kept, rightly, since a card doesn't read that field. Its headline changed and published: every page showing it in a card purged and drawing the new headline, the guide and sign-up kept, nothing stale; the politics tag index purged though it doesn't draw the article (a limited list taken whole).

@@ -1658,3 +1658,26 @@ WIDE-1's before and after, on the full import through :4600 (read-only).
 - **Readings by opening:** every opening of a run raised the same warnings. The headline readings were 610 to 834 ms before and 537 to 636 ms after.
 - **The peer's earlier reading** of the same preview, 1,203 ms and 72 MB, was taken another way: memory read in the frame, and a different start for the time. These numbers are compared only with each other.
 
+## v10 — M76: a picked phrase of several words (2026-12-03)
+
+PICK-3, measured the same way on both sides:
+- **Live:** the kept copy of live's Rhode Island answer (how many people live in the US, by state), replayed offline from its recording, nothing asked of usafacts.org.
+- **Ours:** the same page on :4600.
+- **How:** a headless Chrome at 1280 and 390 px wide. Each underline piece is the 2 px background band of the element that draws it, from its box and computed background position. Each word is its text's own box.
+- **Units:** px, relative to the words, so the two titles' different line breaks don't count.
+
+| | Live 1280 | Ours before | Ours after | Live 390 | Ours before | Ours after |
+|---|--:|--:|--:|--:|--:|--:|
+| Underline pieces on the line | 1 | 2 | 1 | 1 | 2 | 1 |
+| Gap in the underline between the words | none | 8 | none | none | 8 | none |
+| Underline's start, from the first word's | −4 | 0 | −4 | −4 | 0 | −4 |
+| Underline's end, from the chevron's right | +4 | −24 | +4 | +4 | −24 | +4 |
+| Underline's foot, above the words' baseline | 6 | 6 and 7.6 | 6 | 1 | 1 and 1.6 | 1 |
+| Underline's height | 2 | 2 | 2 | 2 | 2 | 2 |
+| The two words' baselines apart | 0 | 0 | 0 | 0 | 0 | 0 |
+| Between the words (text to text) | 23.1 | 23.2 | 23.2 | 16 | 16 | 16 |
+| Chevron's left, from the last word's right | 2 | 2 | 2 | 2 | 2 | 2 |
+
+- **What the owner saw:** the text was already on one baseline. The last word's underline, drawn inside its flex box, sat 1.6 px above the first word's, and the underline stopped for 8 px between the words and before the chevron.
+- **After:** within 0.1 px of live's in every row.
+

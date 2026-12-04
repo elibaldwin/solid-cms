@@ -219,6 +219,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0211 — A fold the page starts closed starts closed in the preview](#0211--a-fold-the-page-starts-closed-starts-closed-in-the-preview) | active. 2026-12-03. SAME-4 (v10's M73) |
 | [0212 — The site's stylesheet is one file at an address with its hash](#0212--the-sites-stylesheet-is-one-file-at-an-address-with-its-hash) | active. 2026-12-03. CSSFILE-1 to CSSFILE-4 (v10's M74) |
 | [0213 — A large value is derived once, from a plain copy](#0213--a-large-value-is-derived-once-from-a-plain-copy) | active. 2026-12-03. WIDE-1 (v10's M75) |
+| [0214 — A JSON field is followed as a whole](#0214--a-json-field-is-followed-as-a-whole) | active. 2026-12-03. WIDE-2 (v10's M76) |
 
 <!-- /index -->
 
@@ -2853,4 +2854,27 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - The answer preview raises none, its headline comes 89 ms sooner and its tab's JS heap is 14.3 MB smaller (FINDINGS' "v10 — M75").
   - A component that writes into such a value deeper than the prop's own path would go unseen. Nothing does: a JSON field is written whole.
   - The editor's own JSON field (`JsonInput`) still reads its value whole (`JSON.stringify`), so selecting a block whose JSON holds thousands of values warns in the editor, not the preview. That is outside WIDE-1.
+
+## 0214 — A JSON field is followed as a whole
+
+**Status:** active. 2026-12-03. WIDE-2 (v10's M76).
+
+- **Context:**
+  - The editor's JSON input read its whole value where reads are tracked (`JSON.stringify(props.value)`), so that a value set from elsewhere replaced its text.
+  - The inspector validated the selected block from `snapshot(deep(block))`.
+  - Both subscribed to every value inside a JSON field: thousands in a chart's data, and a fan-in warning when such a block was selected.
+- **What puts a JSON value in place:** each of these was checked in the code.
+  - An edit is a `setProp` or `setField` at the field's own path, with the whole parsed value (`JsonInput` commits on change).
+  - An undo is the edit's inverse, the old whole value at the same path (`applyOp`'s `setAt`). A redo is the edit again.
+  - A reload, including the one after a save, assigns the whole document (`draft.doc = doc`) or the entry's data (`draft.data = entry.data`).
+  - A restored version is restored on the server; the page editor and the entry form then load again.
+  - None of these changes a value inside a JSON field in place.
+- **Decision:**
+  - The JSON input follows `snapshot(props.value)`: the prop itself is tracked, and nothing inside it.
+  - Validation follows a block or an entry with `followedBlock` and `followedFields` (`packages/editor/src/fields/followed.ts`). They use `deep` for every part that holds no JSON field, and walk the fields' shape down to a JSON field, whose own property is all they read.
+  - Nothing narrower was needed.
+- **Consequences:**
+  - A JSON value written in place by some future code inside the editor would not update the input's text or the issues until the next whole write.
+  - A field kind that holds JSON-like data but isn't `json` is still followed by `deep`.
+  - Tested in the reference app's json-field.spec (WIDE-2).
 
