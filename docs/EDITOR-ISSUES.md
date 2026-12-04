@@ -1002,11 +1002,15 @@ Two faults, both older than M77; M77 only turned an empty pane into a line that 
 
 Section 3.34 (v10.47): SPOT-2, SPOT-3, in M78.
 
+Settled in M78 (closed 2026-12-04): the card links to its answer with its title and description and draws its chart, on the page and in the preview; the import's page field takes an answer, and the four cards got their pages in the re-import.
+
 ## 86. A failed render was kept as an empty page (2026-12-04)
 
 The build session, in M77: "a render that fails is cached as an empty page with a 200. /elections was 15 bytes with x-cms-cache hit until a stylesheet change gave it a new key." Seen on the dev server; not yet known for the production build. Behind a CDN the empty answer would be kept for the page's lifetime.
 
 Section 3.35 (v10.47): FAIL-1, in M78, first.
+
+Settled in M78 (FAIL-1): a drawing that fails is a 500 with `no-store`, nothing kept, and logged. The cause: the stream resolved with what it had drawn, nothing, and the host kept it as the page; the production build did the same.
 
 ## 87. A card broken into pieces: a link inside a link (2026-12-04)
 
