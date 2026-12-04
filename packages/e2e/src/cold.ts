@@ -42,8 +42,9 @@ export async function coldStart(options: {
   const browser = await chromium.launch();
   try {
     const base = `http://localhost:${options.port}`;
-    for (let tries = 0; !(await fetch(`${base}/robots.txt`).then(() => true, () => false)); tries++) {
-      if (tries === 120) throw new Error(`The dev server didn't start: ${log}`);
+    // Vite says it is ready once it listens.
+    for (let tries = 0; !/ready in/.test(log); tries++) {
+      if (tries === 120 || server.exitCode !== null) throw new Error(`The dev server didn't start: ${log}`);
       await Bun.sleep(250);
     }
     const context = await browser.newContext({ baseURL: base });
