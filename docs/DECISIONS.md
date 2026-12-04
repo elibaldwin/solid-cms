@@ -218,6 +218,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0210 — The pickers are one island over their static first list](#0210--the-pickers-are-one-island-over-their-static-first-list) | active. 2026-12-03. ISLAND-3 (v10's M73). Replaces 0163's script |
 | [0211 — A fold the page starts closed starts closed in the preview](#0211--a-fold-the-page-starts-closed-starts-closed-in-the-preview) | active. 2026-12-03. SAME-4 (v10's M73) |
 | [0212 — The site's stylesheet is one file at an address with its hash](#0212--the-sites-stylesheet-is-one-file-at-an-address-with-its-hash) | active. 2026-12-03. CSSFILE-1 to CSSFILE-4 (v10's M74) |
+| [0213 — A large value is derived once, from a plain copy](#0213--a-large-value-is-derived-once-from-a-plain-copy) | active. 2026-12-03. WIDE-1 (v10's M75) |
 
 <!-- /index -->
 
@@ -2834,3 +2835,22 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **When the stylesheet changes:** only a deploy changes it, and a deploy restarts the server, emptying its page cache, and runs `cms purge --everything` (0207), so no page naming the old file is kept. A page the CDN or a browser still holds asks for the old name and gets the current file with `no-cache`. Nothing else needs to change.
 - **Alternatives:** inlining only a page's share, a few files by family, trimming the stylesheet, and critical CSS were put to the owner and not chosen. Compressing the file ourselves: the CDN does, as for HTML.
 - **Consequences:** a second page sends 33.6 kB less (brotli) and a first visit 0.1 to 0.3 kB more, with one more request (FINDINGS' "v10 — M74"). Tested in the reference app's stylesheet.prod.spec (CSSFILE-1, CSSFILE-2, CSSFILE-4's header). Its pages.prod.spec now also checks that the preview links the same file as the page, in light and dark (CSSFILE-3).
+
+## 0213 — A large value is derived once, from a plain copy
+
+**Status:** active. 2026-12-03. WIDE-1 (v10's M75).
+
+- **Context:** the page editor's preview of an answer page raised ten `HUGE_FAN_IN` warnings on the full import, each computation tracking 3,792 to 27,393 values:
+  - the title's picker and the location card derived their lists where they passed them down, so each reader derived them again from the question's places and subscribed to every field;
+  - the table's links to the places, the table's own rows and the chart's data were each read field by field.
+- **Decision:**
+  - What a component draws from such a value is derived once, in a memo, from `snapshot` of the prop, so the memo tracks the prop alone.
+  - Other entries' places (the location pickers, the table's links) and the explainers' other pages (the agency and any-pickers) are entries the page editor can't change.
+  - A block's own JSON (a table's content, a Flourish chart's JSON) is replaced whole by every edit, undo and reload, so the memo re-runs on each.
+  - No platform surface: `snapshot` is Solid's own.
+- **Alternatives:** `snapshot(deep(...))` follows nested writes but subscribes to every record, so a list of a few thousand rows still warns. A way in `@cms/solid` to hand a component unsubscribed data would be platform surface for what one memo already does.
+- **Consequences:**
+  - The answer preview raises none, its headline comes 89 ms sooner and its tab's JS heap is 14.3 MB smaller (FINDINGS' "v10 — M75").
+  - A component that writes into such a value deeper than the prop's own path would go unseen. Nothing does: a JSON field is written whole.
+  - The editor's own JSON field (`JsonInput`) still reads its value whole (`JSON.stringify`), so selecting a block whose JSON holds thousands of values warns in the editor, not the preview. That is outside WIDE-1.
+

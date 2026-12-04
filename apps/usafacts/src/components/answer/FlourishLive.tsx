@@ -2,7 +2,7 @@ import { previewValue } from "@cms/solid/edit";
 import { Image } from "@cms/solid/image";
 import { DownloadMenu } from "./DownloadMenu";
 import { isServer } from "@solidjs/web";
-import { For, NoHydration, Show, createEffect, createSignal } from "solid-js";
+import { For, NoHydration, Show, createEffect, createMemo, createSignal, snapshot } from "solid-js";
 import { ChartLoad } from "../charts/ChartLoad";
 import { toCsv, useChart } from "./chart";
 import { chartHref, chartJson, chartRows, liveState, skeletonHeights, type FlourishJson, type SkeletonHeight } from "./flourish";
@@ -29,7 +29,9 @@ export default function FlourishLive(props: {
   const chart = useChart();
   // The key is read on the server, and handed to the page with the chart that needs it, or to the editor's preview (LOAD-6).
   const key = isServer ? process.env.FLOURISH_API_KEY || undefined : previewValue("flourish-key");
-  const json = () => chartJson(props.json);
+  // An edit replaces the chart's JSON whole, so a plain copy taken on each one is enough: nothing subscribes to each of
+  // its thousands of values (WIDE-1).
+  const json = createMemo(() => chartJson(snapshot(props.json)));
   // A remote chart's data is fetched from this origin when the chart starts, and isn't written into the page.
   const href = () => chartHref(props.remoteJsonUrl);
   const rows = () => chartRows(json());

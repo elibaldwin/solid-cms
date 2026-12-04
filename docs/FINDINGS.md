@@ -1632,3 +1632,29 @@ The stylesheet file: 265.2 kB raw, 41.7 gzip, 33.8 brotli.
 - **What stays inline** is the page's own blocks' rules: 5.1 kB on the home page, at most 1.2 kB elsewhere.
 - **Memory and time:** the first reading 38 s under the guard and at most 1,317 MB, the second 35 s and 1,249 MB, build included. The first probe, two pages, 23 s and 963 MB. A run with four pages at once passed 2 GB and was stopped by the guard; the script measures two at a time.
 
+## v10 — M75: a picker's list derived once (2026-12-03)
+
+WIDE-1's before and after, on the full import through :4600 (read-only).
+- **What was opened:** the page editor on one answer page of the question with the most answers, 3,733 places. The page draws:
+  - the title's picker;
+  - a table that links its rows to the places;
+  - a Flourish chart with its download menu.
+- **How it was measured:**
+  - five openings each, in a fresh headless browser context, read as the median;
+  - "headline" is from the request for the editor to the preview's `h1` being visible;
+  - "JS heap" is the tab's used JS heap after a forced garbage collection (Chrome's `JSHeapUsedSize`), the editor and its same-origin preview together;
+  - the script was kept out of git, in `apps/usafacts/.data`.
+
+| | Warnings | Values tracked, per warning | Headline | JS heap |
+|---|--:|--:|--:|--:|
+| Before | 10 | 3,792 to 27,393 | 632 ms | 48.4 MB |
+| After | 0 | none | 543 ms | 34.1 MB |
+
+- **What the ten were:**
+  - seven were the pickers' (the title's picker and its sheet, 22,325 to 27,393 values);
+  - one was the table's links to the places, "links" (27,393);
+  - one was the chart's effect (4,759);
+  - one was its download menu's CSV (3,792).
+- **Readings by opening:** every opening of a run raised the same warnings. The headline readings were 610 to 834 ms before and 537 to 636 ms after.
+- **The peer's earlier reading** of the same preview, 1,203 ms and 72 MB, was taken another way: memory read in the frame, and a different start for the time. These numbers are compared only with each other.
+

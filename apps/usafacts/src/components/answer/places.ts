@@ -1,6 +1,7 @@
 // The place picker's lists (PLACES-1, PLACES-2, PLACES-6): the first list drawn as links, as the live picker's
 // (geo-picker-v2-modal-content.tsx, read for its rules), and every place the question has as one compact block of data,
 // which the picker's island searches as the reader types (match.ts), drawing only the matches.
+import { snapshot } from "solid-js";
 import type { PickGroup, PickItem } from "./TitlePicker";
 
 export interface Place {
@@ -49,6 +50,15 @@ export function placeSections(siblings: unknown, top: unknown): PickGroup[] {
     const items = (tops.length > 0 ? tops : places).map(itemOf).sort((a, b) => a.name.localeCompare(b.name));
     return { kind: kindLabel(places, kind), items, total: places.length, open: kind === "State" || items.length === 1 };
   });
+}
+
+/**
+ * Everything a location picker draws from the question's places, derived once (WIDE-1). The places are other entries,
+ * which the page editor can't change, so they are read as a plain copy: nothing subscribes to each of them.
+ */
+export function placePicker(siblings: unknown, top: unknown): { groups: PickGroup[]; kinds: string; places: PlaceBlock | undefined } {
+  const plainSiblings = snapshot(siblings);
+  return { groups: placeSections(plainSiblings, snapshot(top)), kinds: placeKinds(plainSiblings), places: placeBlock(plainSiblings) };
 }
 
 /** The kinds there is more than one of, as a reader says them: "state, county, or metro area" (live's placeholder). */

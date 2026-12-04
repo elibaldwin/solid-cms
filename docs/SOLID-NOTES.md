@@ -164,3 +164,10 @@ Facts confirmed against the official docs or the installed packages (solid-js 2.
 - A write that an async read depends on is held back from plain reads until that read settles, even from code outside any reactive scope, such as a timer. The editor's session read its document with `snapshot(state.doc)` 100 ms after an edit. When the edit was a picked asset that the field then looked up, a slow lookup meant the session saw the old document, decided no references had changed, and never asked the server to resolve the new one. A setter's draft holds every staged write: code that must see the latest value reads it there (`setState((draft) => { copy = JSON.parse(JSON.stringify(draft.doc)) })`). `apps/reference/e2e/assets.spec.ts` slows the lookup to keep this covered.
 
 - **An async memo that reads a form value holds back every write to that value** until it resolves (M33). A RefPicker that looked up labels in a memo keyed on the field's value made a reordered menu publish in its old order. Keep lookups for display off the value's path: an effect that fills a store.
+
+## A large value read once (M75)
+
+- Solid's development build warns `HUGE_FAN_IN` when one computation tracks more than 2,000 values. Passing `groups={derive(props.list)}` compiles to a getter: every computation that reads `props.groups` derives it again and subscribes to every field the derivation read.
+- `createMemo(() => derive(snapshot(props.value)))` tracks only `props.value` itself. Use it for a value the page editor can't change, such as other entries' fields from a query. Also use it for one the editor only ever replaces whole: a JSON field's edit, its undo and a reload all write a new value at the prop's own path (`applyOp`'s `setAt`). The memo derives once, and each reader reads the memo.
+- `snapshot(deep(x))` still subscribes to every record it reaches, so it is no help against the warning.
+

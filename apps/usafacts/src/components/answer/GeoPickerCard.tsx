@@ -1,6 +1,6 @@
-import { createUniqueId, Show } from "solid-js";
+import { createMemo, createUniqueId, Show } from "solid-js";
 import { placeMissing } from "./LocationPicker";
-import { placeBlock, placeKinds, placeSections } from "./places";
+import { placePicker } from "./places";
 import { PickerSheet } from "./TitlePicker";
 import { Icon } from "../../icons/Icon";
 
@@ -9,9 +9,9 @@ import { Icon } from "../../icons/Icon";
  * the question is answered for, in the title picker's panel (MATCH-8). No script: an invoker command. With one place, there is no card.
  */
 export default function GeoPickerCard(props: { siblings?: unknown; top?: unknown; id?: string; class?: string }) {
-  const groups = () => placeSections(props.siblings, props.top);
-  const places = () => groups().reduce((sum, group) => sum + (group.total ?? group.items.length), 0);
-  const kinds = () => placeKinds(props.siblings);
+  const picker = createMemo(() => placePicker(props.siblings, props.top));
+  const places = () => picker().groups.reduce((sum, group) => sum + (group.total ?? group.items.length), 0);
+  const kinds = () => picker().kinds;
   const sheet = `uf-pick-card-${createUniqueId()}`;
   return (
     <Show when={places() > 1}>
@@ -24,7 +24,7 @@ export default function GeoPickerCard(props: { siblings?: unknown; top?: unknown
             <Icon name="search-22" class="uf-btn-icon" />
             <span class="body-md">Find new location</span>
           </button>
-          <PickerSheet id={sheet} groups={groups()} label="Choose a location" hint={kinds() ? kinds()[0]!.toUpperCase() + kinds().slice(1) : undefined} places={placeBlock(props.siblings)} missing={placeMissing(props.siblings)} />
+          <PickerSheet id={sheet} groups={picker().groups} label="Choose a location" hint={kinds() ? kinds()[0]!.toUpperCase() + kinds().slice(1) : undefined} places={picker().places} missing={placeMissing(kinds())} />
         </div>
       </div>
     </Show>

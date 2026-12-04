@@ -1,11 +1,12 @@
 import type { JSX } from "@solidjs/web";
+import { createMemo } from "solid-js";
 import TitlePicker from "./TitlePicker";
-import { placeBlock, placeKinds, placeSections } from "./places";
+import { placePicker } from "./places";
 
 export type { Place } from "./places";
 
-/** What the place picker says when nothing matches, as the live one. */
-export const placeMissing = (siblings: unknown) => ({ lead: "Sorry, that location isn't available", rest: ` in this particular dataset. Try searching for another ${placeKinds(siblings) || "location"}.` });
+/** What the place picker says when nothing matches, as the live one, for the kinds of place it lists. */
+export const placeMissing = (kinds: string) => ({ lead: "Sorry, that location isn't available", rest: ` in this particular dataset. Try searching for another ${kinds || "location"}.` });
 const capital = (text: string) => (text ? text[0]!.toUpperCase() + text.slice(1) : text);
 
 /**
@@ -13,15 +14,16 @@ const capital = (text: string) => (text ? text[0]!.toUpperCase() + text.slice(1)
  * answered for, each a link to its page, and the search finds any of them (PLACES).
  */
 export default function LocationPicker(props: { titleHtml?: string; title?: string; siblings?: unknown; top?: unknown }): JSX.Element {
+  const picker = createMemo(() => placePicker(props.siblings, props.top));
   return (
     <TitlePicker
       titleHtml={props.titleHtml}
       title={props.title}
-      groups={placeSections(props.siblings, props.top)}
+      groups={picker().groups}
       label="Choose a location"
-      hint={capital(placeKinds(props.siblings))}
-      places={placeBlock(props.siblings)}
-      missing={placeMissing(props.siblings)}
+      hint={capital(picker().kinds)}
+      places={picker().places}
+      missing={placeMissing(picker().kinds)}
     />
   );
 }

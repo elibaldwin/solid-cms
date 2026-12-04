@@ -1,6 +1,6 @@
 import { isEditing } from "@cms/solid/edit";
 import { Icon } from "../../icons/Icon";
-import { createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
+import { createMemo, createSignal, createUniqueId, For, Show, snapshot } from "solid-js";
 import Sources, { uniqueSources } from "./Sources";
 import { publicHref } from "../../links";
 
@@ -60,9 +60,11 @@ export function shownTabs(content: Content | undefined): (Tab & { rows: Row[] })
  */
 export default function Table(props: { tableContent?: unknown; maxRows?: number; siblings?: unknown; id?: string; class?: string }) {
   const group = createUniqueId();
-  const content = () => props.tableContent as Content | undefined;
+  // An edit replaces the table's JSON whole: a plain copy taken on each one, so nothing subscribes to each cell (WIDE-1).
+  const content = createMemo(() => snapshot(props.tableContent) as Content | undefined);
   const tabs = createMemo(() => shownTabs(content()));
-  const links = createMemo(() => placeLinks(props.siblings));
+  // The places are other entries, which the page editor can't change: a plain copy, so nothing subscribes to each (WIDE-1).
+  const links = createMemo(() => placeLinks(snapshot(props.siblings)));
   const maxRows = () => (props.maxRows && props.maxRows > 0 ? props.maxRows : 10);
   const digits = () => String(Math.max(...tabs().map((tab) => tab.rows.length), 1)).length;
   const linkOf = (text: Cell | null | undefined) => (text === undefined || text === null ? undefined : links().get(normal(String(text))));
