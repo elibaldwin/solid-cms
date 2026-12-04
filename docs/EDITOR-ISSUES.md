@@ -1035,6 +1035,8 @@ Read from the page in the owner's browser pane and from the stored blocks (entry
 
 Section 3.37 (v10.49): STORED-1, STORED-2, as M80.
 
+Settled in M80 (closed 2026-12-04): a stored unset from a breakpoint up ends the narrower stored value, and a stored column on Columns is the wrapper's; the row is live's at 1280 and 390, on the page and in the preview.
+
 ## 89. A highlight cut in three by a note (2026-12-04)
 
 The owner, of `/reports/state-of-the-union/immigration` on :4600, with the sentence "There were 70,805 people in ICE detention as of December 31, 2025." marked on a screenshot: "the annotations inside of highlighted text on the state of the union pages doesn't match how it's rendered on the live site"
@@ -1046,6 +1048,8 @@ Read from the page's markup.
 - Of four State of the Union pages read: immigration has eight notes, six inside a highlight; defense has one, inside a highlight ("six US cities"); home and economy have none.
 
 Section 3.38 (v10.50): ANNOT-1, with M80.
+
+Settled in M80: a mark is drawn once over the texts it covers and a note goes inside it; one highlight with the book on it, as live's.
 
 ## 90. A carousel too tall until its charts are drawn (2026-12-04)
 
@@ -1067,6 +1071,8 @@ The owner, asked whether the cost should be able to stop it: "i'd rather the flo
 
 SLIDE-2 from v10.52: as live's, with the cost written down and stopping nothing.
 
+Settled in M80: a waiting slide adds no height and every chart starts with the page, as live's do; the six carousels come to their heights with no paging. With Flourish's real frames two of them are 8 and 15 px under live's kept copy, from the frames' own heights.
+
 ## 91. The update status is a row where live's is a column (2026-12-04)
 
 The owner, of `/reports/state-of-the-union/budget` on :4600, with `div.uf-update-status` selected ("Updated Feb. 11, 2026", "Refreshed annually"): "the layout of this update status component doesn't match the live site"
@@ -1078,6 +1084,8 @@ Read from the page in the owner's browser pane at 1918 wide.
 - Ours has the column only for the first status of an answer page with a banner (answer.css). The block is on 7 basic pages and 31,739 answer pages.
 
 Section 3.40 (v10.50): STATUS-1, with M80.
+
+Settled in M80: a column from lg up and a row below, as live's, wherever the status is.
 
 ## 92. A table's two-word name underlined under its first word only (2026-12-04)
 
@@ -1091,3 +1099,15 @@ Read from the page in the owner's browser pane, and from live's kept copy of the
 - 13 of the 52 names in this table have two words or more.
 
 Section 3.41 (v10.53): TLINK-1, with M80.
+
+Settled in M80: the last word's box carries the link's underline.
+
+## 93. The preview starts charts inside closed dialogs (2026-12-04)
+
+Found at M80's close, in the look at the editor's preview; not from the owner.
+
+- With SLIDE-2 every chart starts with the page. On the page, a chart inside a closed dialog is still left alone (its box has no state and no frame document is asked for): `/reports/state-of-the-union/immigration` has three, and asks for 8 frame documents for its 8 visible charts.
+- In the editor's preview the same three are started in frames of 0 by 0, and Flourish's page logs "<rect> attribute height: A negative value is not valid" for each: 38 errors on immigration, 8 on defense, within about a second of opening.
+- The page itself logs none at 1295 or 1575.
+
+SLIDE-3 (v10.55), first in M81.
