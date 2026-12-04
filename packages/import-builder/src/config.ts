@@ -91,8 +91,8 @@ export interface ImportConfig {
   fold?: Readonly<Record<string, { fields: Readonly<Record<string, Fold>>; counted?: readonly string[] }>>;
   /**
    * DUR-1: by component, what the load fills in a block from what the app keeps of another system (a video's length,
-   * from its host). The function gets the block's props and returns them with what it filled, and the paths it filled;
-   * it fills only what the block leaves empty. Each filled path is counted in the report.
+   * from its host). The function gets the block's props, and the Builder options they were made from, and returns the
+   * props with what it filled, and the paths it filled; it fills only what the block leaves empty. Each filled path is counted in the report.
    */
   fill?: Readonly<Record<string, Fill>>;
   /**
@@ -135,7 +135,7 @@ export interface RegionFrom {
   props: (data: Readonly<Record<string, unknown>>) => Record<string, unknown>;
 }
 
-export type Fill = (props: Readonly<Record<string, unknown>>) => { props: Record<string, unknown>; filled: readonly string[] } | undefined;
+export type Fill = (props: Readonly<Record<string, unknown>>, options: Readonly<Record<string, unknown>>) => { props: Record<string, unknown>; filled: readonly string[] } | undefined;
 
 /** A query to declare, over a Builder model's entries, by the generated type's field names. */
 export interface QueryNeed {

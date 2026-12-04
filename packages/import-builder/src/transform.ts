@@ -2,7 +2,7 @@ import { choicesFromOf, dayAsSiteMidnight, fieldsOf, isFileField, isImageField, 
 import type { ImportEntry } from "@cms/core/server";
 import { isCssColor } from "@cms/core/color";
 import type { SiteLinks } from "./links";
-import { ASSET_URL, WHOLE_ASSET_URL, isElement, isRecord, isReference, LOCALIZED, REFERENCE, normalizePath, urlPathOf, type BuilderEntry, type BuilderModel, referencesIn } from "./builder";
+import { ASSET_URL, WHOLE_ASSET_URL, builderOptions, isElement, isRecord, isReference, LOCALIZED, REFERENCE, normalizePath, urlPathOf, type BuilderEntry, type BuilderModel, referencesIn } from "./builder";
 import type { GeneratedMapping } from "./generate";
 import { colorKey } from "./palette";
 import type { IssueKind } from "./report";
@@ -70,7 +70,7 @@ export function fillBlocks(blocks: unknown, fill: NonNullable<TransformContext["
   for (const block of Array.isArray(blocks) ? blocks : []) {
     if (!isRecord(block)) continue;
     const fn = typeof block.type === "string" ? fill[block.type] : undefined;
-    const done = fn && isRecord(block.props) ? fn(block.props) : undefined;
+    const done = fn && isRecord(block.props) ? fn(block.props, builderOptions.get(block.props) ?? {}) : undefined;
     if (done) {
       block.props = done.props;
       for (const path of done.filled) filled(block.type as string, path);

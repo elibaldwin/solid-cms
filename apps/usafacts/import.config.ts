@@ -27,6 +27,15 @@ const fillLength = (video: string, length: string): Fill => (values) => {
   return text ? { props: { ...values, [length]: text }, filled: [length] } : undefined;
 };
 
+// SPOT-3: an answer page has no description of its own, so a spotlight of one draws the copy Builder kept with the
+// reference, as live's card does. An article's is read through the reference.
+export const fillSpotlight: Fill = (values, options) => {
+  if (typeof values.description === "string" && values.description.trim() !== "") return undefined;
+  const page = options.page as { model?: unknown; value?: { data?: { description?: unknown } } } | undefined;
+  const copy = page?.model === "answer-page" ? page.value?.data?.description : undefined;
+  return typeof copy === "string" && copy.trim() !== "" ? { props: { ...values, description: copy.trim() }, filled: ["description"] } : undefined;
+};
+
 // The load's own settings: the schema is kept by hand (src/schema), so only what the load reads is here.
 /** A component offered as Builder offers it, which no page uses yet. */
 const NONE_YET = "offered as in Builder; no page uses one yet";
@@ -112,6 +121,7 @@ export default {
   fill: {
     FeaturedVideo: fillLength("youtubeUrlOrId", "duration"),
     VideoBanner: fillLength("videoUrl", "videoDuration"),
+    SpotlightArticle: fillSpotlight,
   },
   // REL-1: an answer's or explainer's update status, which its lists show ("Updates monthly"), lives in a block.
   fromBlocks: {

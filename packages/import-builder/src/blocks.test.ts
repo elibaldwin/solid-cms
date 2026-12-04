@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { defineConfig, HIDDEN_PROPERTY, type Block, type CmsConfig, type ComponentDef, f, type FieldMap } from "@cms/core";
+import { defineConfig, HIDDEN_PROPERTY, type Block, type CmsConfig, type ComponentDef, f, type FieldMap, type } from "@cms/core";
 import { createAssetLibrary, fileStorage, sharpTransformer } from "@cms/core/assets";
 import { createCms, type Cms } from "@cms/core/server";
 import { syncSchema } from "@cms/core/sync";
@@ -12,7 +12,7 @@ import { analyze } from "./analyze";
 import { readAuditFacts } from "./audit-db";
 import { blocksOf, stateKey, stylesOf, type BlockContext } from "./blocks";
 import { htmlToDoc } from "./richtext";
-import { firstPropOf, makeConverter, newScope, type TransformContext } from "./transform";
+import { fillBlocks, firstPropOf, makeConverter, newScope, type TransformContext } from "./transform";
 import { generate } from "./generate";
 import { emptyState, load, type LoadReport } from "./load";
 import { openExport } from "./source";
@@ -350,4 +350,23 @@ test("TZ-3: in a site with a zone, a date and time that is a picked day is store
   expect(convert.value(f.datetime(), "2025-06-24T02:13:00.000Z", "updatedTimestamp")).toBe("2025-06-24T02:13:00.000Z");
   expect(convert.value(f.date(), "2025-06-23T05:00:00.000Z", "date")).toBe("2025-06-23");
   expect(said).toEqual(["value.datetime-day", "value.datetime-day"]);
+});
+
+test("SPOT-3: a reference to an entry of any type the field takes is kept, and a fill reads the Builder options the props were made from", () => {
+  const def = (name: string, props: FieldMap): ComponentDef => ({ name, mode: "static", props, slots: {}, impl: null });
+  const page = f.refAny(["story", "answer"], { select: { story: { title: true }, answer: { title: true } } });
+  const config = defineConfig({ types: [type("story", { title: f.text() }), type("answer", { title: f.text() })], components: [def("Card", { page, description: f.text() }), def("StoryCard", { page: f.ref("story", { select: { title: true } }) })] });
+  const said: string[] = [];
+  const notes = { add: (key: string) => said.push(key) } as unknown as BlockContext["notes"];
+  const mapping = { components: { Card: "Card", StoryCard: "StoryCard" }, renamed: {}, models: { story: "story", answer: "answer" } } as unknown as BlockContext["mapping"];
+  const transform = { config, mapping, available: () => true, exists: () => true, pages: { at: () => undefined, model: () => "answer" }, assets: new Set(), palette: new Map(), dangling: "null", inlineAssets: false, notes } as unknown as TransformContext;
+  const ctx: BlockContext = { config, mapping, convert: makeConverter(transform, newScope("page", "page")), notes, palette: new Map(), symbol: () => undefined, richText: () => undefined, at: "page", entry: "page" };
+  const pointer = { "@type": "@builder.io/core:Reference", id: "a1", model: "answer", value: { id: "a1", data: { title: "Tides", description: "How high the sea comes." } } };
+  const element = (name: string) => ({ "@type": "@builder.io/sdk:Element", id: `builder-${name}`, component: { name, options: { page: pointer } } });
+  const blocks = blocksOf([element("Card"), element("StoryCard")], ctx);
+  expect(blocks.map((block) => block.props.page)).toEqual(["a1", undefined]);
+  expect(said).toContain("reference.wrong-type");
+  const fill = { Card: (props: Readonly<Record<string, unknown>>, options: Readonly<Record<string, unknown>>) => ({ props: { ...props, description: (options.page as typeof pointer).value.data.description }, filled: ["description"] }) };
+  fillBlocks(blocks, fill, () => {});
+  expect(blocks[0]!.props).toEqual({ page: "a1", description: "How high the sea comes." });
 });

@@ -97,3 +97,6 @@ export const WHOLE_ASSET_URL = new RegExp(`^(?:${ASSET_URL.source})$`);
 export const REMOTE_IMAGE = /https?:\/\/(?![^/\s"'<>]*builder\.io)[^\s"'<>()\\]+?\.(?:png|jpe?g|gif|svg|webp|avif)(?=[?#"'\s<>)\\]|$)/gi;
 /** A text color inside an HTML style attribute (not a background color). */
 export const INLINE_COLOR = /style\s*=\s*"[^"]*?(?<![\w-])color\s*:\s*([^;"]+)/gi;
+
+/** The Builder options each block's props were made from, for a fill that reads what no prop keeps (SPOT-3). */
+export const builderOptions = new WeakMap<object, Readonly<Record<string, unknown>>>();

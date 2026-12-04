@@ -1,5 +1,5 @@
 import { breakpointsOf, HIDDEN_PROPERTY, type AnyField, type Block, type CmsConfig } from "@cms/core";
-import { isElement, isRecord, type BuilderElement, referencesIn, isReference } from "./builder";
+import { builderOptions, isElement, isRecord, type BuilderElement, referencesIn, isReference } from "./builder";
 import { BOX, MISSING_SYMBOL, type GeneratedMapping } from "./generate";
 import { colorKey } from "./palette";
 import type { Converter, NoteAt, Notes } from "./transform";
@@ -184,6 +184,7 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
       if (value !== undefined) props[prop] = value;
     }
   }
+  builderOptions.set(props, options);
   // LINK-1: a link's href inside stored HTML, as the site's path.
   if ((name === "Custom Code" || name === "Embed") && typeof props.html === "string") props.html = ctx.convert.html(props.html);
   // Blocks inside an option that isn't a slot have no place here (generate reports the field, SAFE-12): each is said,
