@@ -6,7 +6,7 @@ import { e2eDatabase, expect, openEditor, outlineRow, showInsert, test } from "@
 test.describe.configure({ mode: "serial" });
 let made = false;
 const ready = (project: string) => {
-  if (!made) execFileSync("bun", ["e2e/more-fixture.ts", e2eDatabase("usafacts", project)], { cwd: process.cwd(), stdio: "pipe" });
+  if (!made) execFileSync("bun", ["e2e/keep-exploring-fixture.ts", e2eDatabase("usafacts", project)], { cwd: process.cwd(), stdio: "pipe" });
   made = true;
 };
 const keepExploring = (page: Page) => page.locator("section.uf-keep-exploring");

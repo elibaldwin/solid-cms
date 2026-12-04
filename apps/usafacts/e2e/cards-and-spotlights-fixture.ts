@@ -1,7 +1,7 @@
 // Invented content for the cards, charts and lists of the basic pages (group B): button cards, a featured
 // visualization, linked tiles in their section, an older chart card, a listing, an asset list, the related content by
 // topic and the interactive charts. Nothing here is from the export.
-// "bun e2e/tiles-fixture.ts <database url>" makes it.
+// "bun e2e/cards-and-spotlights-fixture.ts <database url>" makes it.
 import { createCms } from "@cms/core/server";
 import { createPostgresDb } from "@cms/core/postgres";
 import config from "../cms.config";

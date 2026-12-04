@@ -1,6 +1,6 @@
 // Invented content for "Keep exploring" (MORE-1): answers and explainers about reefs, with pages it lists and pages it
 // leaves out. Nothing here is from the export. The pages are published in order, so the later ones are the newer.
-// "bun e2e/more-fixture.ts <database url>" makes it.
+// "bun e2e/keep-exploring-fixture.ts <database url>" makes it.
 import { createCms } from "@cms/core/server";
 import { createPostgresDb } from "@cms/core/postgres";
 import config from "../cms.config";

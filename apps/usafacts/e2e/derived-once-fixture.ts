@@ -1,6 +1,6 @@
 // Invented content for WIDE-1: a question answered for 640 made-up counties, and one of its pages with the title's
 // picker, the location card, a table that links its rows to the places, and a chart with 640 rows of data. Nothing here
-// is from the export. "bun e2e/wide-fixture.ts <database url>" makes it and prints the page's id.
+// is from the export. "bun e2e/derived-once-fixture.ts <database url>" makes it and prints the page's id.
 import { createCms } from "@cms/core/server";
 import { createPostgresDb } from "@cms/core/postgres";
 import config from "../cms.config";

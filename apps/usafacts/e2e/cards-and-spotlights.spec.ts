@@ -14,7 +14,7 @@ const PATH = "/shore/kit";
 test.describe.configure({ mode: "serial" });
 // oxlint-disable-next-line no-empty-pattern
 test.beforeAll(({}, testInfo) => {
-  execFileSync("bun", ["e2e/tiles-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
+  execFileSync("bun", ["e2e/cards-and-spotlights-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
 });
 
 /** Every request to another host is answered here with a stand-in, and recorded. */

@@ -15,7 +15,7 @@ function requests(page: Page): string[] {
 test.describe.configure({ mode: "serial" });
 let made = false;
 const ready = (project: string) => {
-  if (!made) execFileSync("bun", ["e2e/parts-fixture.ts", e2eDatabase("usafacts", project)], { cwd: process.cwd(), stdio: "pipe" });
+  if (!made) execFileSync("bun", ["e2e/basic-page-parts-fixture.ts", e2eDatabase("usafacts", project)], { cwd: process.cwd(), stdio: "pipe" });
   made = true;
 };
 

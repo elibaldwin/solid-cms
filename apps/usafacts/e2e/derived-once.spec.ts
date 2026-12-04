@@ -5,7 +5,7 @@ import { e2eDatabase, expect, openEditor, outlineRow, test } from "@cms/e2e";
 // value, so the preview of a large answer raises no fan-in warning (Solid's, from 2,000 values in one computation).
 test("WIDE-1: the preview of an answer whose question has 640 places draws its picker, card, table and chart with no computation tracking thousands of values", async ({ page }, testInfo) => {
   test.setTimeout(120_000);
-  const id = execFileSync("bun", ["e2e/wide-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" }).toString().trim().split("\n").at(-1)!;
+  const id = execFileSync("bun", ["e2e/derived-once-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" }).toString().trim().split("\n").at(-1)!;
   const fanIn: string[] = [];
   page.on("console", (message) => {
     if (message.text().includes("HUGE_FAN_IN")) fanIn.push(message.text().split("\n")[0]!);

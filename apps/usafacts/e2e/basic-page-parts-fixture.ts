@@ -1,6 +1,6 @@
 // Invented content for the basic pages' headers, forms and page parts: a harbor's sign-up page with its contact form,
 // its archive of past letters, the trust and help sections, its sources, a wide callout and Builder's sample counter,
-// and a page with a sticky button. Nothing here is from the export. "bun e2e/parts-fixture.ts <database url>" makes it.
+// and a page with a sticky button. Nothing here is from the export. "bun e2e/basic-page-parts-fixture.ts <database url>" makes it.
 import { createCms } from "@cms/core/server";
 import { createPostgresDb } from "@cms/core/postgres";
 import config from "../cms.config";
