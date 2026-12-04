@@ -944,4 +944,4 @@ Measured on :4600, the Rhode Island unemployment answer, the same on the page an
 
 Section 3.33 (v10.42), PICK-3, as M76.
 
-Also asked this day and left with the owner: whether to fix the editor's JSON input, which warns (HUGE_FAN_IN) when a block whose JSON holds over 2,000 values is selected. On a sample of 400 answers and 300 articles, 7 of 1,018 chart JSON fields and 3 of 137 tables are over it, the largest 3,806. Recommended leaving it for the next editor work.
+Also asked this day and left with the owner: whether to fix the editor's JSON input, which warns (HUGE_FAN_IN) when a block whose JSON holds over 2,000 values is selected. On a sample of 400 answers and 300 articles, 7 of 1,018 chart JSON fields and 3 of 137 tables are over it, the largest 3,806. Recommended leaving it for the next editor work. The owner: "i'd rather you just queue the json field issue to be fixed now". WIDE-2 (v10.43), in M76.

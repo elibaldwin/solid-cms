@@ -330,6 +330,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - **Seen, not fixed:**
     - The editor's own JSON field still reads its value whole, so selecting a block whose JSON holds thousands of values raises a fan-in warning in the editor (DECISIONS 0213).
     - In usafacts' `--project=prod` run, places.spec's PLACES-2, PLACES-6 failed in each of three full runs: twice with M75's code and once with it stashed. It passed alone. It wasn't looked into further.
+- WIDE-2: M76 (v10.43, issue 79), the editor's JSON field follows its value as a whole and raises no fan-in warning. Not started.
 - PICK-3: M76 (v10.42, issue 80), a picked phrase of several words as one underlined run on one baseline, as live's. Not started.
 - READ-3: not built. Measured under M70: a list's total costs 3 to 6 ms on answer pages and nothing elsewhere, and the order by publishing time at most 1.8 ms a page; below the owner's bar of a meaningful difference, so it waits unless the owner asks for it.
 - **M71 closed (2026-12-03), by the spec's owner.** `verify` at 7b8f5b7: 24 of 24 in 5m24s, through the guard, at most 3,083 MB. The run before it, at e21f448, failed on one job: the reference app's RT-1 and RT-3 (richstyle.spec) read the wrong caret under load, and its retry could never pass because it made its page at the address the first attempt had taken; 7b8f5b7 fixes both, for every spec that makes a page at a fixed address. No migration.
