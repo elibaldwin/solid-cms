@@ -40,10 +40,10 @@
   .uf-basic-header {
     padding-block: var(--spacing-dXL);
   }
+  /* No gap: the title's column takes the width the picture leaves it, up to its own cap, as live's (WRAP-1). */
   .uf-basic-header-inner {
     flex-direction: row-reverse;
     justify-content: space-between;
-    gap: var(--spacing-M);
   }
   .uf-basic-header-image {
     width: 18.625rem;
