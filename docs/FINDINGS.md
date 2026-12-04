@@ -2005,3 +2005,27 @@ Production builds at d7706823 and with the fix, each in a run directory of its o
 | `check` with both, and both apps' browser tests | 2m59s | 2,564 MB (limit 4,500) |
 
 Cheap enough for `check`: they run with each app's unit tests.
+
+## v10 — M83: chart descriptions with no text (2026-12-04)
+
+DESC-1. DECISIONS 0231 has what was built. The counts are from cms_usafacts, read only, and from :4600.
+
+### The counts
+
+- Published, with fragments: 12 Chart wrappers on 9 pages (six report pages, three articles) have a description of one empty paragraph; two of them have their own link text. No Interactive chart wrapper holds a description at all. Of every rich text value in a published block, the only others with nodes and no text are 2 Rich Text bodies.
+- On :4600, the nine pages drew 16 description links and 16 dialogs, before the fix and after it: it answered them from its page cache. Once it restarts or its cache is cleared, 4 links and 4 dialogs should be left. The stored values are unchanged; they change with a re-import.
+
+### The other blocks that show or hide by a rich text, beside live
+
+Read in our views and in live's components. Live passes Builder's HTML string, so its `value &&` is true for `<p><br/></p>`, and a blank value is drawn.
+
+| Block | Ours | Live | Mended |
+|---|---|---|---|
+| Chart wrapper, Interactive chart wrapper: description | had a node | hides when the plain text is empty | yes, `holdsText` |
+| Quiz: success and error messages | read the text | `isRichTextEmpty` hides | same helper now, no change |
+| Article byline | read the text | not compared | same helper now, no change |
+| Geo-relevant related content: a card's cadence | has a node | trims the HTML string: a blank one is drawn | no |
+| Featured video: description; Trust module: description, a card's body; Media mention card: quote; Button card, Basic card, How we can help: description; Related pages by category: headline, subheading; the header's newsletter text | is there | the HTML string is there | no |
+| Accordion list: an item's content | an item is drawn with a title or content | an item missing its title or content isn't drawn (a warning in Builder's editor) | no: not a rich-text check, and no published item lacks either |
+
+None of the unmended fields holds a blank value on a published page today.

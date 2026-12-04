@@ -236,6 +236,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0228 — The stylesheet is joined by group, and an order check proves a move](#0228--the-stylesheet-is-joined-by-group-and-an-order-check-proves-a-move) | active. 2026-12-04. CSSMOVE-1 (v10's M81) |
 | [0229 — A rule belongs to the component its selector starts from](#0229--a-rule-belongs-to-the-component-its-selector-starts-from) | active. 2026-12-04. CSSMOVE-2 (v10's M81) |
 | [0230 — The dev server's dependency scan reads what the browser loads](#0230--the-dev-servers-dependency-scan-reads-what-the-browser-loads) | active. 2026-12-04. OPTDEP-1 (v10's M82) |
+| [0231 — A rich text holds text when its plain text does](#0231--a-rich-text-holds-text-when-its-plain-text-does) | active. 2026-12-04. DESC-1 (v10's M83) |
 
 <!-- /index -->
 
@@ -3145,3 +3146,18 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Consequences:**
   - A cold start finds every dependency the site's pages, the editor and the preview load, and optimizes none again: ten for usafacts, `@flourish/live-api` among them.
   - A test in each app (`scripts/dev-deps.test.ts`, OPTDEP-1) starts a dev server on an empty cache and a database of its own and asks a page, the editor and its preview. It takes 4 to 5 s and runs with the app's unit tests in `check` and `verify`. If a later Vite or Solid plugin changes what this relies on (the scan's plugin name, the exclude list), the test fails instead of the dev server quietly going back to optimizing late.
+
+## 0231 — A rich text holds text when its plain text does
+
+**Status:** active. 2026-12-04. DESC-1 (v10's M83).
+
+- **Context:**
+  - Builder stores an emptied Quill field as `<p><br/></p>`, and the import made that a document of one empty paragraph. The chart wrappers drew their description link when the document had any node, so 12 charts offered a dialog with nothing to read and drew their chart a second time inside it. Live hides the link when the description's plain text is empty.
+  - Quiz and the article byline each had their own copy of the text check.
+- **Decision:**
+  - One helper, `holdsText`, in core's rich text module beside `richPlainText`: a document holds text when its plain text, trimmed, isn't empty. `@cms/solid/richtext` re-exports it, since an app's components import only the editing, image and rich text helpers (RENDER-1). Both chart wrappers, the Quiz and the byline use it, when the page is drawn, so an editor who empties the field gets the same.
+  - The import makes Quill's empty field (blank lines and nothing else: paragraphs and headings of spaces and line breaks) no document, so the editor's field is empty. A field that must hold a document keeps it, so a block isn't dropped for it. An image or a table with no text is still a document.
+  - The other blocks that show something by whether a rich text is there are left as they are: live tests the stored HTML string, which `<p><br/></p>` fills, so it draws them too (FINDINGS' "v10 — M83").
+- **Consequences:**
+  - The 12 stored descriptions stay one empty paragraph until a re-import; the page already draws no link for them.
+  - After a re-import, an optional rich text field that held only blank lines in Builder is empty, where it was a blank document drawn as an empty element. None is published today apart from the 12 descriptions.
