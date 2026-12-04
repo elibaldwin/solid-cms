@@ -1,0 +1,98 @@
+/*
+ * Content Modal (Sheet): its button, inline or floating at the foot of the screen, and the sheet it opens from the
+ * side, a modal dialog over a shim. Peakaboo collapse: text in a box that fades out at its foot.
+ */
+.uf-modal-sticky {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  padding: var(--spacing-S);
+  pointer-events: none;
+  transition: opacity 0.3s, translate 0.3s, visibility 0s;
+}
+.uf-modal-sticky .uf-btn {
+  width: 100%;
+  box-shadow: var(--shadow-app);
+  pointer-events: auto;
+}
+.uf-modal-sticky[data-hidden] {
+  opacity: 0;
+  translate: 0 var(--spacing-XXS);
+  visibility: hidden;
+  transition: opacity 0.3s, translate 0.3s, visibility 0s 0.3s;
+}
+.uf-modal-sticky[data-banner] {
+  padding: 0;
+}
+.uf-modal-sticky[data-banner] .uf-btn {
+  min-height: 3.25rem;
+  border-radius: 0;
+}
+@media (--breakpoint-md) {
+  .uf-modal-sticky {
+    padding: var(--spacing-M);
+  }
+  .uf-modal-sticky:not([data-banner]) .uf-btn {
+    width: fit-content;
+  }
+  .uf-modal-sticky[data-banner] {
+    padding: 0;
+  }
+  .uf-modal-sticky[data-banner] .uf-btn {
+    min-height: 4.5rem;
+  }
+}
+.uf-modal-links {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--spacing-S);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.uf-modal-links a {
+  flex: none;
+  color: var(--color-primary-on-white);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+.uf-modal-links a:is(:hover, :focus-visible) {
+  color: var(--palette-magenta-500);
+}
+.uf-modal-main {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.uf-modal-body {
+  position: absolute;
+  inset: 0;
+  padding: var(--spacing-S) var(--spacing-XS) var(--spacing-L);
+  overflow-y: auto;
+  scroll-padding-top: var(--spacing-L);
+  scrollbar-width: none;
+}
+.uf-modal-fade {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--spacing-L);
+  background: linear-gradient(var(--color-background-light), transparent);
+  pointer-events: none;
+}
+@media (--breakpoint-md) {
+  .uf-modal-body {
+    padding: var(--spacing-dXL) var(--spacing-dXXL) var(--spacing-L) calc(var(--spacing-dXXL) + var(--spacing-dXL));
+    scroll-padding-top: var(--spacing-dXL);
+  }
+  .uf-modal-fade {
+    height: var(--spacing-dXL);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uf-modal-sticky[data-hidden] {
+    translate: none;
+  }
+}

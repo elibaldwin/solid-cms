@@ -1,5 +1,0 @@
-
-/* In a carousel's track every card is the tallest one's height, as live's slides stretch theirs (flex-1). */
-.uf-carousel-track > .uf-basic-card {
-  height: auto;
-}

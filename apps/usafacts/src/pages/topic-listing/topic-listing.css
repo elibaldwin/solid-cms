@@ -1,0 +1,81 @@
+/* A topic's listing (LIST-1), as the live site's category index: one column, at most 842 px wide from lg, the category
+   and title above the topics, the rows and "Load More". */
+.uf-topic {
+  padding: var(--spacing-L) 0;
+}
+.uf-topic-grid {
+  row-gap: var(--spacing-mXL);
+}
+.uf-topic-grid > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.uf-topic-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-XXS);
+}
+.uf-topic-header .uf-trail ol {
+  margin: 0;
+  color: var(--color-secondary-on-white);
+}
+.uf-topic-header .uf-trail a {
+  transition: color 0.15s;
+}
+.uf-topic-header .uf-trail a:is(:hover, :focus-visible) {
+  color: var(--color-text-highlight);
+}
+.uf-topic-title {
+  margin: 0;
+}
+.uf-topic .uf-filters {
+  align-items: center;
+  margin: 0 0 var(--spacing-XXS);
+  padding: 0;
+}
+.uf-topic .uf-filter {
+  min-height: 3.25rem;
+  color: inherit;
+  text-decoration: none;
+}
+/* The chosen topic is black inside the same border, which darkens on hover and turns magenta on focus, as live's. */
+.uf-topic .uf-filter[aria-current="true"] {
+  background: var(--color-button-dark);
+  color: var(--color-primary-on-dark);
+}
+.uf-topic .uf-filter:hover {
+  border-color: var(--color-button-dark);
+}
+.uf-topic .uf-filter:focus-visible {
+  border-color: var(--palette-magenta-500);
+  outline: var(--focus-outline-width) dashed var(--color-button-dark);
+  outline-offset: var(--focus-outline-offset);
+}
+.uf-topic-more {
+  width: fit-content;
+}
+.uf-no-results {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-base-L);
+  color: var(--color-secondary-on-white);
+}
+.uf-no-results p {
+  margin: 0;
+}
+@media (--breakpoint-md) {
+  .uf-topic {
+    padding-bottom: var(--spacing-dXL);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-topic {
+    padding-bottom: var(--spacing-dXXL);
+  }
+  /* 842 px in all, with no margins of their own: live's wrapper is lg:max-w-[842px] lg:!grid-cols-1. */
+  .uf-topic-layout {
+    padding-inline: 0;
+    max-width: 52.625rem;
+    margin-inline: auto;
+  }
+}

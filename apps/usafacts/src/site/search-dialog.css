@@ -1,0 +1,158 @@
+.uf-search-submit {
+  display: flex;
+  flex-shrink: 0;
+  padding: var(--spacing-base-L);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-primary-on-white);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+/* Its hover is the light grey; its focus is the browser's own ring, as live's. */
+.uf-search-submit:hover {
+  background: var(--palette-grey-50);
+}
+.uf-search-submit svg {
+  width: var(--spacing-icon-md);
+  height: var(--spacing-icon-md);
+}
+
+/* The search dialog (SEARCH-3), as live's floating search: on a phone the whole screen, white; from md up, the page
+   under a blurred light ground, the close ring above a round form, the trending cards under it. */
+.uf-search-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--palette-white);
+  color: var(--color-primary-on-white);
+  overflow-y: auto;
+}
+.uf-search-dialog {
+  flex-direction: column;
+}
+.uf-search-dialog[open] {
+  display: flex;
+}
+.uf-search-dialog::backdrop {
+  background: transparent;
+}
+.uf-search-dialog-close {
+  display: none;
+}
+.uf-search-dialog-body {
+  width: 100%;
+  padding-top: var(--spacing-S);
+}
+.uf-search-dialog-row {
+  display: flex;
+  align-items: center;
+}
+.uf-search-dialog-cancel {
+  flex-shrink: 0;
+  margin-left: var(--spacing-XXS);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary-on-white);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.uf-search-dialog-form {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--spacing-base-L);
+  padding: var(--spacing-base-L) var(--spacing-base-L) var(--spacing-base-L) var(--spacing-XXS);
+  border: 1px solid var(--palette-grey-500);
+  border-radius: var(--radius-lg);
+  background: var(--color-background-medium);
+}
+.uf-search-dialog-input {
+  flex: 1 0 0;
+  min-width: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: var(--color-primary-on-white);
+  font: inherit;
+  outline: none;
+}
+.uf-search-dialog-input::placeholder {
+  color: var(--color-secondary-on-white);
+}
+.uf-search-dialog-form .uf-search-submit:is(:hover, :focus-visible) {
+  background: var(--palette-grey-50);
+  outline: 1.5px dashed var(--palette-black);
+  outline-offset: 4px;
+}
+.uf-search-dialog-trending {
+  margin-top: var(--spacing-M);
+}
+@media (--breakpoint-md) {
+  .uf-search-dialog {
+    align-items: center;
+    background: transparent;
+  }
+  .uf-search-dialog::backdrop {
+    background: color-mix(in srgb, var(--color-button-extra-light) 70%, transparent);
+    backdrop-filter: blur(24px);
+  }
+  .uf-search-dialog-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    margin: var(--spacing-S) auto;
+    padding: var(--spacing-XXS);
+    border: 0;
+    border-radius: var(--radius-full);
+    background: var(--palette-white);
+    box-shadow: var(--shadow-app);
+    color: var(--color-primary-on-white);
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .uf-search-dialog-close:is(:hover, :focus-visible) {
+    background: var(--palette-magenta-500);
+    color: var(--palette-white);
+  }
+  .uf-search-dialog-close:focus-visible {
+    outline: 1.5px dashed var(--palette-black);
+    outline-offset: 4px;
+  }
+  .uf-search-dialog-body {
+    padding-top: 0;
+  }
+  .uf-search-dialog-cancel {
+    display: none;
+  }
+  .uf-search-dialog-form {
+    justify-content: space-between;
+    height: 4.5rem;
+    padding: var(--spacing-base-L) var(--spacing-S) var(--spacing-base-L) var(--spacing-M);
+    border-color: color-mix(in srgb, var(--palette-black) 10%, transparent);
+    border-radius: var(--radius-full);
+    background: var(--palette-white);
+    box-shadow: var(--shadow-app);
+  }
+  .uf-search-dialog-input {
+    font-weight: 400;
+    line-height: 150%;
+  }
+  .uf-search-dialog-input::placeholder {
+    color: var(--palette-grey-700);
+  }
+}
+@media (--breakpoint-xl) {
+  .uf-search-dialog-close {
+    margin: var(--spacing-dXL) auto;
+  }
+}

@@ -1,9 +1,0 @@
-
-
-/* On a phone, what stored markup places past its edge (a chart's hidden tooltip) is cut there, not added to the page's
-   width (MATCH-9). */
-@media not (--breakpoint-md) {
-  [data-raw-html] {
-    overflow-x: clip;
-  }
-}

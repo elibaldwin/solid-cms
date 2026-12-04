@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 // GRID-5: one layout grid. Its variables are set in its own stylesheet, and only LayoutGrid writes its wrapper.
 const SRC = join(import.meta.dir, "../../..");
-const GRID_CSS = /^blocks\/layout\/layout-grid\/layout-grid(\.\d+)?\.css$/;
+const GRID_CSS = /^blocks\/layout\/layout-grid\/layout-grid\.css$/;
 const LAYOUT_GRID = "blocks/layout/layout-grid/LayoutGrid.tsx";
 
 const files = async (pattern: string) => {

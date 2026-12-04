@@ -1,5 +1,3 @@
-
-
 /* Sources (sources-modal.tsx): the line "Source: the first agency", in cta-text with its arrow, opens a panel from
    the right (the whole screen on a phone): "Source" or "Sources" in display-3, then each agency's fields, label in
    display-4 over its value in secondary body-md. With more than one agency, each folds. */

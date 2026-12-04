@@ -1,4 +1,3 @@
-
 .uf-help-search {
   display: flex;
   flex: 1;
@@ -106,5 +105,10 @@
   }
   .uf-help-search-example:not(:first-child) {
     visibility: hidden;
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-help-search {
+    padding: var(--spacing-L);
   }
 }

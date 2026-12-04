@@ -1,0 +1,218 @@
+/* Live's card (basic-card.tsx) spaces its parts by their own margins; only the number cards have a gap. */
+.uf-basic-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: var(--spacing-S) var(--spacing-XS);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
+  color: var(--color-primary-on-white);
+  text-decoration: none;
+  transition: background-color 0.15s, box-shadow 0.15s;
+}
+:is(a.uf-basic-card, .uf-basic-card[data-linked]):is(:hover, :focus-visible, :has(> .uf-basic-card-link:focus-visible)) {
+  background: var(--color-button-semi-light);
+}
+/* The live card's ring is the outline-focus one: 4 px off. */
+:is(a.uf-basic-card, .uf-basic-card-link):focus-visible {
+  outline-offset: var(--spacing-base-M);
+}
+/* NEST-2: a card whose words hold a link is a box. Its link is laid over it, and the words' links lie above that, as
+   do its words in the editor's preview, to be typed into. */
+.uf-basic-card[data-linked] {
+  position: relative;
+}
+.uf-basic-card-link {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.uf-basic-card[data-linked] :is(a:not(.uf-basic-card-link), [data-cms-edit]) {
+  position: relative;
+  z-index: 1;
+}
+.uf-basic-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-base-L);
+}
+/* As live's: inside a card a text-size run is an inline block, so its lines take its own height and not the title's
+   (.basic-card .rich-text span[class*=ql-size-]). */
+.uf-basic-card :is(.uf-basic-card-title, .uf-basic-card-description) span[style*="font-size"] {
+  display: inline-block;
+}
+/* As live's (.basic-card .rich-text > ul): a list inside a card has its items base-M apart, not XS. */
+.uf-basic-card :is(.uf-basic-card-title, .uf-basic-card-description) > :is(ul, ol) {
+  row-gap: var(--spacing-base-M);
+}
+.uf-basic-card-title {
+  color: var(--color-primary-on-white);
+}
+.uf-basic-card-description {
+  color: var(--color-primary-on-white);
+}
+.uf-basic-card-number {
+  color: var(--color-secondary-on-white);
+}
+.uf-basic-card-image {
+  width: 5rem;
+  height: 5rem;
+  margin-bottom: var(--spacing-XXS);
+  border-radius: var(--radius-sm);
+  object-fit: fill;
+}
+.uf-basic-card-local {
+  color: var(--color-secondary-on-white);
+}
+.uf-basic-card-foot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding-top: var(--spacing-S);
+}
+.uf-basic-card-foot[data-align="left"] {
+  justify-content: flex-start;
+}
+.uf-basic-card-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--spacing-M);
+  height: var(--spacing-M);
+  border-radius: var(--radius-full);
+  background: var(--palette-magenta-500);
+  color: var(--palette-white);
+}
+.uf-basic-card-arrow .uf-nl-arrow {
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+}
+
+/* Large: a larger image and title, more room. */
+.uf-basic-card[data-type="large"] {
+  padding: var(--spacing-M);
+}
+.uf-basic-card[data-type="large"] .uf-basic-card-image {
+  width: 7.5rem;
+  height: 7.5rem;
+}
+.uf-basic-card:is([data-type="large"], [data-type="numberlarge"], [data-type="colorful"]) .uf-basic-card-text {
+  gap: var(--spacing-XXS);
+}
+/* Number: the number beside its title. NumberLarge: the number above, in its color. */
+.uf-basic-card:is([data-type="number"], [data-type="numberlarge"]) {
+  gap: var(--spacing-XXS);
+}
+.uf-basic-card[data-type="number"] {
+  flex-direction: row;
+  justify-content: flex-start;
+  padding: var(--spacing-S) var(--spacing-XS);
+}
+.uf-basic-card[data-type="numberlarge"] {
+  justify-content: flex-start;
+  padding: var(--spacing-M);
+}
+.uf-basic-card-cta {
+  align-self: flex-start;
+  margin-top: var(--spacing-base-L);
+}
+@media (--breakpoint-lg) {
+  .uf-basic-card[data-type="numberlarge"] {
+    padding: var(--spacing-L);
+  }
+}
+/* Stripe: white, with a magenta stripe down its left edge, and its button at the foot. */
+.uf-basic-card:is([data-type="stripe"], [data-type="prompt"]) {
+  justify-content: flex-start;
+  padding: var(--spacing-M) var(--spacing-S);
+  border: 1px solid var(--color-hairline-on-white);
+  border-left: 0.75rem solid var(--palette-magenta-500);
+  background: var(--color-background-light);
+}
+:is(a.uf-basic-card, .uf-basic-card[data-linked])[data-type="stripe"]:is(:hover, :focus-visible, :has(> .uf-basic-card-link:focus-visible)) {
+  background: var(--color-background-light);
+  box-shadow: var(--shadow-app);
+}
+/* Live's stripe card stacks its parts gap-XXS apart (flex flex-col gap-XXS px-S py-M). */
+.uf-basic-card[data-type="stripe"] {
+  gap: var(--spacing-XXS);
+}
+.uf-basic-card[data-type="stripe"] .uf-basic-card-description {
+  color: var(--color-secondary-on-white);
+}
+.uf-basic-card-button {
+  margin-top: auto;
+}
+/* Highlighted: white, a small bold title, the text large. */
+.uf-basic-card[data-type="highlighted"] {
+  gap: var(--spacing-mXXL);
+  padding: var(--spacing-M);
+  background: var(--color-primary-on-dark);
+}
+:is(a.uf-basic-card, .uf-basic-card[data-linked])[data-type="highlighted"]:is(:hover, :focus-visible, :has(> .uf-basic-card-link:focus-visible)) {
+  background: var(--color-button-extra-light);
+}
+.uf-basic-card[data-type="highlighted"] .uf-basic-card-title {
+  /* As live's "text-sm badge-text": badge-text has no size of its own. */
+}
+/* Colorful: the card in its color, white text but on yellow. */
+.uf-basic-card[data-type="colorful"] {
+  --card-bg: var(--palette-indigo-500);
+  --card-hover: var(--palette-indigo-600);
+  padding: var(--spacing-M);
+  background: var(--card-bg);
+  color: var(--color-primary-on-dark);
+}
+.uf-basic-card[data-type="colorful"][data-color="green"] { --card-bg: var(--palette-green-500); --card-hover: var(--palette-green-600); }
+.uf-basic-card[data-type="colorful"][data-color="yellow"] { --card-bg: var(--palette-yellow-500); --card-hover: var(--palette-yellow-700); color: var(--color-primary-on-white); }
+.uf-basic-card[data-type="colorful"][data-color="blue"] { --card-bg: var(--palette-blue-500); --card-hover: var(--palette-blue-600); }
+.uf-basic-card[data-type="colorful"][data-color="olive"] { --card-bg: var(--palette-olive-500); --card-hover: var(--palette-olive-600); }
+.uf-basic-card[data-type="colorful"][data-color="purple"] { --card-bg: var(--palette-purple-500); --card-hover: var(--palette-purple-600); }
+:is(a.uf-basic-card, .uf-basic-card[data-linked])[data-type="colorful"]:is(:hover, :focus-visible, :has(> .uf-basic-card-link:focus-visible)) {
+  background: var(--card-hover);
+}
+.uf-basic-card[data-type="colorful"] :is(.uf-basic-card-title, .uf-basic-card-description) {
+  color: inherit;
+}
+.uf-basic-card[data-type="colorful"] .uf-basic-card-foot {
+  justify-content: space-between;
+}
+.uf-basic-card[data-type="colorful"] .uf-basic-card-arrow {
+  background: var(--palette-white);
+  color: var(--color-primary-on-white);
+}
+/* Prompt: the prompt on grey, then the link to add USAFacts to Claude. */
+.uf-basic-card[data-type="prompt"] {
+  justify-content: space-between;
+  gap: var(--spacing-L);
+}
+.uf-basic-card-prompt {
+  margin: 0;
+  padding: var(--spacing-XXS);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
+  color: var(--color-secondary-on-white);
+  white-space: pre-line;
+}
+@media (--breakpoint-md) {
+  .uf-basic-card[data-type="large"] .uf-basic-card-image {
+    width: 8.75rem;
+    height: 8.75rem;
+  }
+  .uf-basic-card[data-type="highlighted"] {
+    gap: var(--spacing-XXS);
+    min-height: 20rem;
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-basic-card:is([data-type="large"], [data-type="numberlarge"]) {
+    padding: var(--spacing-L);
+  }
+}
+.uf-help .uf-basic-card > .uf-basic-card-foot {
+  margin-top: auto;
+}
+.uf-help :is(a.uf-basic-card, .uf-basic-card[data-linked]):is(:hover, :focus-visible, :has(> .uf-basic-card-link:focus-visible)) {
+  background: var(--color-button-semi-light);
+}

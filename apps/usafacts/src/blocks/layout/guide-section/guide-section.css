@@ -1,4 +1,10 @@
-
+.uf-guide-section-title {
+  margin: 0 0 var(--spacing-XS);
+}
+.uf-guide-section-description {
+  margin: 0 0 var(--spacing-M);
+  color: var(--color-secondary-on-white);
+}
 .uf-guide-section-description {
   margin-bottom: var(--spacing-L);
 }
@@ -6,4 +12,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-S);
+}
+@media (--breakpoint-md) {
+  .uf-guide-section-title {
+    margin-bottom: var(--spacing-XXS);
+  }
 }

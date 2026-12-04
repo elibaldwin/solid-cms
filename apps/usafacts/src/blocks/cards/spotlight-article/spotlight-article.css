@@ -1,5 +1,3 @@
-
-
 /* SpotlightArticle: an article and a chart from it, side by side on the grid from md up, as one link. The link carries
    the block's own class and the grid is inside it, as live's, so a block's own display doesn't undo the grid (SPOT-1). */
 .uf-spotlight-link {

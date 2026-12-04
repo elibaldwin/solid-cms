@@ -1,4 +1,17 @@
-/* The interactive chart wrapper: its charts, one at a time, and Back and Next with each chart's words between them. As
+/* An interactive chart's text, still opened in place. */
+.uf-chart-text {
+  margin: 0 0 var(--spacing-XS);
+}
+.uf-chart-text summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+.uf-chart-text summary:hover {
+  color: var(--color-text-highlight);
+}
+.uf-chart-text > :not(summary) {
+  margin: var(--spacing-XS) 0 0;
+}/* The interactive chart wrapper: its charts, one at a time, and Back and Next with each chart's words between them. As
    live's (interactive-chart-wrapper.tsx), it is no card: no ground, no corner and no logo, px-XS on a phone and none
    from md, pb-L, and its heading, chart and sources gap-M apart. */
 .uf-chart.uf-icw {

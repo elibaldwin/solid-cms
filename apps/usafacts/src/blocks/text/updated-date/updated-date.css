@@ -1,0 +1,32 @@
+.uf-update-icon {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-full);
+  background: var(--color-button-extra-light);
+  position: relative;
+}
+.uf-update-icon {
+  display: grid;
+  place-items: center;
+}
+.uf-update-icon svg {
+  width: var(--spacing-S);
+  height: var(--spacing-S);
+}
+/* The date the data was last updated, in a line of its own. */
+.uf-updated-date {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-XXS);
+  margin-bottom: var(--spacing-S);
+  color: var(--color-secondary-on-white);
+}
+.uf-updated-date .uf-update-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--color-hairline-on-white);
+}
+.uf-updated-date .uf-update-icon::after {
+  inset: var(--spacing-base-L);
+}

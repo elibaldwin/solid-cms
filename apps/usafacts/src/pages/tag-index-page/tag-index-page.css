@@ -1,5 +1,3 @@
-
-
 /* A tag's index (SHELL-7) on the layout grid: the title and description, then the rows and the pages of them. */
 .uf-tag-index-grid > * {
   grid-column: 1 / -1;

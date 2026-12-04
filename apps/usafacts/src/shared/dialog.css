@@ -1,0 +1,116 @@
+.uf-modal.uf-described {
+  inset: 0;
+  max-width: none;
+  background: var(--color-background-medium);
+}
+
+/* The live side panel (modal.tsx): full width on a phone, 520 px from md up. The content modal is three quarters wide. */
+.uf-modal {
+  inset: 0 0 0 auto;
+  width: 100%;
+  max-width: 67.5rem;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--color-background-light);
+  color: var(--color-primary-on-white);
+}
+.uf-modal[data-side="left"] {
+  inset: 0 auto 0 0;
+}
+/* Only display follows [open]: a closing surface keeps its layout while it leaves (motion.css). */
+.uf-modal {
+  flex-direction: column;
+}
+.uf-modal[open] {
+  display: flex;
+}
+.uf-modal::backdrop {
+  background: var(--color-shim);
+}
+.uf-modal-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-S);
+  padding: var(--spacing-S) var(--spacing-XS);
+}
+/* On a phone the live panel is a sheet with rounded top corners; from md up, 520 px against the side. */
+@media not (--breakpoint-md) {
+  .uf-modal[data-size="panel"] {
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
+  /* A panel that wraps its content (wrapContent) is a sheet from the foot, as tall as what it holds. */
+  .uf-modal[data-size="panel"][data-fit] {
+    inset: auto 0 0;
+    height: auto;
+    max-height: 100dvh;
+  }
+}
+@media (--breakpoint-md) {
+  .uf-modal[data-size="panel"] {
+    max-width: 32.5rem;
+  }
+}
+/* The live panels' close (button-icon): a 48 px ring in the light button color, magenta under the pointer. */
+.uf-modal-close[data-look="ring"] {
+  display: grid;
+  place-items: center;
+  width: var(--spacing-L);
+  height: var(--spacing-L);
+  padding: 0;
+  border: 1px solid var(--color-button-light);
+  background: none;
+}
+.uf-modal-close[data-look="ring"]:is(:hover, :focus-visible) {
+  border-color: var(--palette-magenta-500);
+  background: none;
+}
+.uf-modal-close {
+  display: flex;
+  flex: none;
+  padding: var(--spacing-base-L);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-background-medium);
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.uf-modal-close:is(:hover, :focus-visible) {
+  background: var(--palette-grey-100);
+}
+.uf-modal-close svg {
+  width: 1rem;
+  height: 1rem;
+}
+@media (--breakpoint-md) {
+  .uf-modal-head {
+    padding: var(--spacing-M);
+  }
+}
+/*
+ * In the editor the sheet opens beside the page, not over it, above the header, and with no motion: it follows the
+ * selection, and is drawn again after each edit made in place (SHEET-1).
+ */
+.uf-modal[data-editing] {
+  z-index: 70;
+  transition: none;
+}
+/* The panels' close header (ModalCloseHeader): XS from the side, S above (M from md), base-L below. */
+.uf-modal .uf-panel-head {
+  padding: var(--spacing-S) var(--spacing-XS) var(--spacing-base-L);
+}
+@media (--breakpoint-md) {
+  .uf-modal .uf-panel-head {
+    padding-top: var(--spacing-M);
+  }
+}
+@media not (--breakpoint-md) {
+  .uf-modal.uf-panel[data-phone="full"] {
+    border-radius: 0;
+  }
+}

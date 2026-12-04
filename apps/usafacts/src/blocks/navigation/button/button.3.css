@@ -1,5 +1,0 @@
-
-.uf-wide-callout .uf-btn:is(:hover, :active) {
-  background: var(--btn-bg);
-  color: var(--btn-text);
-}

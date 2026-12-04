@@ -1,6 +1,0 @@
-
-/* On an answer or explainer page its title and text take the page's text style, secondary grey and large body type, as
-   live's do there ("Step 1 / Two-thirds vote", MATCH-5). */
-.uf-answer .uf-basic-card[data-type="numberlarge"] :is(.uf-basic-card-title, .uf-basic-card-description) {
-  color: var(--color-secondary-on-white);
-}

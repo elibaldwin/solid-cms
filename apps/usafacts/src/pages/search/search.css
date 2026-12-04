@@ -1,0 +1,105 @@
+/* The site's search (SEARCH-1), as the live search page: one column, at most 842 px wide from lg, the form, then the
+   trending cards or the results. */
+.uf-search-page {
+  padding: var(--spacing-XXS) 0 var(--spacing-L);
+}
+.uf-search-grid {
+  row-gap: var(--spacing-L);
+}
+.uf-search-grid > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.uf-search-form {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-base-L);
+  width: 100%;
+  min-height: calc(2rem + 2.5rem);
+  padding: 0 var(--spacing-XS) 0 var(--spacing-S);
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background: var(--color-background-medium);
+  transition: border-color 0.15s;
+}
+.uf-search-form:is(:hover, :focus-within) {
+  border-color: var(--palette-grey-500);
+}
+.uf-search-input {
+  width: 100%;
+  margin: var(--spacing-XS) 0;
+  overflow-x: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 0;
+  background: transparent;
+  color: var(--color-primary-on-white);
+  font: inherit;
+  letter-spacing: inherit;
+  outline: none;
+}
+.uf-search-input::placeholder {
+  color: var(--color-secondary-on-white);
+}
+
+/* With words: the results as rows, or no results and the searches to try. */
+.uf-search-results {
+  display: flex;
+  flex-direction: column;
+}
+.uf-search-heading {
+  margin: 0;
+}
+.uf-search-none {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-L);
+}
+.uf-search-suggested {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-S);
+}
+.uf-search-suggested h3 {
+  margin: 0;
+}
+.uf-search-suggested ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-S);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.uf-search-suggested li {
+  display: flex;
+}
+@media (--breakpoint-md) {
+  .uf-search-page {
+    padding: var(--spacing-L) 0 var(--spacing-dXL);
+  }
+  .uf-search-grid {
+    row-gap: var(--spacing-dXL);
+  }
+  .uf-search-form {
+    padding: 0 var(--spacing-S) 0 var(--spacing-M);
+  }
+}
+@media (--breakpoint-md) {
+  .uf-search-suggested ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-search-page {
+    padding-bottom: var(--spacing-dXXL);
+  }
+  /* 842 px in all, with no margins of their own: live's wrapper is lg:max-w-[842px] lg:!grid-cols-1. */
+  .uf-search-layout {
+    padding-inline: 0;
+    max-width: 52.625rem;
+    margin-inline: auto;
+  }
+}

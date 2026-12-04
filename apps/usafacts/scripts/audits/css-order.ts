@@ -2,7 +2,9 @@
 // order. Two rules could conflict when they set the same property (a shorthand and its longhands counted as one), with
 // the same importance and the same specificity, under conditions that can both hold. Whether two selectors ever meet on
 // one element isn't tried, so a harmless pair may be named: it stays in the old order or is listed with its reason.
-//   bun scripts/audits/css-order.ts <before> <after> [--allowed file.json]
+//   bun scripts/audits/css-order.ts <before> <after> [--allowed file.json] [--evidence file.json]
+// --evidence holds what is known of the pages (Evidence: the class sets seen on one element, and the elements each
+// selector matched in sample pages): two rules that can't style one element then cross freely.
 // Each sheet is a .css file, or a page's address, whose largest <style> is taken (the site's sheet, as the dev server
 // inlines it). Exits 1 when a rule is lost, added or doubled, or a pair could conflict and isn't allowed.
 import { createHash } from "node:crypto";
@@ -22,6 +24,8 @@ export interface Unit {
   specificities: Specificity[];
   /** Longhand properties set, each with its importance ("!" when important). */
   sets: Set<string>;
+  /** The declaration that sets each longhand. */
+  from: Map<string, string>;
   /** Either side of a media or supports condition, in disjunctive form. */
   when: Query[];
   /** For @keyframes and @font-face: what a later one would replace. */
@@ -279,12 +283,16 @@ export function parseSheet(text: string): Unit[] {
 
 function unit(kind: Unit["kind"], context: string[], prelude: string, body: string): Unit {
   const sets = new Set<string>();
+  const from = new Map<string, string>();
   const declarations = splitTop(body.replace(/\/\*[\s\S]*?\*\//g, ""), ";");
   for (const declaration of declarations) {
     const colon = declaration.indexOf(":");
     if (colon < 0) continue;
     const important = /!\s*important\s*$/i.test(declaration) ? "!" : "";
-    for (const longhand of longhands(declaration.slice(0, colon))) sets.add(longhand + important);
+    for (const longhand of longhands(declaration.slice(0, colon))) {
+      sets.add(longhand + important);
+      from.set(longhand + important, squash(declaration));
+    }
   }
   const selectors = kind === "rule" ? splitTop(prelude, ",") : [];
   const family = kind === "at" && /^@font-face/i.test(prelude) ? (body.match(/font-family\s*:\s*([^;]+)/i)?.[1] ?? "").trim() + "|" + (body.match(/font-weight\s*:\s*([^;]+)/i)?.[1] ?? "").trim() + "|" + (body.match(/font-style\s*:\s*([^;]+)/i)?.[1] ?? "").trim() : "";
@@ -296,13 +304,15 @@ function unit(kind: Unit["kind"], context: string[], prelude: string, body: stri
     selectors,
     specificities: selectors.map(specificity),
     sets,
+    from,
     when: [],
     names: kind === "at" ? (/^@keyframes/i.test(prelude) ? prelude.toLowerCase() : family ? "@font-face " + family : "") : "",
   };
 }
 
 const sameSpecificity = (a: Unit, b: Unit) => a.specificities.some((x) => b.specificities.some((y) => compare(x, y) === 0));
-const sharedProperties = (a: Unit, b: Unit) => [...a.sets].filter((p) => b.sets.has(p));
+/** Longhands both set, to different values: two rules that agree don't depend on their order. */
+const sharedProperties = (a: Unit, b: Unit) => [...a.sets].filter((p) => b.sets.has(p) && a.from.get(p) !== b.from.get(p));
 
 export interface Pair {
   first: string;
@@ -320,8 +330,138 @@ export interface Comparison {
   conflicts: Pair[];
 }
 
-/** Compares two sheets: each rule matched to its twin by its text, then every pair that changed order. */
-export function compareSheets(before: string, after: string): Comparison {
+/** The last compound of a selector, the element it styles: its tag, classes and pseudo-element. */
+export interface Subject {
+  tag?: string;
+  classes: string[];
+  pseudoElement?: string;
+  /** The classes the compounds before it name, on its ancestors unless a sibling combinator joins them. */
+  context?: string[];
+  siblings?: boolean;
+  /** The classes its parent has, when a child combinator joins them. */
+  parent?: string[];
+}
+
+const withoutFunctions = (selector: string) => {
+  let out = "";
+  for (let i = 0; i < selector.length; ) {
+    const open = /^:(?:not|is|where|has|nth-[a-z-]+)\(/.exec(selector.slice(i));
+    if (!open) {
+      out += selector[i++];
+      continue;
+    }
+    let depth = 0;
+    let j = i + open[0].length - 1;
+    for (; j < selector.length; j++) if (selector[j] === "(") depth++;
+    else if (selector[j] === ")" && --depth === 0) break;
+    i = j + 1;
+  }
+  return out;
+};
+
+const STATES = /:(?:hover|focus|focus-visible|focus-within|active|visited|target|popover-open|open|checked|placeholder-shown|user-invalid|user-valid|invalid|valid)(?![\w-])/g;
+
+/** A selector without its states (hover, focus, open …) or pseudo-element: every element it can style, at any moment. */
+export function withoutStates(selector: string): string {
+  const bare = selector
+    .replace(/::?(?:before|after|marker|placeholder|backdrop|selection|first-line|first-letter|-webkit-[\w-]+|-moz-[\w-]+)(?![\w-])/g, "")
+    .replace(STATES, "")
+    .replace(/:(?:is|where|not)\([\s,]*\)/g, "")
+    .trim();
+  return bare === "" ? "*" : /[>+~]$/.test(bare) ? bare + " *" : bare;
+}
+
+/** The subjects a selector could have: one for each choice an :is() or :where() in its last compound gives. */
+export function subjectsOf(selector: string): Subject[] {
+  const last = selector.trim().split(/\s*[\s>+~]\s*(?![^(]*\))/).at(-1) ?? "";
+  const group = /:(?:is|where)\(([^()]*)\)/.exec(last);
+  if (!group || !group[1]!.includes(",")) return [subjectOf(selector)];
+  return group[1]!.split(",").flatMap((choice) => subjectsOf(selector.slice(0, selector.length - last.length) + last.replace(group[0], choice.trim())));
+}
+
+export function subjectOf(selector: string): Subject {
+  const bare = withoutFunctions(selector).replace(/\[[^\]]*\]/g, "[]");
+  const last = bare.trim().split(/\s*[\s>+~]\s*/).at(-1) ?? "";
+  const tag = /^([a-z][\w-]*|\*)/i.exec(last)?.[1];
+  const classes = [...last.matchAll(/\.((?:\\.|[\w-])+)/g)].map((match) => match[1]!.replace(/\\/g, ""));
+  const pseudo = /::([\w-]+)|:(before|after|first-line|first-letter)\b/.exec(last);
+  const pseudoElement = pseudo?.[1] ?? pseudo?.[2];
+  const before = bare.trim().split(/\s*[\s>+~]\s*/).slice(0, -1);
+  const context = before.flatMap((compound) => [...compound.matchAll(/\.((?:\\.|[\w-])+)/g)].map((match) => match[1]!.replace(/\\/g, "")));
+  const siblings = /[+~]/.test(bare);
+  const marked = selector.replace(/:[\w-]+\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, "_").replace(/\[[^\]]*\]/g, "");
+  const child = /([^\s>+~]*)\s*>\s*[^\s>+~]*$/.exec(marked.trim());
+  const parent = child ? [...child[1]!.matchAll(/\.((?:\\.|[\w-])+)/g)].map((match) => match[1]!.replace(/\\/g, "")) : [];
+  return { tag: tag === "*" ? undefined : tag?.toLowerCase(), classes, pseudoElement, ...(context.length ? { context } : {}), ...(siblings ? { siblings } : {}), ...(parent.length ? { parent } : {}) };
+}
+
+/**
+ * What is known of the pages the sheet styles: the class sets seen on one element, and the elements each selector (as
+ * `withoutStates` gives it) matched in sample pages, by an id per element.
+ */
+export interface Evidence {
+  together?: readonly ReadonlySet<string>[];
+  matched?: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Each sample element's tag and classes, by the same id. */
+  elements?: ReadonlyMap<string, { tag: string; classes: ReadonlySet<string>; parent?: string }>;
+}
+
+const subjectsMeet = (x: Subject, y: Subject, together?: readonly ReadonlySet<string>[]) => {
+  if (x.pseudoElement !== y.pseudoElement) return false;
+  if (x.tag && y.tag && x.tag !== y.tag) return false;
+  if (x.classes.every((each) => y.classes.includes(each)) || y.classes.every((each) => x.classes.includes(each))) return true;
+  if (!together) return true;
+  const all = [...new Set([...x.classes, ...y.classes])];
+  return together.some((seen) => all.every((each) => seen.has(each)));
+};
+
+/**
+ * Whether two selectors could style one element. Both seen in the sample pages: only if an element there matched
+ * both. Otherwise by their subjects: the same pseudo-element, no two different tags, and either one's classes holding
+ * the other's, or an element seen with all of both. With no evidence, any two could.
+ */
+export function couldBeOneElement(a: string, b: string, evidence: Evidence | readonly ReadonlySet<string>[] = {}): boolean {
+  const { together, matched, elements } = Array.isArray(evidence) ? { together: evidence as readonly ReadonlySet<string>[], matched: undefined, elements: undefined } : (evidence as Evidence);
+  const xs = subjectsOf(a);
+  const ys = subjectsOf(b);
+  if (!xs.some((x) => ys.some((y) => x.pseudoElement === y.pseudoElement))) return false;
+  const ma = matched?.get(withoutStates(a));
+  const mb = matched?.get(withoutStates(b));
+  if (ma?.size && mb?.size) {
+    for (const element of ma) if (mb.has(element)) return true;
+    return false;
+  }
+  // One seen: could an element it matched be the other's subject?
+  const seen = ma?.size ? { ids: ma, subjects: ys } : mb?.size ? { ids: mb, subjects: xs } : undefined;
+  if (seen && elements) {
+    const above = (id: string) => {
+      const names = new Set<string>();
+      for (let at = elements.get(id)?.parent; at; at = elements.get(at)?.parent) for (const name of elements.get(at)?.classes ?? []) names.add(name);
+      return names;
+    };
+    for (const id of seen.ids) {
+      const element = elements.get(id);
+      if (!element) return true;
+      for (const each of seen.subjects) {
+        if ((each.tag && each.tag !== element.tag) || !each.classes.every((name) => element.classes.has(name))) continue;
+        if (each.siblings) return true;
+        const up = elements.get(element.parent ?? "");
+        if (each.parent && !(up && each.parent.every((name) => up.classes.has(name)))) continue;
+        if (!each.context?.length) return true;
+        const ancestors = above(id);
+        if (each.context.every((name) => ancestors.has(name))) return true;
+      }
+    }
+    return false;
+  }
+  return xs.some((x) => ys.some((y) => subjectsMeet(x, y, together)));
+}
+
+/**
+ * Compares two sheets: each rule matched to its twin by its text, then every pair that changed order. Given the class
+ * sets seen on one element, a pair whose selectors can't style one element isn't a conflict.
+ */
+export function compareSheets(before: string, after: string, options: Evidence = {}): Comparison {
   const old = parseSheet(before);
   const now = parseSheet(after);
   const places = new Map<string, number[]>();
@@ -354,7 +494,8 @@ export function compareSheets(before: string, after: string): Comparison {
       const properties = sharedProperties(a, b);
       if (properties.length === 0) continue;
       crossed++;
-      if (a.kind === "rule" && b.kind === "rule" && sameSpecificity(a, b) && canBothHold(a.context, b.context)) conflicts.push({ first: a.key, second: b.key, properties });
+      if (a.kind === "rule" && b.kind === "rule" && sameSpecificity(a, b) && canBothHold(a.context, b.context) && a.selectors.some((one) => b.selectors.some((other) => couldBeOneElement(one, other, options))))
+        conflicts.push({ first: a.key, second: b.key, properties });
     }
   }
   return { identical: before === after, rules: { before: old.length, after: now.length }, lost, added, moved, crossed, conflicts };
@@ -368,13 +509,21 @@ async function readSheet(source: string): Promise<string> {
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
+  const evidenceAt = args.indexOf("--evidence");
+  const read = evidenceAt >= 0 ? (JSON.parse(readFileSync(args[evidenceAt + 1]!, "utf8")) as { together?: string[][]; matched?: Record<string, string[]>; elements?: Record<string, [string, string[], string?]> }) : {};
+  const evidence: Evidence = {
+    together: read.together?.map((each) => new Set(each)),
+    matched: read.matched && new Map(Object.entries(read.matched).map(([key, ids]) => [key, new Set(ids)])),
+    elements: read.elements && new Map(Object.entries(read.elements).map(([id, [tag, classes, parent]]) => [id, { tag, classes: new Set(classes), parent }])),
+  };
   const allowedAt = args.indexOf("--allowed");
   const allowed: { first: string; second: string; reason: string }[] = allowedAt >= 0 ? JSON.parse(readFileSync(args[allowedAt + 1]!, "utf8")) : [];
-  const [beforeSource, afterSource] = args.filter((arg, index) => !arg.startsWith("--") && index !== allowedAt + 1 || allowedAt < 0 && !arg.startsWith("--"));
+  const values = new Set([allowedAt, evidenceAt].filter((at) => at >= 0).map((at) => at + 1));
+  const [beforeSource, afterSource] = args.filter((arg, index) => !arg.startsWith("--") && !values.has(index));
   const [before, after] = await Promise.all([readSheet(beforeSource!), readSheet(afterSource!)]);
   const hash = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 16);
   const started = performance.now();
-  const result = compareSheets(before, after);
+  const result = compareSheets(before, after, evidence);
   const open = result.conflicts.filter((pair) => !allowed.some((each) => each.first === pair.first && each.second === pair.second));
   const short = (key: string) => (key.length > 150 ? key.slice(0, 147) + "…" : key);
   console.log(`before ${hash(before)} (${before.length} characters), after ${hash(after)} (${after.length}): ${result.identical ? "byte for byte the same" : "they differ"}.`);

@@ -1,0 +1,166 @@
+/* A guide page and the report (SHELL-5), on the layout grid: their parts are GridItems in columns 3 to 10 from lg, as live's. */
+/* The header: the guide's card image behind a white card with the trail, the line above the title, and the title. */
+.uf-guide-header,
+.uf-report-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--color-background-medium);
+}
+.uf-guide-header-image,
+.uf-report-image {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.uf-guide-header-grid {
+  padding-block: var(--spacing-mXL);
+}
+.uf-guide-header-card {
+  padding: var(--spacing-L) var(--spacing-XS);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-light);
+}
+.uf-guide-header-card .uf-trail ol {
+  margin-bottom: var(--spacing-S);
+  color: var(--color-secondary-on-white);
+}
+.uf-trail-dot {
+  margin-inline: var(--spacing-base-L);
+}
+.uf-guide-header-card .uf-trail a:hover {
+  color: var(--color-text-highlight);
+  text-decoration: none;
+}
+.uf-guide-pretitle {
+  margin: 0 0 var(--spacing-base-L);
+  color: var(--palette-magenta-500);
+}
+.uf-guide-title {
+  margin: 0;
+}
+@media (--breakpoint-md) {
+  .uf-guide-header-grid {
+    padding-block: var(--spacing-dXL);
+  }
+  .uf-guide-header-card {
+    padding: var(--spacing-dXL);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-guide-header-card {
+    margin-inline: calc(-1 * var(--spacing-dXL));
+  }
+}
+
+/* The intro and the sections, on grey. */
+.uf-guide-body {
+  padding-block: var(--spacing-mXXL);
+  background: var(--color-background-medium);
+}
+.uf-guide-intro {
+  margin-bottom: var(--spacing-mXXL);
+}
+.uf-guide-intro h2 {
+  margin: 0 0 var(--spacing-XS);
+}
+.uf-guide-description {
+  margin: 0 0 var(--spacing-M);
+  color: var(--color-secondary-on-white);
+}
+/* Live's list of sections holds the guide's content as one child, so its gap never falls between them: the content's
+   own spacers space them (MATCH-6). */
+.uf-guide-sections {
+  display: flex;
+  flex-direction: column;
+}
+@media (--breakpoint-md) {
+  .uf-guide-body {
+    padding-block: var(--spacing-dXXL);
+  }
+  .uf-guide-intro {
+    margin-bottom: var(--spacing-dXXL);
+  }
+}
+
+/* "Jump to": a compact button that opens a list of the sections in place. */
+.uf-jump {
+  position: relative;
+  display: inline-block;
+  min-width: min(17rem, 100%);
+}
+.uf-jump summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-XS);
+  padding: var(--spacing-XXS) var(--spacing-S);
+  border: 1px solid var(--color-hairline-on-grey);
+  border-radius: var(--radius-lg);
+  background: var(--color-background-light);
+  line-height: var(--button-line-height);
+  list-style: none;
+  cursor: pointer;
+}
+.uf-jump summary::-webkit-details-marker {
+  display: none;
+}
+.uf-jump summary:hover {
+  border-color: var(--color-button-dark);
+}
+.uf-jump-caret {
+  flex: none;
+  width: var(--spacing-XS);
+  height: var(--spacing-XS);
+  transition: transform 0.15s;
+}
+.uf-jump[open] .uf-jump-caret {
+  transform: rotate(180deg);
+}
+/* As live's dropdown: at most 250 px tall and scrolling, its items 16 by 20 px in body-sm with a hairline between. */
+.uf-jump ul {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: 100%;
+  max-height: 15.625rem;
+  margin: var(--spacing-base-L) 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border-radius: var(--radius-md);
+  background: var(--color-background-light);
+  box-shadow: var(--shadow-app);
+}
+.uf-jump li:not(:last-child) {
+  border-bottom: 1px solid var(--color-hairline-on-white);
+}
+.uf-jump a {
+  display: block;
+  padding: var(--spacing-XXS) var(--spacing-XS);
+  color: var(--palette-black);
+  text-decoration: none;
+}
+.uf-jump a:hover {
+  background: var(--color-background-medium);
+}
+
+/* The related guides, on white. */
+.uf-guide-related {
+  padding-block: var(--spacing-mXXL);
+}
+.uf-guide {
+  padding-bottom: var(--spacing-mXXL);
+}
+@media (--breakpoint-md) {
+  .uf-guide-related {
+    padding-top: var(--spacing-dXXL);
+  }
+  .uf-guide {
+    padding-bottom: var(--spacing-dXXL);
+  }
+}

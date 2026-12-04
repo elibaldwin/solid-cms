@@ -1,5 +1,3 @@
-
-
 /* A highlighted quote: a panel in its scale's color, the opening mark hanging in the margin. */
 .uf-quote {
   --scale-bg: var(--palette-magenta-500);

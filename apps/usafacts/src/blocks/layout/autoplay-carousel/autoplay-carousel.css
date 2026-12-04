@@ -1,0 +1,31 @@
+/* AutoplayCarousel: one slide at a time, arrows over its bottom right corner, the steps under it. */
+.uf-autoplay-frame {
+  position: relative;
+}
+/* The block's stored display (flex, as Builder's wrapper has it) lays the carousel's frame over its steps, as live's. */
+.uf-autoplay-carousel {
+  flex-direction: column;
+}
+.uf-autoplay-arrows {
+  position: absolute;
+  right: var(--spacing-XXS);
+  bottom: var(--spacing-S);
+  z-index: 1;
+  display: flex;
+  gap: var(--spacing-base-L);
+}
+.uf-carousel-steps {
+  display: flex;
+  gap: var(--spacing-base-L);
+  margin-top: var(--spacing-XXS);
+}
+/* As live's: flat bars sharing the row, 4 px, square, on the medium ground, the current one black. */
+.uf-autoplay-carousel .uf-carousel-step {
+  flex: 1;
+  height: var(--spacing-base-M);
+  border-radius: 0;
+  background: var(--color-background-medium);
+}
+.uf-autoplay-carousel .uf-carousel-step[aria-current] {
+  background: var(--color-button-dark);
+}
