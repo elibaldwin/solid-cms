@@ -263,6 +263,8 @@ export const imported = [
         }),
       ),
     },
+    // The cards are static HTML the island is given, and its data holds none (ISLAND-5).
+    statics: { draw: deferred(() => import("../components/parts/ArchiveCards")), props: ["cards"] },
   }),
   component(islands.ArrowCarousel, {
     name: "ArrowCarousel",

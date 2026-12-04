@@ -9,7 +9,7 @@ const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-r
  * A row of slides that scrolls sideways, snapping to each, and the state its buttons need: whether it can go back or
  * on, and which slide is first in view. The slides are the track's children, so a carousel's blocks stay static HTML.
  */
-export function useTrack(options: { loop?: boolean } = {}) {
+export function useTrack(options: { loop?: boolean; find?: () => HTMLElement | undefined } = {}) {
   const [canPrev, setPrev] = createSignal(false);
   const [canNext, setNext] = createSignal(true);
   const [index, setIndex] = createSignal(0);
@@ -28,7 +28,8 @@ export function useTrack(options: { loop?: boolean } = {}) {
     setIndex(near);
   };
   onSettled(() => {
-    const element = track;
+    // A row that is static HTML the island is given (ISLAND-5) is found once it is in place.
+    const element = (track ??= options.find?.());
     if (!element) return;
     update();
     element.addEventListener("scroll", update, { passive: true });

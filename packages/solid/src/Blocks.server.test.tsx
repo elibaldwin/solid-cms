@@ -1,7 +1,7 @@
 import { defineConfig, expandFragments, f, fragmentType, type Block } from "@cms/core";
 import type { JSX } from "@solidjs/web";
 import { renderToString } from "@solidjs/web";
-import { createContext, useContext } from "solid-js";
+import { For, createContext, useContext } from "solid-js";
 import { expect, test, vi } from "vitest";
 import { PublishedBlocks, hasInteractiveBlocks } from "./Blocks";
 import { WrittenValues, finishIslands } from "./islands";
@@ -180,6 +180,21 @@ test("ISLAND-2: an interactive block's page query is written into the page once,
   expect(html).not.toMatch(/Ohio[^]*Ohio/);
   // Each island is still drawn from the value on the server.
   expect(strip(html)).toContain("<p");
+});
+
+test("ISLAND-5: an interactive component's static part is drawn as its children, and the props only it reads are left out of its data", () => {
+  const Row = (props: { names?: string[]; children?: JSX.Element }) => <section><button type="button">Next</button>{props.children}</section>;
+  const Names = (props: { names?: string[] }) => (
+    <ul>
+      <For each={props.names ?? []}>{(name) => <li>{name}</li>}</For>
+    </ul>
+  );
+  const withStatics = defineConfig({ components: [component(Row, { name: "Row", mode: "interactive", props: { names: f.array(f.text()) }, statics: { draw: Names, props: ["names"] } })] });
+  const html = renderToString(() => <PublishedBlocks config={withStatics} blocks={[{ id: "row", type: "Row", props: { names: ["Ada", "Grace"] } }]} />);
+  const [island] = JSON.parse(/<script type="application\/json" id="cms-islands"[^>]*>([^<]*)<\/script>/.exec(html)![1]!) as { props: Record<string, unknown>; slots: Record<string, number> }[];
+  expect(island!.props).not.toHaveProperty("names");
+  expect(island!.slots).toEqual({ children: 1 });
+  expect(html).toMatch(/<ul><li>Ada<\/li><li>Grace<\/li><\/ul>/);
 });
 
 test("ISLAND-3: a page's client script is settled from the islands it drew, the route's own included: none without one, the entry with one", () => {

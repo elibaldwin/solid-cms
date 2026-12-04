@@ -197,7 +197,7 @@ export function renderEmbed(config: Config, block: Block): JSX.Element {
   // As with a block on the page: a component isn't handed less than it requires, such as a reference that is still on its way.
   const missing = missingRequired(def.props, values);
   if (missing.length > 0) return <div data-cms-placeholder="">{missingText(block.type, missing)}</div>;
-  const content = createComponent(def.impl, values);
+  const content = createComponent(def.impl, def.statics ? { ...values, children: createComponent(def.statics.draw, values) } : values);
   return def.wrapper ? <div>{content}</div> : content;
 }
 
@@ -295,6 +295,10 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
       enumerable: true,
     });
   }
+
+  // An interactive component's static part is drawn in the browser here, from the same props (ISLAND-5).
+  const statics = def.statics;
+  if (statics) Object.defineProperty(blockProps, "children", { get: () => createComponent(statics.draw, blockProps), enumerable: true });
 
   // The classes and anchor are derived from the block's id, variant and styles, exactly as production derives them.
   const attributes = createMemo(() => blockAttributes(context.config, { type: block.type, variant: block.variant, styles: context.stylesOf ? context.stylesOf(block) : block.styles, anchor: block.anchor }, key));

@@ -46,6 +46,8 @@ export function component<const Name extends string, Props extends FieldMap, Slo
     variants?: Readonly<Record<string, StyleVariant>>;
     /** The elements it may be drawn as, the first by default. It receives the chosen one as `element`. */
     elements?: readonly string[];
+    /** An interactive component's static part, drawn as its children, and the props only that part reads (ISLAND-5). */
+    statics?: { draw: Component<BlockProps<Props, Slots>>; props: readonly (keyof Props & string)[] };
   },
 ): ComponentDef<Name, Props, Slots, AnyComponent> {
   // The build gives a literal lazy(() => import(…)) its module's URL, which Solid's server then looks up in the client

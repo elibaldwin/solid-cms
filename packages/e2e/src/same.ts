@@ -11,7 +11,10 @@ export interface Drawn {
   broken: number;
   /** How many of the site's fallback marks are drawn. */
   marks: number;
-  /** How many of each thing the site names are drawn: its charts drawn, waiting and failed, say (LOAD-7). */
+  /**
+   * How many of each thing the site names are drawn: its charts drawn, waiting and failed, say (LOAD-7). The links a
+   * reader can see are always counted, so a fold open in one and closed in the other differs (SAME-4).
+   */
   counts: Record<string, number>;
 }
 
@@ -61,7 +64,10 @@ export async function readDrawn(target: Page | Frame, marks?: string, root = "bo
           .sort(),
         broken: shown.filter((image) => image.naturalWidth === 0).length,
         marks: marks ? [...within.querySelectorAll(marks)].filter((element) => !isOwn(element)).length : 0,
-        counts: Object.fromEntries(Object.entries(counts).map(([name, selector]) => [name, [...within.querySelectorAll(selector)].filter((element) => !isOwn(element)).length])),
+        counts: {
+          "links shown": [...within.querySelectorAll("a[href]")].filter((element) => !isOwn(element) && element.checkVisibility()).length,
+          ...Object.fromEntries(Object.entries(counts).map(([name, selector]) => [name, [...within.querySelectorAll(selector)].filter((element) => !isOwn(element)).length])),
+        },
       };
     },
     { own: EDITOR_OWN, marks, root, counts },

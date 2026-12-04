@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { e2eDatabase, expect, openEditor, test } from "@cms/e2e";
+import { e2eDatabase, expect, openEditor, outlineRow, previewAgainstPage, test } from "@cms/e2e";
 import type { Page } from "@playwright/test";
 
 // The basic pages' headers, forms and page parts, on invented content (HOME-1, QUIET-1, QUIET-3, COMP-2).
@@ -170,10 +170,48 @@ test("SIGNUP-2: in the page editor's preview the archive's buttons are drawn and
   const frame = await openEditor(page, `n${"1".padStart(31, "0")}`);
   const letters = frame.locator(".uf-archive").filter({ hasText: "Past letters" });
   const next = letters.getByRole("button", { name: "Next newsletter archive" });
+  // It starts folded, as on the page (SAME-4).
+  await letters.locator(".uf-archive-caret").click();
   await expect(next).toBeVisible();
   await next.click();
   await expect.poll(() => letters.locator(".uf-archive-row").evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
   await expect(letters.getByRole("button", { name: "Previous newsletter archive" })).toBeEnabled();
+});
+
+test("ISLAND-5: an archive's cards are static HTML: its data holds none, and its buttons step the server's own row", async ({ page }, testInfo) => {
+  ready(testInfo.project.name);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(PATH);
+  const archives = await page.locator("script[id^='cms-islands']").evaluateAll((scripts) => scripts.flatMap((script) => JSON.parse(script.textContent!) as { type: string; props: Record<string, unknown>; slots: Record<string, number> }[]).filter((island) => island.type === "Archive"));
+  expect(archives).toHaveLength(2);
+  for (const archive of archives) {
+    expect(archive.props).not.toHaveProperty("cards");
+    expect(archive.slots).toEqual({ children: 1 });
+  }
+  const letters = page.locator(".uf-archive").filter({ hasText: "Past letters" });
+  const row = letters.locator(".uf-archive-row");
+  await row.evaluate((element) => ((element as HTMLElement & { served?: boolean }).served = true));
+  await letters.getByRole("heading", { name: "Past letters" }).click();
+  await letters.getByRole("button", { name: "Next newsletter archive" }).click();
+  await expect.poll(() => row.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  expect(await row.evaluate((element) => (element as HTMLElement & { served?: boolean }).served)).toBe(true);
+});
+
+test("SAME-4: in the page editor's preview a folded archive starts folded, its links hidden, and opens when its title is pressed or while it is selected", async ({ page }, testInfo) => {
+  ready(testInfo.project.name);
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  const { differences } = await previewAgainstPage(page, { id: `n${"1".padStart(31, "0")}`, path: PATH, root: "main" });
+  expect(differences.filter((difference) => difference.kind === "count")).toEqual([]);
+  const frame = await openEditor(page, `n${"1".padStart(31, "0")}`);
+  const letters = frame.locator(".uf-archive").filter({ hasText: "Past letters" });
+  const spring = letters.getByRole("link", { name: /Spring tides arrive/ });
+  await expect(spring).toBeHidden();
+  await outlineRow(page, "Archive").first().click();
+  await expect(spring).toBeVisible();
+  await outlineRow(page, "Rich text").first().click();
+  await expect(spring).toBeHidden();
+  await letters.locator(".uf-archive-caret").click();
+  await expect(spring).toBeVisible();
 });
 
 test("SIGNUP-3: a stored link to a wrapping address leads to the one it wraps, one to a click-tracking address is drawn as stored, as live's, and one on this site is written as its page's path", async ({ page }, testInfo) => {

@@ -69,6 +69,12 @@ export interface ComponentDef<
   readonly variants?: Readonly<Record<string, StyleVariant>>;
   /** The HTML elements the component may be drawn as, the first by default. It receives the chosen one as `element`. */
   readonly elements?: readonly string[];
+  /**
+   * An interactive component's static part (ISLAND-5): `draw`, given the block's props, is drawn as the island's
+   * children, plain HTML that hydration leaves alone, and `props`, the ones only it reads, are left out of the island's
+   * data. The component places its children; it isn't given those props on the published page.
+   */
+  readonly statics?: { readonly draw: Impl; readonly props: readonly string[] };
 }
 
 /** The elements a component may offer as its choice of element: regions and blocks of text, never anything that runs or embeds. */

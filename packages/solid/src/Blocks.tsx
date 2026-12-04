@@ -46,6 +46,8 @@ function drawBlock(config: Config, block: Block): JSX.Element {
   const wrap = (content: JSX.Element) => (def.wrapper ? <div {...blockAttributes(config, block, block.id)}>{content}</div> : content);
   if (def.mode === "interactive") {
     const slots = slotProps(config, block, (child) => <NoHydration>{renderBlock(config, child)}</NoHydration>);
+    const statics = def.statics;
+    if (statics) Object.assign(slots, { children: <NoHydration>{createComponent(statics.draw, values)}</NoHydration> });
     // An island's client has no registry to draw embedded blocks with, so its server render draws none either.
     return wrap(
       <Hydration id={islandRenderId(block.id)}>
@@ -81,7 +83,10 @@ function collectIslands(config: Config, blocks: readonly Block[]): IslandData[] 
       const query = pageQueryOf(field);
       if (query && props[name] !== undefined) props[name] = shared(`query-${query}`, props[name]);
     }
-    islands.push(islandData(block, props));
+    for (const name of def.statics?.props ?? []) delete props[name];
+    const data = islandData(block, props);
+    if (def.statics) data.slots.children = 1;
+    islands.push(data);
   }
   return islands;
 }

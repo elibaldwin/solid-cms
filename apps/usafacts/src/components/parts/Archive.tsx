@@ -1,25 +1,9 @@
-import { editable, isEditing } from "@cms/solid/edit";
+import { editable, isEditing, useSelected } from "@cms/solid/edit";
 import type { JSX } from "@solidjs/web";
-import { For, Show } from "solid-js";
-import { publicHref } from "../../links";
+import { Show, createSignal } from "solid-js";
 import { Icon } from "../../icons/Icon";
 import { ArrowButton, useTrack } from "../layout/track";
-import { dayOf, formatDate, LONG } from "../../dates";
 import { LayoutGrid } from "../layout/LayoutGrid";
-
-interface Item {
-  title?: string;
-  url?: string;
-  date?: string;
-}
-
-interface Card {
-  headline?: string;
-  items?: Item[];
-}
-
-/** "October 5, 2026", as the live site writes an item's date. */
-export const itemDate = (date: string | undefined): string | undefined => formatDate(date, LONG);
 
 type Track = ReturnType<typeof useTrack>;
 
@@ -41,54 +25,27 @@ function Bar(props: { title?: string; caret: boolean; track: Track }) {
   );
 }
 
-function Cards(props: { cards: Card[]; track: Track }) {
-  return (
-    <LayoutGrid class="uf-archive-body">
-      <ul class="uf-archive-row" ref={props.track.ref}>
-        <For each={props.cards}>
-          {(card, index) => (
-            <li class="uf-archive-card">
-              <h3 class="uf-archive-headline display-4" data-cms-edit={editable(`cards.${index()}.headline`)}>
-                {card.headline}
-              </h3>
-              <For each={card.items ?? []}>
-                {(item, at) => {
-                  const inner = (): JSX.Element => (
-                    <>
-                      <Show when={itemDate(item.date)}>{(date) => <time class="uf-archive-date eyebrow" datetime={dayOf(item.date)}>{date()}</time>}</Show>
-                      <span data-cms-edit={editable(`cards.${index()}.items.${at()}.title`)}>{item.title}</span>
-                      <Icon name="arrow-right-16" class="uf-archive-arrow" />
-                    </>
-                  );
-                  return (
-                    <Show when={publicHref(item.url)} fallback={<span class="uf-archive-item body-md">{inner()}</span>}>
-                      {(href) => (
-                        <a class="uf-archive-item uf-list-link body-md" href={publicHref(href())}>
-                          {inner()}
-                        </a>
-                      )}
-                    </Show>
-                  );
-                }}
-              </For>
-            </li>
-          )}
-        </For>
-      </ul>
-    </LayoutGrid>
-  );
-}
-
 /**
  * A newsletter's past issues by month, or past reports by year: a card for each, side by side in a row that scrolls.
- * With its arrow, the title folds the cards away and opens them again, with no script. From md, two buttons at the end
- * of the title row step the row by the cards in view (SIGNUP-2); on a phone it scrolls and snaps by touch.
+ * The cards are static HTML it is given as its children (ArchiveCards), and its data holds none (ISLAND-5). With its
+ * arrow, the title folds the cards away and opens them again, with no script. From md, two buttons at the end of the
+ * title row step the row by the cards in view (SIGNUP-2); on a phone it scrolls and snaps by touch. In the editor's
+ * preview a fold starts as it does on the page, and opens while the archive or a text in it is selected (SAME-4).
  */
-export default function Archive(props: { title?: string; showArrow?: boolean; showLine?: boolean; defaultState?: string; cards?: Card[]; id?: string; class?: string }) {
-  const cards = () => props.cards ?? [];
-  const track = useTrack();
+export default function Archive(props: { title?: string; showArrow?: boolean; showLine?: boolean; defaultState?: string; id?: string; class?: string; children?: JSX.Element }) {
+  let root: HTMLElement | undefined;
+  const track = useTrack({ find: () => root?.querySelector<HTMLElement>(".uf-archive-row") ?? undefined });
+  const selected = useSelected();
+  // In the editor the fold is opened here, since pressing the title also selects the archive, which opens it; pressing
+  // the title's text edits it rather than folding the cards.
+  const [opened, setOpened] = createSignal(false);
+  const onTitle = (event: MouseEvent) => {
+    if (!isEditing()) return;
+    event.preventDefault();
+    if (!(event.target as Element).closest("[data-cms-edit]")) setOpened((open) => !open);
+  };
   return (
-    <section id={props.id} class={["uf-archive", props.class]} data-line={props.showLine ? "" : undefined}>
+    <section ref={root} id={props.id} class={["uf-archive", props.class]} data-line={props.showLine ? "" : undefined}>
       <Show
         when={props.showArrow}
         fallback={
@@ -96,15 +53,15 @@ export default function Archive(props: { title?: string; showArrow?: boolean; sh
             <LayoutGrid class="uf-archive-head">
               <Bar title={props.title} caret={false} track={track} />
             </LayoutGrid>
-            <Cards cards={cards()} track={track} />
+            {props.children}
           </>
         }
       >
-        <details class="uf-archive-fold" open={props.defaultState === "expanded" || isEditing() || undefined}>
-          <LayoutGrid as="summary" class="uf-archive-head" onClick={(event) => isEditing() && event.preventDefault()}>
+        <details class="uf-archive-fold" open={props.defaultState === "expanded" || selected() || opened() || undefined}>
+          <LayoutGrid as="summary" class="uf-archive-head" onClick={onTitle}>
             <Bar title={props.title} caret track={track} />
           </LayoutGrid>
-          <Cards cards={cards()} track={track} />
+          {props.children}
         </details>
       </Show>
     </section>
