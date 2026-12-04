@@ -8,7 +8,7 @@ export interface BlockRegistry {
   nodesOf(id: string): readonly Node[];
   /** The innermost block whose root nodes contain `node`. */
   blockAt(node: Node | null): string | undefined;
-  /** The union of the block's root node boxes, in viewport coordinates. */
+  /** The union of the block's root node boxes and of what they hold directly where it reaches past them, in viewport coordinates. */
   rectOf(id: string): DOMRect | undefined;
 }
 
@@ -18,6 +18,21 @@ function boxOf(node: Node): DOMRect | undefined {
   const range = node.ownerDocument!.createRange();
   range.selectNodeContents(node);
   return range.getBoundingClientRect();
+}
+
+/**
+ * RING-2: a root's box, and the boxes of the elements directly inside it, so a block whose items reach past its edges (a
+ * list whose rows stand out from it) is outlined around them, with the page's layout as it is. Not where the root clips
+ * what it holds, and not what is placed out of the flow.
+ */
+function boxesOf(node: Node): DOMRect[] {
+  const own = boxOf(node);
+  if (!(node instanceof Element)) return own ? [own] : [];
+  const view = node.ownerDocument.defaultView;
+  const style = view?.getComputedStyle(node);
+  if (!view || !style || style.overflowX !== "visible" || style.overflowY !== "visible") return own ? [own] : [];
+  const held = [...node.children].filter((child) => !["absolute", "fixed"].includes(view.getComputedStyle(child).position)).map((child) => child.getBoundingClientRect());
+  return own ? [own, ...held] : held;
 }
 
 export function createBlockRegistry(): BlockRegistry {
@@ -44,7 +59,7 @@ export function createBlockRegistry(): BlockRegistry {
       return undefined;
     },
     rectOf(id) {
-      const boxes = (byId.get(id) ?? []).map(boxOf).filter((box): box is DOMRect => !!box && (box.width > 0 || box.height > 0));
+      const boxes = (byId.get(id) ?? []).flatMap(boxesOf).filter((box) => box.width > 0 || box.height > 0);
       if (boxes.length === 0) return undefined;
       const left = Math.min(...boxes.map((box) => box.left));
       const top = Math.min(...boxes.map((box) => box.top));
