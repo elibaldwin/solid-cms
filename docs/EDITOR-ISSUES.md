@@ -1147,6 +1147,8 @@ The owner, with the button selected on `/reports/state-of-the-union/immigration`
 
 DESC-1 (v10.57), as M83.
 
+Settled in M83: both wrappers ask one helper whether the description's plain text is empty, and the import stores no description for Builder's blank one. After the re-import the nine pages draw 4 links, each with its text.
+
 ## 97. Scripts written as strings (2026-12-04)
 
 The owner, reading `apps/usafacts/src/site/SiteHeader.tsx` at `const DISMISS`: "i was just taking a look at the code and noticed these inline scripts. how many instances of inline js are there across all the components implemented for the usafacts site? i'd much prefer these be implemented in solid code thats typecheckable, etc if possible. i'm guessing this instance on the header was in order to prevent the header from loading solid on every page, but frankly I don't think the cost of that is too high. if this file is truly the only place such inline scripts occur then it might be acceptable as a carve-out, but I don't want it as a regular pattern".
