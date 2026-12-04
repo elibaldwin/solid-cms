@@ -1020,3 +1020,16 @@ Read from the page in the owner's browser pane. The card is a `BasicCard` of typ
 
 Section 3.36 (v10.48): NEST-1, NEST-2, as M79.
 
+## 88. A button with its label on its lower edge, in columns that are stacked (2026-12-04)
+
+The owner, of `/reports/state-of-the-union/defense` on :4600, with the Columns block at the page's foot selected (`div.cms-columns`, a button "Previous: Immigration" above a link "Return to SOTU 2026 home"): "this button looks kind of broken"
+
+Read from the page in the owner's browser pane and from the stored blocks (entry `5152334107d64a8884f627ecc986cf53`).
+
+- The button (`builder-9e9bc4d2…`) has stored styles `padding-bottom: 1.25rem` and, from `md`, `padding-bottom: unset`. They are on the `a.uf-btn` itself, so from `md` the button's own bottom padding is gone: it is 39 px tall with padding 16, 24, 0 and the label on its lower edge.
+- The Columns block (`builder-7e72febf…`, two columns at a third and two thirds, 90 px apart, stacked on mobile) has stored `display: flex` and `flex-direction: column`, with its padding, radius and background. They are on `div.cms-columns`, which is the grid, so the columns are stacked at 844 px wide.
+- The link's block has stored auto margins, which push it to the right of its stacked column.
+- On live these stored styles are on a wrapper around each component. The page has no kept copy.
+
+Section 3.37 (v10.49): OWN-1, OWN-2, as M80.
+
