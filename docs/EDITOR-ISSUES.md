@@ -1020,6 +1020,8 @@ Read from the page in the owner's browser pane. The card is a `BasicCard` of typ
 
 Section 3.36 (v10.48): NEST-1, NEST-2, as M79.
 
+Settled in M79 (closed 2026-12-04): a linked card whose text holds a link is a box with a link over it and the inner link above, one whole card on the page and in the preview; the shared page sweep now fails on a link or button inside another. Two colour differences on that card are left as notes (the title and the description sentence are greyer on live).
+
 ## 88. A button with its label on its lower edge, in columns that are stacked (2026-12-04)
 
 The owner, of `/reports/state-of-the-union/defense` on :4600, with the Columns block at the page's foot selected (`div.cms-columns`, a button "Previous: Immigration" above a link "Return to SOTU 2026 home"): "this button looks kind of broken"
