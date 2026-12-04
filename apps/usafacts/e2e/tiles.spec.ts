@@ -1,7 +1,10 @@
 import { execFileSync } from "node:child_process";
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import { basename, dirname } from "node:path";
 import type { Frame, Page, Route } from "@playwright/test";
+import { keptFile } from "@cms/host/remote";
 import { e2eDatabase, expect, openEditor, test } from "@cms/e2e";
-import { pageHosts } from "../src/hosts";
+import { CHART_DATA, pageHosts } from "../src/hosts";
 
 // The cards, charts and lists of the basic pages (group B) on invented content: what each links to, and the parts that
 // work with no script; the interactive charts step through their charts and ask only the hosts on the list.
@@ -90,6 +93,41 @@ test("SPOT-1: in the editor's preview a spotlight card draws its chart as the pa
   await frame.locator("#spot-embed").scrollIntoViewIfNeeded();
   await expect(frame.locator("#spot-embed iframe")).toHaveAttribute("src", "https://flo.uri.sh/visualisation/6666666/embed?auto=1");
   expect(await frame.locator("#spot-embed .uf-scaled-chart").evaluate((element) => (element as HTMLElement).inert)).toBe(true);
+});
+
+test("SPOT-2: a spotlight's chart picked by its data address is read on the server from the kept copy, and a chart that can't be drawn says so at the text's size, with nothing to press", async ({ page }) => {
+  const remote = "https://staticweb.usafacts.org/flourish/invented-tide heights-us_chart_1.json";
+  const file = keptFile(CHART_DATA.dir, remote);
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, JSON.stringify({ template: "@flourish/scatter", version: "1", data: { data: [{ Tide: "Spring", Height: 3.2 }] } }));
+  try {
+    const hosts = await otherHosts(page);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/shore/spotlight-remote");
+    // The chart is handed this origin's address of the kept copy, never the remote one.
+    const html = await page.content();
+    expect(html).toContain(`${CHART_DATA.servedAt}/${basename(file)}`);
+    expect(html).not.toContain("staticweb.usafacts.org");
+    expect(hosts).not.toContain("staticweb.usafacts.org");
+    // With no key here it can't be drawn: the line isn't scaled with the chart, and offers no "Try again".
+    const pane = page.locator("#spot-remote .uf-spotlight-chart");
+    const line = pane.locator(".uf-chart-failed");
+    await expect(line).toBeVisible();
+    expect(await pane.locator(".uf-scaled-chart-content").evaluate((element) => getComputedStyle(element).transform)).toBe("none");
+    const [lineBox, scaledBox] = await Promise.all([line.boundingBox(), pane.locator(".uf-scaled-chart").boundingBox()]);
+    expect(Math.round(lineBox!.width)).toBe(Math.round(scaledBox!.width));
+    await expect(line.getByRole("button", { name: "Try again" })).toBeHidden();
+  } finally {
+    await rm(file, { force: true });
+  }
+});
+
+test("SPOT-3: a spotlight of an answer links to the answer and draws its title, with the description the import gave it", async ({ page }) => {
+  await page.goto("/shore/spotlights");
+  const card = page.locator("#spot-answer");
+  await expect(card.getByRole("link")).toHaveAttribute("href", "/answers/tides/port-wren");
+  await expect(card.getByRole("heading", { level: 3 })).toHaveText("How high do the tides run in Port Wren?");
+  await expect(card.locator(".uf-spotlight-description")).toHaveText("Spring tides run highest.");
 });
 
 test("MARK-1: a highlight on words with a size of their own is as tall as them, one highlight, on the page, in the preview and while the text is edited", async ({ page }) => {

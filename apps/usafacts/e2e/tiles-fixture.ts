@@ -133,6 +133,9 @@ await put("article-page", 13, {
   updatedTimestamp: "2026-04-02T07:00:00.000Z",
   blocks: [],
 });
+// SPOT-3: an answer a spotlight can point at, with the description the import fills from Builder's copy.
+await put("question", 15, { shortName: "Tide height", question: "How high do the tides run?", category: id(14) });
+await put("answer-page", 16, { title: "How high do the tides run in Port Wren?", path: "/answers/tides/port-wren", question: id(15), category: id(14), answerCard: { title: "Four meters at the spring tide." } });
 const spotlight = (key: string, props: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({ id: key, type: "SpotlightArticle", props: { page: id(13), ...props }, ...extra });
 await page(22, "Spotlights", "/shore/spotlights", [
   // WRAP-1: a title long enough to fill its column beside the picture.
@@ -160,5 +163,11 @@ await page(22, "Spotlights", "/shore/spotlights", [
   spotlight("spot-embed", { chart: { kind: "flourish-embed", flourishId: "6666666", flourishType: "visualisation", title: "Tide tables" } }),
   spotlight("spot-datawrapper", { chart: { kind: "datawrapper", embedScript: dataScript("SpDw1"), title: "Tide gauges" }, chartImage: { asset: id(1) } }, { styles: { lg: { display: { raw: "flex" } } } }),
   spotlight("spot-image", { chartTitle: "Tide charts", chartImage: { asset: id(1) } }),
+  spotlight("spot-answer", { page: id(16), description: "Spring tides run highest.", chartImage: { asset: id(1) } }),
+]);
+// SPOT-2: a spotlight that picked a chart by its data address, on a page of its own: its test keeps the data first, so
+// the server never asks the remote host for it.
+await page(23, "Spotlight by address", "/shore/spotlight-remote", [
+  spotlight("spot-remote", { chart: { kind: "flourish", remoteJsonUrl: "https://staticweb.usafacts.org/flourish/invented-tide heights-us_chart_1.json", sourceBlockId: "abc", title: "Tide heights" } }),
 ]);
 await db.close();

@@ -19,6 +19,26 @@ const richText = {
 const starter = starterBlocks({ richText, remoteImages: true });
 
 /** The starter's rich text, with Builder's notes on words in it (annotations). */
+// A chart picked from a page, drawn live (IMP-9, SPOT-2). A Flourish chart's data address is read on the server, as an
+// answer page's own chart's is.
+const pickedChart = (options: { label: string; help: string }) =>
+  f.object(
+    {
+      kind: f.select(["flourish", "flourish-embed", "datawrapper"], { label: "Kind" }),
+      title: f.text({ label: "Title" }),
+      json: f.json({ label: "Flourish chart (JSON)" }),
+      remoteJsonUrl: f.external("flourish", { label: "Flourish chart data address" }),
+      id: f.number({ label: "Flourish ID" }),
+      flourishId: f.text({ label: "Flourish embed ID" }),
+      flourishType: f.select(["story", "visualisation"], { label: "Flourish embed kind" }),
+      embedScript: f.text({ label: "Datawrapper embed code" }),
+      hideHeaderFooter: f.boolean({ label: "Hide Datawrapper's header and footer" }),
+      hideLogo: f.boolean({ label: "Hide Datawrapper's logo" }),
+      sourceBlockId: f.text({ label: "Picked from block", help: "The block on the page the chart was picked from." }),
+    },
+    options,
+  );
+
 const richTextBlock = component(deferred(() => import("../components/text/RichTextBlock")), {
   name: "RichText",
   mode: "static",
@@ -1495,21 +1515,7 @@ export const imported = [
       // LEGACY-3: what live's featured-visualization.tsx reads: the page it leads to when no address is set, and a chart drawn in place of the image.
       page: f.ref("article-page", { select: { path: true, title: true }, label: "Page", help: "Where it leads when no destination is set." }),
       // IMP-9: the chart is drawn live, and a Flourish chart's data address is read on the server as an answer page's is.
-      chart: f.object(
-        {
-          kind: f.select(["flourish", "flourish-embed", "datawrapper"], { label: "Kind" }),
-          title: f.text({ label: "Title" }),
-          json: f.json({ label: "Flourish chart (JSON)" }),
-          remoteJsonUrl: f.external("flourish", { label: "Flourish chart data address" }),
-          id: f.number({ label: "Flourish ID" }),
-          flourishId: f.text({ label: "Flourish embed ID" }),
-          flourishType: f.select(["story", "visualisation"], { label: "Flourish embed kind" }),
-          embedScript: f.text({ label: "Datawrapper embed code" }),
-          hideHeaderFooter: f.boolean({ label: "Hide Datawrapper's header and footer" }),
-          hideLogo: f.boolean({ label: "Hide Datawrapper's logo" }),
-        },
-        { label: "Chart", help: "A chart picked from the page, drawn live in place of the image." },
-      ),
+      chart: pickedChart({ label: "Chart", help: "A chart picked from the page, drawn live in place of the image." }),
     },
   }),
   component(deferred(() => import("../components/cards/Featurette")), {
@@ -3250,11 +3256,10 @@ export const imported = [
     mode: "static",
     group: "Content",
     props: {
-      page: f.ref("article-page", { select: { title: true, path: true, description: true } }),
-      chart: f.json({
-        label: "Chart from page",
-        help: "Pick a chart from the selected page. Rendered non-interactively.",
-      }),
+      // SPOT-3: an article, or an answer, as live's cards spotlight either. An answer has no description of its own: the
+      // import fills the card's from the copy Builder kept with the reference.
+      page: f.refAny(["article-page", "answer-page"], { select: { "article-page": { title: true, path: true, description: true }, "answer-page": { title: true, path: true } } }),
+      chart: pickedChart({ label: "Chart from page", help: "A chart picked from the selected page, drawn in the card. It can't be clicked." }),
       title: f.text({ label: "Title override", help: "Optional. Defaults to the selected page’s title." }),
       description: f.multiline({
         label: "Description",
