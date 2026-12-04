@@ -152,6 +152,14 @@ test("PROSE-2: a paragraph with nothing in it, an empty styled mark alone among 
   expect(shape("<p>a</p><p><br></p><p>b</p>")).toEqual(["paragraph", "blank", "paragraph"]);
 });
 
+test("PROSE-6: a heading with nothing in it, white space or an empty styled mark alone, draws nothing and is left out; one that holds a line break is a line", () => {
+  expect(shape("<p>a</p><h3></h3><p>b</p>")).toEqual(["paragraph", "paragraph"]);
+  expect(shape('<p>a</p><h4><strong class="ql-size-large"></strong></h4><p>b</p>')).toEqual(["paragraph", "paragraph"]);
+  expect(shape("<p>a</p><h2> </h2><p>b</p>")).toEqual(["paragraph", "heading", "paragraph"]);
+  expect(convert("<p>a</p><h3><br></h3>").doc!.content).toEqual([{ type: "paragraph", content: [{ type: "text", text: "a" }] }, { type: "heading", attrs: { level: 3 } }]);
+  expect(convert("<h3>a<br>b</h3>").doc!.content).toEqual([{ type: "heading", attrs: { level: 3 }, content: [{ type: "text", text: "a" }, { type: "hardBreak" }, { type: "text", text: "b" }] }]);
+});
+
 test("DESC-1: Quill's empty field, a blank line or a line of spaces, is no document; one with text or an image is", () => {
   for (const html of ["<p><br/></p>", "<p>   </p>", "<p><br></p><p>&nbsp;</p>", "<h2> </h2>"]) expect(convert(html).doc).toBeUndefined();
   expect(shape("<p><br></p><p>Text</p>")).toEqual(["blank", "paragraph"]);

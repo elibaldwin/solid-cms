@@ -256,9 +256,13 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
       } else if (/^h[1-6]$/.test(tag)) {
         const level = Number(tag[1]);
         const allowed = styles.headings ?? [2, 3, 4];
-        const content: Inline[] = [];
-        inline(node.childNodes ?? [], [], content, true);
-        if (allowed.includes(level as never)) out.push(indented(node, { type: "heading", attrs: { level }, content }));
+        const drawn: Inline[] = [];
+        inline(node.childNodes ?? [], [], drawn, true);
+        // PROSE-6: as a paragraph is (PROSE-2), a heading with nothing in it, an empty styled mark alone among it, draws
+        // nothing on live and is left out. Live's text is pre-wrap, so one that holds white space or a line break is a line.
+        if (drawn.length === 0) continue;
+        const content = drawn.length === 1 && drawn[0]!.type === "hardBreak" ? [] : drawn;
+        if (allowed.includes(level as never)) out.push(indented(node, content.length > 0 ? { type: "heading", attrs: { level }, content } : { type: "heading", attrs: { level } }));
         else {
           options.leftover(`heading ${level}`);
           out.push(indented(node, paragraph(content)));
