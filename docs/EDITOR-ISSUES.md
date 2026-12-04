@@ -1031,5 +1031,5 @@ Read from the page in the owner's browser pane and from the stored blocks (entry
 - The link's block has stored auto margins, which push it to the right of its stacked column.
 - On live these stored styles are on a wrapper around each component. The page has no kept copy.
 
-Section 3.37 (v10.49): OWN-1, OWN-2, as M80.
+Section 3.37 (v10.49): STORED-1, STORED-2, as M80.
 
