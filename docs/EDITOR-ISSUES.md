@@ -1165,3 +1165,29 @@ Everything else a page carries in a script tag is data (JSON-LD, the islands' da
 TYPED-1 and TYPED-2 (v10.58), as M84.
 
 Settled in M84: the four are typed code (a header island, a dropdown island, a module for the dialogs' closing motion), every page loads the client script, and `check` fails on a script written as a string, with no exceptions.
+
+## 98. A text moves when it is clicked to edit: an empty heading (2026-12-04)
+
+The owner, with the empty `h3` selected in the Rich text under "1. Open the install page" on `/claude-connector`, in the editor: "this particular rich text block has layout shift when clicking to edit. it looks like maybe it's because there's an empty h3/newline above the text in the block that doesn't get rendered normally but does when inline editing?"
+
+It is that. Measured at 1295 and in the editor:
+
+- Builder holds `<h3></h3><p>…</p>`; the import keeps it as a heading with no content, then the paragraph.
+- On the page the empty `h3` is 0 high with no margins, and the text starts 20 px under the section's heading. Live's kept copy is the same: 0 high, 20 px.
+- While editing, ProseMirror puts its trailing break in the empty heading, which is then 36 px high, and the text starts 56 px under the heading: a 36 px jump.
+- An empty paragraph doesn't jump: the import leaves out a paragraph that draws nothing on live (PROSE-2), and one made in the editor is a line on the page (`p:empty`, a line high).
+- Published pages hold 262 headings with no content on 76 pages: 202 on 52 answers, 36 on 12 basic pages, 20 on 10 articles, 4 on 2 explainers.
+
+PROSE-6 and SAME-5 (v10.59), as M85.
+
+## 99. The outline around an accordion item's text while it is edited (2026-12-04)
+
+The owner, with the editing element selected in the fourth item of the Dropdown list on `/claude-connector` ("What is USAFacts?"): "there's kind of an odd focus outline on this text when editing it within the accordion component".
+
+Measured in the editor's preview:
+
+- The dashed outline (1 px, 1 px out) is drawn around the element being edited, `.uf-dropdown-body`, which is the item's whole body: 884 wide with a padding of 16, 20 and 48 px. The text inside is 844 wide.
+- So the dashed box starts 20 px left of the text, ends 20 px right of it and takes in 48 px of empty space under it. A Rich text block's has no padding, and its dashed box sits on the text.
+- Beside it, and mine, not the owner's words: the selected block's blue outline is the list's own box, 844 wide, and the items reach 20 px past it on each side. Its left line runs down the first letters of every item and its right line through the chevrons.
+
+RING-1 and RING-2 (v10.59), as M85.
