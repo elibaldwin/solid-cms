@@ -155,6 +155,7 @@ test("PROSE-2: a paragraph with nothing in it, an empty styled mark alone among 
 test("DESC-1: Quill's empty field, a blank line or a line of spaces, is no document; one with text or an image is", () => {
   for (const html of ["<p><br/></p>", "<p>   </p>", "<p><br></p><p>&nbsp;</p>", "<h2> </h2>"]) expect(convert(html).doc).toBeUndefined();
   expect(shape("<p><br></p><p>Text</p>")).toEqual(["blank", "paragraph"]);
+  expect(htmlToDoc("<p><br/></p>", { styles: {}, tokens, themes: new Set(), assets: new Set(), leftover: () => {}, keepBlank: true })).toEqual({ type: "doc", content: [{ type: "paragraph" }] });
   expect(convert(`<p><br></p><img src="https://cdn.builder.io/api/v1/image/assets%2F0123abcd%2F${"a".repeat(32)}">`).doc!.content.map((node) => node.type)).toEqual(["paragraph", "image"]);
 });
 

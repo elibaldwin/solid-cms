@@ -493,6 +493,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
       assets,
       leftover: (kind) => notesTo.add(`richtext.${kind}`, "lossy", `rich text: ${kind}, left out`, scope.entry, path === undefined ? undefined : { entry: scope.entry, path }),
       droppedStyle: (property, value) => dropStyle(scope, path, property, value),
+      ...(field.options.required ? { keepBlank: true } : {}),
       ...(large && huge && huge in (config.tokens as object) ? { large: huge } : {}),
     });
   };

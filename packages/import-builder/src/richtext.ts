@@ -31,6 +31,8 @@ export interface RichTextOptions {
   leftover(kind: string): void;
   /** PROSE-4: called once per inline style property the conversion doesn't keep, with its value. */
   droppedStyle?(property: string, value: string): void;
+  /** Keeps a document of blank lines, for a field that must hold one (DESC-1). */
+  keepBlank?: boolean;
   /**
    * A size token for the text live draws large (.richTextLarge > p and > ul > li) over a size its block stores: given
    * to the text of each paragraph at the top that holds no size of its own, and of each list item. Bare text has none.
@@ -359,5 +361,5 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
   // DESC-1: blank lines and nothing else, Quill's empty field, are no document, as live reads them.
   const lines = (node: { type: string; content?: unknown[] }): boolean => ["paragraph", "heading", "hardBreak", "text"].includes(node.type) && ((node.content ?? []) as { type: string }[]).every(lines);
   const doc = { type: "doc" as const, content };
-  return holdsText(doc) || !content.every(lines) ? doc : undefined;
+  return content.length > 0 && (options.keepBlank || holdsText(doc) || !content.every(lines)) ? doc : undefined;
 }
