@@ -1,7 +1,10 @@
+import { rmSync } from "node:fs";
 import { auditDir, conflicts, readRecords } from "./audit";
+import { remoteRun } from "./config";
 
 /** TEST-7: fails the run when specs that run side by side change an entry another of them changes or reads. */
 export default function teardown(): void {
+  rmSync(remoteRun().dir, { recursive: true, force: true });
   const dir = auditDir();
   if (!dir) return;
   const found = conflicts(readRecords(dir));

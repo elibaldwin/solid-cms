@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { keptFile } from "@cms/host/remote";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { keptDir, keptFile } from "@cms/host/remote";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, dirname } from "node:path";
 import type { BrowserContext, Page, Route } from "@playwright/test";
 import { e2eDatabase, expect, openEditor, previewAgainstPage, test } from "@cms/e2e";
@@ -333,7 +333,7 @@ test("COMP-2: a page with no chart loads no script", async ({ page }) => {
 
 test("CHART-8: a remote chart's kept data is an asset of this origin: the page doesn't carry it, and this origin serves the kept copy without asking the remote host", async ({ page, request }) => {
   const remote = "https://staticweb.usafacts.org/flourish/invented-neap-tides.json";
-  const file = keptFile(CHART_DATA.dir, remote);
+  const file = keptFile(keptDir(CHART_DATA.dir), remote);
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, JSON.stringify({ template: "@flourish/line-bar-pie", version: "1", data: { data: [{ Tide: "Neap", Height: 2.1 }] } }));
   try {
@@ -350,6 +350,14 @@ test("CHART-8: a remote chart's kept data is an asset of this origin: the page d
   } finally {
     await rm(file, { force: true });
   }
+});
+
+test("CHART-8: the run's servers read a remote chart's data from a stand-in, into kept copies of the run's own, and ask no host for it", async () => {
+  // The e2e config gives the servers a folder for the copies that the run's set-up empties, and a stand-in for every host.
+  expect(process.env.CMS_REMOTE_DIR).toMatch(/[\\/]\.data[\\/]e2e-remote-[^\\/]+[\\/]kept$/);
+  // The pages above were drawn before CHART-8 kept the fixture's remote chart, so the server read it, from the stand-in.
+  const asked = (await readFile(process.env.CMS_REMOTE_STANDIN!, "utf8")).split("\n").filter(Boolean);
+  expect(asked).toContain("https://staticweb.usafacts.org/flourish/invented-neap-tides.json");
 });
 
 test.describe("SLIDE-1, STATUS-1: a carousel of charts and an update status", () => {

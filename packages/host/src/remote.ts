@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { appendFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 import type { ExternalSource } from "@cms/core/server";
 
 export interface RemoteJsonOptions {
@@ -24,6 +24,24 @@ export interface RemoteJsonOptions {
   servedAt?: string;
 }
 
+/**
+ * A test run's own folder for the kept copies (CMS_REMOTE_DIR), which the e2e config gives its servers, empty at the
+ * run's start. Elsewhere, the folder the app names.
+ */
+export const keptDir = (dir: string) => process.env.CMS_REMOTE_DIR ?? dir;
+
+/**
+ * A test run's stand-in for every remote host (CMS_REMOTE_STANDIN, which the e2e config sets): no host is asked. Each
+ * address it is asked for is written to its file, one a line, and answered as missing.
+ */
+function standIn(log: string) {
+  return async (url: string) => {
+    await mkdir(dirname(log), { recursive: true });
+    await appendFile(log, `${url}\n`);
+    return new Response(null, { status: 404 });
+  };
+}
+
 const KEPT_NAME = /^[\w-]+-[0-9a-f]{16}\.json$/;
 
 /**
@@ -35,7 +53,7 @@ export async function keptJsonResponse(dir: string, servedAt: string, pathname: 
   const name = pathname.slice(servedAt.length + 1);
   if (!KEPT_NAME.test(name)) return undefined;
   try {
-    const body = await readFile(join(dir, name));
+    const body = await readFile(join(keptDir(dir), name));
     return new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=3600" } });
   } catch {
     return undefined;
@@ -59,7 +77,9 @@ export function remoteJsonSource(options: RemoteJsonOptions): ExternalSource {
   const timeoutMs = options.timeoutMs ?? 20_000;
   const retryMs = options.retryMs ?? 10 * 60_000;
   const maxBytes = options.maxBytes ?? 8 * 1024 * 1024;
-  const fetchJson = options.fetch ?? ((url: string, init: RequestInit) => fetch(url, init));
+  const dir = keptDir(options.dir);
+  const stand = process.env.CMS_REMOTE_STANDIN;
+  const fetchJson = stand ? standIn(stand) : (options.fetch ?? ((url: string, init: RequestInit) => fetch(url, init)));
   const hosts = new Set(options.hosts);
   const failedUntil = new Map<string, number>();
   const reading = new Map<string, { read: Promise<unknown>; waitedOut: boolean }>();
@@ -76,7 +96,7 @@ export function remoteJsonSource(options: RemoteJsonOptions): ExternalSource {
 
   async function kept(url: string): Promise<unknown> {
     try {
-      return JSON.parse(await readFile(keptFile(options.dir, url), "utf8")) as unknown;
+      return JSON.parse(await readFile(keptFile(dir, url), "utf8")) as unknown;
     } catch {
       return undefined;
     }
@@ -92,8 +112,8 @@ export function remoteJsonSource(options: RemoteJsonOptions): ExternalSource {
         if (text.length > maxBytes) throw new Error(`it is larger than ${maxBytes} bytes`);
         const value = JSON.parse(text) as unknown;
         if (typeof value !== "object" || value === null) throw new Error("it isn't a JSON object");
-        const file = keptFile(options.dir, url);
-        await mkdir(options.dir, { recursive: true });
+        const file = keptFile(dir, url);
+        await mkdir(dir, { recursive: true });
         await writeFile(`${file}.part`, text);
         await rename(`${file}.part`, file);
         if (entry.waitedOut) for (const watcher of watchers) watcher([url]);
@@ -137,7 +157,7 @@ export function remoteJsonSource(options: RemoteJsonOptions): ExternalSource {
         ids.map(async (id) => {
           const value = await answer(id);
           if (value === undefined) return;
-          answers[id] = options.servedAt ? { href: `${options.servedAt}/${basename(keptFile(options.dir, id))}` } : value;
+          answers[id] = options.servedAt ? { href: `${options.servedAt}/${basename(keptFile(dir, id))}` } : value;
         }),
       );
       return answers;

@@ -1,9 +1,9 @@
 import { createTaggedCache, externalTag } from "@cms/core/server";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, expect, test } from "vitest";
-import { keptJsonResponse, remoteJsonSource, type RemoteJsonOptions } from "./remote";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { keptFile, keptJsonResponse, remoteJsonSource, type RemoteJsonOptions } from "./remote";
 import { watchSources, type CachedPage } from "./site";
 
 // CHART-8: a remote chart's data is read on the server, kept, and never holds up a page. The remote host here is a
@@ -97,4 +97,31 @@ test("CHART-8: served at an address of this origin, a page gets the kept copy's 
   expect(await keptJsonResponse(dir, "/chart-data", "/chart-data/../secret.json")).toBeUndefined();
   expect(await keptJsonResponse(dir, "/chart-data", "/elsewhere/chart.json")).toBeUndefined();
   expect(requests).toEqual([]);
+});
+
+test("CHART-8: in a test run no host is asked: each address goes to the stand-in, which keeps nothing, and the copies are the run's own", async () => {
+  const [asked, kept] = [join(dir, "asked.log"), join(dir, "kept")];
+  const fetched: string[] = [];
+  const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    fetched.push(String(input));
+    throw new Error("A host was asked.");
+  });
+  process.env.CMS_REMOTE_STANDIN = asked;
+  process.env.CMS_REMOTE_DIR = kept;
+  try {
+    const source = () => remoteJsonSource({ dir: join(dir, "app"), hosts: ["charts.example"], waitMs: 100, fetch: stand });
+    expect(await source().resolve([chart(9)])).toEqual({});
+    expect(fetched).toEqual([]);
+    expect(requests).toEqual([]);
+    expect(await readFile(asked, "utf8")).toBe(`${chart(9)}\n`);
+    expect(await readdir(kept).catch(() => [])).toEqual([]);
+    await mkdir(kept);
+    await writeFile(keptFile(kept, chart(10)), '{"data":{"rows":[10]}}');
+    expect(await source().resolve([chart(10)])).toEqual({ [chart(10)]: { data: { rows: [10] } } });
+    expect(fetched).toEqual([]);
+  } finally {
+    spy.mockRestore();
+    delete process.env.CMS_REMOTE_STANDIN;
+    delete process.env.CMS_REMOTE_DIR;
+  }
 });

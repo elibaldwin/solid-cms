@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { basename, dirname } from "node:path";
 import type { Frame, Page, Route } from "@playwright/test";
-import { keptFile } from "@cms/host/remote";
+import { keptDir, keptFile } from "@cms/host/remote";
 import { describeNested, nestedControls } from "@cms/e2e/nested";
 import { e2eDatabase, expect, openEditor, test } from "@cms/e2e";
 import { CHART_DATA, pageHosts } from "../src/shared/hosts";
@@ -98,7 +98,7 @@ test("SPOT-1: in the editor's preview a spotlight card draws its chart as the pa
 
 test("SPOT-2: a spotlight's chart picked by its data address is read on the server from the kept copy, and a chart that can't be drawn says so at the text's size, with nothing to press", async ({ page }) => {
   const remote = "https://staticweb.usafacts.org/flourish/invented-tide heights-us_chart_1.json";
-  const file = keptFile(CHART_DATA.dir, remote);
+  const file = keptFile(keptDir(CHART_DATA.dir), remote);
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, JSON.stringify({ template: "@flourish/scatter", version: "1", data: { data: [{ Tide: "Spring", Height: 3.2 }] } }));
   try {

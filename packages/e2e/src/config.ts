@@ -1,4 +1,5 @@
 import { defineConfig, devices, type PlaywrightTestConfig, type Project } from "@playwright/test";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** The checks every app runs, from this package's specs (ACCESS-2, and the site-quality suite). */
@@ -37,6 +38,16 @@ export interface CmsPlaywrightOptions {
 export const e2eDatabase = (app: string, project: string) =>
   `${process.env.CMS_TEST_SERVER ?? "postgres://cms:cms@localhost:54329"}/cms_${app}_e2e_${process.env.CMS_RUN_ID ? `${process.env.CMS_RUN_ID}_` : ""}${{ story: "dev", pages: "prod", shared: "prod" }[project] ?? project}`;
 
+/**
+ * CHART-8: a run's servers ask no remote host for data. A stand-in answers every address and writes it to `asked`, and
+ * what is kept goes in `kept`, a folder of the run's own that its set-up empties (CMS_REMOTE_DIR, CMS_REMOTE_STANDIN in
+ * @cms/host/remote).
+ */
+export const remoteRun = () => {
+  const dir = join(process.cwd(), ".data", `e2e-remote-${process.env.CMS_RUN_ID ?? "solo"}`);
+  return { dir, kept: join(dir, "kept"), asked: join(dir, "asked.log") };
+};
+
 /** How far this run of verify moves every port, so two runs on one machine don't meet (TEST-2). */
 const portOffset = () => Number(process.env.CMS_PORT_OFFSET ?? 0);
 /** The app's environment with every `*_PORT` moved too: the ports of its mock services. */
@@ -73,6 +84,11 @@ export function defineCmsPlaywrightConfig(options: CmsPlaywrightOptions): Playwr
   const dist = process.env.CMS_RUN_ID ? `dist/e2e-${process.env.CMS_RUN_ID}` : "dist";
   // The specs that read the build find it here.
   process.env.CMS_E2E_DIST = dist;
+  // The specs that keep a copy put it where the servers read it.
+  const remote = remoteRun();
+  process.env.CMS_REMOTE_DIR = remote.kept;
+  process.env.CMS_REMOTE_STANDIN = remote.asked;
+  const remoteEnv = { CMS_REMOTE_DIR: remote.kept, CMS_REMOTE_STANDIN: remote.asked };
   // What each test changed and read, checked after the run (TEST-7).
   process.env.CMS_E2E_AUDIT ??= `test-results/.data-audit-${process.env.CMS_RUN_ID ?? "solo"}`;
   return defineConfig({
@@ -91,7 +107,7 @@ export function defineCmsPlaywrightConfig(options: CmsPlaywrightOptions): Playwr
       {
         command: `bun run db:reset && bun --bun vite --port ${ports.dev} --strictPort`,
         // CMS_EXPLAIN_TAGS: responses say what each of their cache tags stands for (x-cms-tags), which the tests read.
-        env: { DATABASE_URL: e2eDatabase(options.app, "dev"), CMS_EXPLAIN_TAGS: "1", ...moved(options.env?.dev) },
+        env: { DATABASE_URL: e2eDatabase(options.app, "dev"), CMS_EXPLAIN_TAGS: "1", ...remoteEnv, ...moved(options.env?.dev) },
         port: ports.dev,
         reuseExistingServer: false,
         timeout,
@@ -102,7 +118,7 @@ export function defineCmsPlaywrightConfig(options: CmsPlaywrightOptions): Playwr
             {
               // A run of verify builds into a directory of its own, and serves that build (TEST-2).
               command: `bun run db:reset && bun run build && bun ${dist}/server/node.js`,
-              env: { PORT: String(ports.prod), DATABASE_URL: e2eDatabase(options.app, "prod"), CMS_EXPLAIN_TAGS: "1", ...moved(options.env?.prod) },
+              env: { PORT: String(ports.prod), DATABASE_URL: e2eDatabase(options.app, "prod"), CMS_EXPLAIN_TAGS: "1", ...remoteEnv, ...moved(options.env?.prod) },
               port: ports.prod,
               reuseExistingServer: false,
               timeout,
