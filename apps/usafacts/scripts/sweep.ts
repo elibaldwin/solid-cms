@@ -12,10 +12,11 @@ import config from "../cms.config";
 import { markupFrames, pageHosts, rawHtmlHosts } from "../src/hosts";
 import { isTrackingHref, isWrappedHref } from "../src/links";
 import { readSideways, type Sideways } from "./fidelity/sideways";
+import { describeNested, nestedControls } from "@cms/e2e/nested";
 
 // COVER-4: the render sweep, run by hand. One page for each distinct set of components a page type uses, requested
 // from a production build. It fails on a status other than 200, an error in the server's log or a console error in
-// the browser, and lists every host the pages requested (QUIET-1) and the hosts named by stored HTML (QUIET-2). A
+// the browser, a link or a control inside a link or a button in the HTML as sent (NEST-1), and lists every host the pages requested (QUIET-1) and the hosts named by stored HTML (QUIET-2). A
 // request to a host that isn't on the app's list (src/hosts.ts) fails the page; a console error from another site's
 // frame (a drawn chart's) is listed, and isn't one.
 //   bun run sweep                          builds, serves the build on the import, and sweeps
@@ -147,6 +148,8 @@ interface Visit {
   droppedStyles: string[];
   /** Images that loaded to nothing, or whose address still holds a placeholder the import kept. */
   brokenImages: string[];
+  /** NEST-1: links and controls inside a link or a button in the HTML as sent, by what holds them. */
+  nested: string[];
   /** MATCH-9: at 390, how far the page is wider than the screen, and the outermost element past its edge. */
   sideways?: Sideways;
 }
@@ -194,7 +197,7 @@ try {
     }
   };
   const visit = async (context: Awaited<ReturnType<Browser["newContext"]>>, group: SetGroup): Promise<Visit> => {
-    const result: Visit = { type: group.type, path: group.path, components: group.components, pagesWithThisSet: group.pages, status: null, ms: 0, timedOut: false, unsettled: false, consoleErrors: [], serverErrors: [], writes: [], hosts: [], outside: [], frameErrors: [], wrapped: [], tracked: [], links: [], missingIcons: [], droppedStyles: [], brokenImages: [] };
+    const result: Visit = { type: group.type, path: group.path, components: group.components, pagesWithThisSet: group.pages, status: null, ms: 0, timedOut: false, unsettled: false, consoleErrors: [], serverErrors: [], writes: [], hosts: [], outside: [], frameErrors: [], wrapped: [], tracked: [], links: [], missingIcons: [], droppedStyles: [], brokenImages: [], nested: [] };
     const hosts = new Set<string>();
     const page = await context.newPage();
     page.on("request", (request) => {
@@ -230,6 +233,7 @@ try {
     try {
       const response = await page.goto(base + group.path, { waitUntil: "load", timeout: pageTimeout });
       result.status = response?.status() ?? null;
+      result.nested = response ? describeNested(nestedControls(await response.text())) : [];
       result.unsettled = (await settle(page, 10_000)).timedOut;
       const hrefs = await page.locator("a[href]").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
       result.wrapped = hrefs.filter(isWrappedHref);
@@ -336,6 +340,7 @@ const failures = {
   sideways: visits.filter((visit) => (visit.sideways?.over ?? 0) > 0),
   images: visits.filter((visit) => visit.brokenImages.length > 0),
   styles: visits.filter((visit) => visit.droppedStyles.length > 0),
+  nested: visits.filter((visit) => visit.nested.length > 0),
 };
 const linkList = [...linkStatus].map(([link, answer]) => ({ link, ...answer, pages: linkPages.get(link)!.length, firstPage: [...linkPages.get(link)!].sort()[0]! }));
 const redirectedLinks = linkList.filter((each) => each.status !== 200 && (each.end === 200 || each.end === "elsewhere"));
@@ -389,6 +394,7 @@ const summary = [
   `- pages wider than a 390 px screen (MATCH-9): ${failures.sideways.length}${failures.sideways.length ? ` (first: ${failures.sideways[0]!.path}: ${failures.sideways[0]!.sideways!.over} px, ${failures.sideways[0]!.sideways!.culprit ?? "nothing found past the edge"})` : ""}`,
   `- pages whose blocks' stored styles weren't drawn (their class missing): ${failures.styles.length}${failures.styles.length ? ` (${[...new Set(failures.styles.flatMap((visit) => visit.droppedStyles))].join(", ")}; first: ${failures.styles[0]!.path})` : ""}`,
   `- pages with an image that loaded to nothing or keeps a placeholder: ${failures.images.length}${failures.images.length ? ` (first: ${failures.images[0]!.path}: ${failures.images[0]!.brokenImages[0]})` : ""}`,
+  `- pages with a link or a control inside a link or a button (NEST-1): ${failures.nested.length}${failures.nested.length ? ` (${[...new Set(failures.nested.flatMap((visit) => visit.nested.map((said) => said.replace(/ \(\d+\)$/, ""))))].join("; ")}; first: ${failures.nested[0]!.path})` : ""}`,
   `- links to this site: ${linkList.length} distinct, ${linkList.length - brokenLinks.length - redirectedLinks.length} answer 200, ${redirectedLinks.filter((each) => each.end === 200).length} redirected to a page that answers 200${redirectedLinks.some((each) => each.end === "elsewhere") ? `, ${redirectedLinks.filter((each) => each.end === "elsewhere").length} redirected to another site (not followed)` : ""}; not working: ${brokenLinks.filter((each) => each.status >= 300 && each.status < 400).length} redirect to what doesn't answer 200, ${brokenLinks.filter((each) => each.status === 404).length} answer 404, ${brokenLinks.filter((each) => each.status !== 404 && (each.status < 300 || each.status >= 400)).length} answer otherwise`,
   ...brokenLinks.slice(0, 40).map((each) => `  - ${each.link}: ${each.status}${each.location ? ` to ${each.location}${each.end === undefined ? "" : `, which answers ${each.end}`}` : ""}, on ${each.pages} page${each.pages === 1 ? "" : "s"} (${each.firstPage})`),
   ...(brokenLinks.length > 40 ? [`  - and ${brokenLinks.length - 40} more, in result.json`] : []),

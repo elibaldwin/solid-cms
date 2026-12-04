@@ -7,6 +7,7 @@ import { CONTROLS, contrastFailures, describeFailure, forceState } from "../src/
 import { canonical, openEditor } from "../src/editor";
 import { expect, test } from "../src/fixtures";
 import { crampedControls, misalignedLists, touchingRows } from "../src/layout";
+import { describeNested, nestedControls } from "../src/nested";
 
 // The page sweep every demo runs on its production build (GATE-4): each page is loaded once per scheme and width,
 // and every check runs on that load, each a soft assertion so that every failing check is reported.
@@ -74,6 +75,8 @@ function withImports(manifest: Manifest, key: string, into = new Set<string>()):
 
 interface Visit {
   page: Page;
+  /** The page's HTML as the server sent it, before the browser's parser took apart what it can't nest. */
+  html: string;
   requests: { type: string; path: string; origin: string }[];
   problems: string[];
   close(): Promise<void>;
@@ -93,9 +96,10 @@ async function visit(browser: Browser, path: string, options: BrowserContextOpti
   page.on("response", (response) => {
     if (response.status() >= 400 && response.request().resourceType() !== "document") problems.push(`[http ${response.status()}] ${new URL(response.url()).pathname}`);
   });
-  await page.goto(path, { waitUntil: "networkidle" });
+  const response = await page.goto(path, { waitUntil: "networkidle" });
+  const html = (await response?.text()) ?? "";
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  return { page, requests, problems, close: () => context.close() };
+  return { page, html, requests, problems, close: () => context.close() };
 }
 
 /** The layout checks: rows and stacked controls with gaps, lists that keep their text in line, nothing sideways. */
@@ -120,7 +124,8 @@ async function sweep({ browser, editor, path, id, interactive, scheme }: { brows
   let production: { dom: string; colors: string[]; css: string | null } | undefined;
   for (const size of WIDTHS) {
     const at = `${size.width}px`;
-    const { page, requests, problems, close } = await visit(browser, path, { colorScheme: scheme, viewport: size });
+    const { page, html, requests, problems, close } = await visit(browser, path, { colorScheme: scheme, viewport: size });
+    if (size === WIDTHS[0]) expect.soft(describeNested(nestedControls(html)), "NEST-1: no link or control inside a link or a button, as sent").toEqual([]);
     // Taken first, at the top of the page: the contrast check scrolls to what it measures.
     if (id) {
       published[size.width] = {
@@ -172,6 +177,8 @@ async function sweep({ browser, editor, path, id, interactive, scheme }: { brows
     const frame = await previewAt(editor, id, scheme, size);
     if (size === WIDTHS[0] && production) {
       await expect.poll(() => frame.locator("main").evaluate(canonical), { message: "the preview's DOM" }).toBe(production.dom);
+      const nestedInPreview = await frame.locator("#cms-root").evaluate((root) => root.querySelectorAll(":is(a, button) :is(a, button, select, textarea, input:not([type=hidden]), details, embed, label)").length);
+      expect.soft(nestedInPreview, "NEST-1: no link or control inside a link or a button in the preview").toBe(0);
       expect.soft(await frame.locator("#cms-styles").textContent(), "the preview's styles").toBe(production.css);
       expect.soft(await frame.locator("main").evaluate(colors), "the preview's colors").toEqual(production.colors);
     }
@@ -184,7 +191,7 @@ async function sweep({ browser, editor, path, id, interactive, scheme }: { brows
 
 for (const { type, path, id, interactive } of pages) {
   for (const scheme of schemes) {
-    test(`DEMO-4, RENDER-3, RENDER-8, PREVIEW-1, A11Y-1, A11Y-2, SITE-1 and SITE-2 ${type}, ${scheme}: clean and accessible, only its islands, the editor's preview the same, AA contrast at rest, hovered and focused, gaps, aligned lists and nothing sideways, at desktop and phone widths`, async ({ browser, page }) => {
+    test(`DEMO-4, RENDER-3, RENDER-8, PREVIEW-1, A11Y-1, A11Y-2, SITE-1, SITE-2 and NEST-1 ${type}, ${scheme}: clean and accessible, only its islands, the editor's preview the same, AA contrast at rest, hovered and focused, gaps, aligned lists and nothing sideways, at desktop and phone widths, and no link or control inside a link or a button`, async ({ browser, page }) => {
       test.setTimeout(150_000);
       await sweep({ browser, editor: page, path, id, interactive, scheme });
     });
@@ -193,7 +200,7 @@ for (const { type, path, id, interactive } of pages) {
 
 for (const path of visits) {
   for (const scheme of schemes) {
-    test(`A11Y-1, A11Y-2, SITE-1 and SITE-2 ${path}, ${scheme}: AA contrast at rest, hovered and focused, gaps, aligned lists and nothing sideways, at desktop and phone widths`, async ({ browser, page }) => {
+    test(`A11Y-1, A11Y-2, SITE-1, SITE-2 and NEST-1 ${path}, ${scheme}: AA contrast at rest, hovered and focused, gaps, aligned lists and nothing sideways, at desktop and phone widths, and no link or control inside a link or a button`, async ({ browser, page }) => {
       test.setTimeout(150_000);
       await sweep({ browser, editor: page, path, scheme });
     });
