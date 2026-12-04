@@ -1135,3 +1135,14 @@ Found and reported by the build session in M82; not from the owner.
 - The standing rule is one kept file per address and no test asking a live host. The build session closes it before M82's `verify`.
 
 Settled in M82 (9f26c850): in a test run every remote read goes to a stand-in that lists the address and answers 404, and kept copies go to a folder of the run's own. The runs had asked that host since 998947a3 (2026-11-22), about once per run of usafacts' browser tests: at least 400 requests by the build session's estimate, each answered 404.
+
+## 96. A chart with no description still offers "This chart described" (2026-12-04)
+
+The owner, with the button selected on `/reports/state-of-the-union/immigration` (the first chart, "In FY 2024, 2.8 million immigrants arrived in the US."): "on the live site, this chart doesn't have a "chart described" sheet, and on ours here the sheet ends up being empty of description text when it's open".
+
+- Builder holds `<p><br/></p>` as that chart's description, the editor's value for a text someone emptied. The import made it a document of one empty paragraph, and the Chart wrapper shows the link whenever the document has any node.
+- Live's "explain this chart" draws nothing when the description's plain text is empty, and its code says the empty pattern is why.
+- 12 charts on 9 published pages hold such a description: six State of the Union pages (budget 1, defense 2, economy 1, home 1, immigration 2, standard of living 2) and three articles (the budget process, law enforcement's jurisdiction, getting kids to school). Two of them have a link text of their own ("How does the government issue debt?", on economy and immigration).
+- The Interactive chart wrapper tests its description the same way.
+
+DESC-1 (v10.57), as M83.
