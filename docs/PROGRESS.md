@@ -330,6 +330,29 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - **Seen, not fixed:**
     - The editor's own JSON field still reads its value whole, so selecting a block whose JSON holds thousands of values raises a fan-in warning in the editor (DECISIONS 0213).
     - In usafacts' `--project=prod` run, places.spec's PLACES-2, PLACES-6 failed in each of three full runs: twice with M75's code and once with it stashed. It passed alone. It wasn't looked into further.
+- **M79 as built (2026-12-04): NEST-1, NEST-2 (issue 87).** Two commits and one for the docs (DECISIONS 0220; FINDINGS' "v10 — M79"). `check` passed except SAME-3, which timed out under load and passed alone. usafacts' `--project=prod` by hand: 18 passed and PLACES-2 failed, then passed alone, as in M75 to M78. The demos' page sweeps passed with the new check (25, 21 and 27). No `verify` from this side, no re-import, nothing written to cms_usafacts.
+  - **Asked of usafacts.org:** `/answers/how-much-are-candidates-spending-for-the-midterm/country/united-states`, once, at 2026-12-04T07:54:49Z, with the usual recorder and hosts held back (200, 93 requests). It was added to the fidelity sample, as the recorder records only sample pages.
+  - **NEST-2, live first:**
+    - Live never sends this card in its HTML: its fragment is drawn in the browser, where an `a` can be put inside an `a`. So live shows one whole card, 737.3 × 330, with the inner link (224.8 × 34, 25 characters) inside it.
+    - The inner link leads to the card's own address. A press anywhere on the card, on the link or off it, goes there.
+    - Live's markup isn't broken the same way: its DOM holds a link in a link, which no parser made. Ours can't send that: the parser splits it into four pieces of card, with the text loose.
+  - **NEST-2, ours:**
+    - A basic card whose title or description holds a link is a `div` with `data-linked`. The card's link is laid over the whole card and named by the title. The words' links lie above it, and in the editor's preview so do the words, so they can still be typed into (DECISIONS 0220).
+    - A card without a link in its words stays one `a`, as live's markup is.
+    - On :4600 the card is 737.3 × 330 and the inner link 224.8 × 34 at the same place in it as live's. A press on the card or on the inner link goes where live's does.
+  - **NEST-1, the count before the fix:**
+    - The cost on a part first: every 120th page (311 pages) took 27 s at 88 ms a page, peak 1,328 MB. All 37,299 pages would take about 55 minutes, so a sample was taken: every page of every type but answers (1,152) and every 20th answer (1,808), 2,960 pages in 2m10s, peak 1,392 MB.
+    - 170 of the 2,960 pages broke it: 6 of 1,808 answers, 132 of 684 articles, 25 of 102 basic pages, 1 of 355 explainers, all 5 guides and the snapshot guide; no tag listing.
+    - By kind: the chart's "Try again" button inside a linked answer card (132 pages), an answer aside (18), a spotlight (14) and a featured visualization (6); and a link inside a basic card (6 pages, the fragment's six articles; the answer, the seventh, wasn't in the sample).
+  - **NEST-1, the fix and its checks:**
+    - `ChartLoad` draws "Try again" only when it is given a way to try again. A chart in a card is given none: `FlourishLive` with `card`, and the Datawrapper and Flourish embeds a scaled chart draws (`inCard`). SPOT-2's rule that hid the button is gone with it.
+    - `nestedControls` in `@cms/e2e/nested` reads the HTML as sent and lists each link, button, input that isn't hidden, select, text area, details, embed or label opened inside a link or a button. It skips scripts, styles, templates and comments.
+    - The shared page sweep checks each page with it, and the preview's DOM by selector. usafacts' sweep (`bun run sweep`) fails a page with any.
+    - Tested in `nested.test.ts` and in usafacts' tiles.spec: NEST-1 (the spotlight pages and the card page, as sent, hold none) and NEST-2 (one box; a press on the card and on its link each go to their own page). Both fail on the old components.
+  - **Left, and written down:**
+    - This card's title is grey on live, rgb(78, 78, 78), and black here.
+    - Its inner link's stored colour is drawn as stored on live, rgb(84, 85, 91), and as the palette token the import chose here, grey-700, rgb(78, 78, 78).
+    - A chart's frame inside a linked card is an `iframe` in an `a`, which HTML forbids too. It isn't a control, so NEST-1 doesn't list it, and the parser doesn't split it.
 - **M78 closed (2026-12-04), by the spec's owner.** `verify` at 62a039d5: 24 of 24 in 6m33s, through the guard, at most 3,675 MB, no test retried. No migration for usafacts.
   - *The re-import, run by the spec's owner at e3aa3cb5 with :4600 stopped:* exit 0 in 4m32s, at most 1,202 MB. Every table's count as before but `cms_refs`, 326,786 to 326,790: the four cards' pages. All 36 spotlight cards have a page (35 with a chart).
   - *The look, on :4600 after a restart, at a page width of 1280.* `/crash-course/campaign-funding`: the first card links to its answer, with the answer's title and a description of 191 characters, and its chart is drawn in the pane (a 352.5 by 256.9 frame, live's size), with no failure line; the chart's data comes from this origin's kept copy. The same in the editor's preview. `/just-the-facts/the-american-healthcare-system`: five cards, each with its link, title, description and chart inside its pane; the three that spotlight answers are among them. Pages are kept as before (hit on the second request; a missing address is a 404), and no console error.
@@ -409,8 +432,6 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - **Seen, not fixed:**
     - At 1280 the Rhode Island title breaks its first line one word later on live than ours ("in" ends live's first line and starts ours' second). That is the title's width or face, not PICK-3.
     - usafacts' `--project=prod` run alone still fails places.spec's PLACES-2, PLACES-6, as in M75.
-- NEST-1: not built. M79 (issue 87).
-- NEST-2: not built. M79 (issue 87).
 - READ-3: not built. Measured under M70: a list's total costs 3 to 6 ms on answer pages and nothing elsewhere, and the order by publishing time at most 1.8 ms a page; below the owner's bar of a meaningful difference, so it waits unless the owner asks for it.
 - **M71 closed (2026-12-03), by the spec's owner.** `verify` at 7b8f5b7: 24 of 24 in 5m24s, through the guard, at most 3,083 MB. The run before it, at e21f448, failed on one job: the reference app's RT-1 and RT-3 (richstyle.spec) read the wrong caret under load, and its retry could never pass because it made its page at the address the first attempt had taken; 7b8f5b7 fixes both, for every spec that makes a page at a fixed address. No migration.
   - *The look, on the build session's copy of the full import (a server of the spec's owner's on :4643) and on :4600.* Real pages carry 5 to 46 tags (0.1 to 1.7 kB), none carries `all`, and a second request is a hit. The trade article's SEO title changed and published: its own page purged, and the home page, the economy index and two answer pages, which show it in cards, kept, rightly, since a card doesn't read that field. Its headline changed and published: every page showing it in a card purged and drawing the new headline, the guide and sign-up kept, nothing stale; the politics tag index purged though it doesn't draw the article (a limited list taken whole).

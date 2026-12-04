@@ -1744,3 +1744,22 @@ Measured the same way on both sides, as M77's: live's kept copy of the page repl
 - **Link and title:** on all four, the link is the answer's address, as live's, and the title is the same as live's (54, 68, 51 and 50 characters).
 - **Text:** all of live's card text is in ours. The visible text is 2 characters longer on each card, likely whitespace. Each of our cards also holds its chart's island data in a JSON `<script>`, which isn't shown.
 - **The export:** each stored description is the reference's copy, compared by hash (191, 295, 242 and 279 characters), and each stored page is the answer the export names.
+
+## v10 — M79: a link inside a link (2026-12-04)
+
+Live's `/answers/how-much-are-candidates-spending-for-the-midterm/country/united-states`, asked once at 07:54:49Z and replayed offline at 1280 px wide, against ours on :4600 at 1295.
+
+| | Live | Ours before | Ours now |
+|---|--:|--:|--:|
+| The card | one `a`, 737.3 × 330 at 271.3, 1515 | four `a.uf-basic-card` pieces (96, 168, 308 and 188 tall), with the text loose | one box, 737.3 × 330 at 271.3, 1512 |
+| The inner link | 224.8 × 34 at 437.5, 1713, inside the card | 224.8 × 34 at 267.3, 2274, outside it | 224.8 × 34 at 437.5, 1710, inside it |
+| Where the inner link leads | the card's own address | the same | the same |
+| A press on the rest of the card | the card's address | the card's address, on the pieces | the card's address |
+| The card's text | 224 characters | | the same, and the title once more as the link's hidden name |
+| HTML as sent | no card (drawn in the browser) | an `a` in an `a` | no nesting |
+
+- **The 3 px:** the page above the card is 3 px shorter here, as before; the card is the same.
+- **Colours:**
+  - Live's title is rgb(78, 78, 78); ours is black.
+  - The inner link and its sentence are drawn in their stored colour on live, rgb(84, 85, 91). Ours draws the palette token the import chose, rgb(78, 78, 78).
+- **NEST-1 across the site:** a sample of 2,960 of the 37,299 published pages had 170 that broke it. The counts are in PROGRESS.

@@ -225,6 +225,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0217 — A page that fails to draw is never kept](#0217--a-page-that-fails-to-draw-is-never-kept) | active. 2026-12-04. FAIL-1 (v10's M78) |
 | [0218 — A picked chart is one object, read as a chart block's own](#0218--a-picked-chart-is-one-object-read-as-a-chart-blocks-own) | active. 2026-12-04. SPOT-2 (v10's M78) |
 | [0219 — A spotlight can point at an answer](#0219--a-spotlight-can-point-at-an-answer) | active. 2026-12-04. SPOT-3 (v10's M78) |
+| [0220 — A linked card whose words hold a link is a box with its link laid over it](#0220--a-linked-card-whose-words-hold-a-link-is-a-box-with-its-link-laid-over-it) | active. 2026-12-04. NEST-1, NEST-2 (v10's M79) |
 
 <!-- /index -->
 
@@ -2959,3 +2960,21 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Consequences:**
   - The cards need a re-import, which is the spec's owner's to run.
   - Tested in import-builder's blocks.test, usafacts' spotlight-import.test and tiles.spec (SPOT-3).
+
+## 0220 — A linked card whose words hold a link is a box with its link laid over it
+
+**Status:** active. 2026-12-04. NEST-1, NEST-2 (v10's M79).
+
+- **Context:**
+  - A basic card with an address is one `a`. When its description holds a link, the server sent an `a` inside an `a`. The browser's parser ended the card at the inner link and built the rest outside it.
+  - Live draws the card in the browser, where a link can be put inside a link, so live shows one whole card. HTML can't send that.
+- **Decision:**
+  - Such a card is a `div` with `data-linked`. The card's link is an empty `a` laid over the whole card and named by the title. The words' links are raised above it.
+  - In the editor's preview the words are raised too (`[data-cms-edit]`), so a press on them still edits them.
+  - A card whose words hold no link stays one `a`, as live's markup is.
+  - A chart inside a card that is one link draws no "Try again", which no one could reach anyway.
+  - The page sweeps check every page's HTML as sent for a link or a control inside a link or a button.
+- **Consequences:**
+  - A press anywhere on the card goes to its page, and a press on its link to the link's, as on live.
+  - The card's hover and focus look follow its overlaid link.
+  - Tested in usafacts' tiles.spec (NEST-1, NEST-2) and `@cms/e2e`'s nested.test.
