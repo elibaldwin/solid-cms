@@ -1,6 +1,7 @@
 import { lazy } from "solid-js";
 // Where a stored link goes as it is drawn, set for rich text wherever the app's components load.
 import "./shared/links";
+import { startMotion } from "./shared/motion";
 
 /** The interactive components, by registered name, each loaded on demand. The client entry imports this, not the config. */
 export const islands = {
@@ -46,3 +47,6 @@ export const islands = {
   // The site's header, which slides away as the reader scrolls down (MATCH-8, TYPED-1).
   HeaderScroll: lazy(() => import("./site/HeaderScroll")),
 };
+
+// ANIM-3: dialogs close with their motion in every browser, from when the client script loads.
+if (typeof window !== "undefined") startMotion();

@@ -1,39 +1,52 @@
+declare global {
+  interface Window {
+    /** Forces the closing polyfill on or off, for the tests. */
+    ufMotionPolyfill?: boolean;
+  }
+}
+
+/** The dialogs whose close is held while they take their closed pose. */
+export const MOTION_SURFACES = ".uf-dialog";
+
+const seconds = (list: string) => list.split(",").map((each) => Number.parseFloat(each) * (each.trim().endsWith("ms") ? 0.001 : 1) || 0);
+
+/** How long a dialog's closing transition runs, from its computed style. */
+function holdFor(dialog: HTMLDialogElement): number {
+  const style = getComputedStyle(dialog);
+  const times = seconds(style.transitionDuration);
+  const delays = seconds(style.transitionDelay);
+  return Math.max(0, ...times.map((time, at) => time + (delays[at % delays.length] ?? 0))) * 1000;
+}
+
+function hold(event: Event, dialog: Element | null, value?: string): void {
+  if (!(dialog instanceof HTMLDialogElement) || !dialog.open || !dialog.matches(MOTION_SURFACES)) return;
+  event.preventDefault();
+  if (dialog.hasAttribute("data-closing")) return;
+  const wait = holdFor(dialog);
+  if (!wait) return dialog.close(value);
+  dialog.setAttribute("data-closing", "");
+  setTimeout(() => {
+    dialog.removeAttribute("data-closing");
+    dialog.close(value);
+  }, wait);
+}
+
 /**
  * ANIM-3: where the browser can't keep a closing dialog drawn (no `overlay` transition: Safari and Firefox today), a
  * dialog's close (its close command, Escape or a press outside, a form with method "dialog") is held while the surface
  * takes its closed pose (data-closing, motion.css), then done. It does nothing where `overlay` is supported, holds no
  * values of its own (the time is the surface's computed transition), and without script the close is at once. A
- * popover's hiding can't be held, so a popover closes at once there. `window.ufMotionPolyfill` forces it on or off,
- * for the tests.
+ * popover's hiding can't be held, so a popover closes at once there. It starts with the client script.
  */
-export const MOTION_SCRIPT = `(function () {
-var forced = window.ufMotionPolyfill;
-if (forced === false || (forced !== true && window.CSS && CSS.supports("overlay", "auto"))) return;
-var SURFACES = ".uf-dialog";
-function seconds(list) {
-  return list.split(",").map(function (each) { return parseFloat(each) * (each.trim().slice(-2) === "ms" ? 0.001 : 1) || 0; });
+export function startMotion(): void {
+  const forced = window.ufMotionPolyfill;
+  if (forced === false || (forced !== true && CSS.supports("overlay", "auto"))) return;
+  document.addEventListener("cancel", (event) => hold(event, event.target as Element | null), true);
+  document.addEventListener("command", (event) => {
+    if ((event as Event & { command?: string }).command === "close") hold(event, event.target as Element | null);
+  }, true);
+  document.addEventListener("submit", (event) => {
+    const form = event.target as HTMLFormElement;
+    if (form.method === "dialog") hold(event, form.closest("dialog"), (event.submitter as HTMLButtonElement | null)?.value);
+  }, true);
 }
-function holdFor(dialog) {
-  var style = getComputedStyle(dialog), times = seconds(style.transitionDuration), delays = seconds(style.transitionDelay), most = 0;
-  times.forEach(function (time, at) { most = Math.max(most, time + (delays[at % delays.length] || 0)); });
-  return most * 1000;
-}
-function hold(event, dialog, value) {
-  if (!dialog || !dialog.open || !dialog.matches(SURFACES)) return;
-  event.preventDefault();
-  if (dialog.hasAttribute("data-closing")) return;
-  var wait = holdFor(dialog);
-  if (!wait) return dialog.close(value);
-  dialog.setAttribute("data-closing", "");
-  setTimeout(function () {
-    dialog.removeAttribute("data-closing");
-    dialog.close(value);
-  }, wait);
-}
-document.addEventListener("cancel", function (event) { hold(event, event.target); }, true);
-document.addEventListener("command", function (event) { if (event.command === "close") hold(event, event.target); }, true);
-document.addEventListener("submit", function (event) {
-  var form = event.target;
-  if (form.method === "dialog") hold(event, form.closest("dialog"), event.submitter ? event.submitter.value : undefined);
-}, true);
-})();`;

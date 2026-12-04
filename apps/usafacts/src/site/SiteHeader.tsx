@@ -4,7 +4,6 @@ import { linksOf } from "./menu-links";
 import { publicHref } from "../shared/links";
 import { Icon } from "../icons/Icon";
 import { Panel } from "../shared/Panel";
-import { MOTION_SCRIPT } from "../shared/motion";
 import { InertSignUp } from "../blocks/forms/newsletter";
 import { SEARCH_DIALOG } from "../blocks/navigation/search-card/SearchCard";
 import { SearchDialog } from "./SearchDialog";
@@ -26,7 +25,7 @@ export interface SiteHeaderProps {
 
 /**
  * The site's header (SHELL-1): the logo, the topics with the rest under "More", About, Subscribe and Search. On a
- * phone, a menu with the topics and the other links. No script: the menus are disclosure elements. Subscribe opens
+ * phone, a menu with the topics and the other links. The menus are disclosure elements, which open with no script. Subscribe opens
  * a sheet with the sign-up form, inert as the footer's (QUIET-3), and Search opens the search dialog (SEARCH-3).
  */
 /**
@@ -93,8 +92,6 @@ export default function SiteHeader(props: SiteHeaderProps) {
               </li>
             </ul>
           </DropdownIsland>
-          {/* oxlint-disable-next-line solid/no-innerhtml -- the app's own script (ANIM-3). */}
-          <script innerHTML={MOTION_SCRIPT} />
         </nav>
         <div class="uf-header-end">
           <a class="uf-header-about" href="/about-usafacts">
