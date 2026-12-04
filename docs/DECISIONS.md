@@ -226,6 +226,11 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0218 — A picked chart is one object, read as a chart block's own](#0218--a-picked-chart-is-one-object-read-as-a-chart-blocks-own) | active. 2026-12-04. SPOT-2 (v10's M78) |
 | [0219 — A spotlight can point at an answer](#0219--a-spotlight-can-point-at-an-answer) | active. 2026-12-04. SPOT-3 (v10's M78) |
 | [0220 — A linked card whose words hold a link is a box with its link laid over it](#0220--a-linked-card-whose-words-hold-a-link-is-a-box-with-its-link-laid-over-it) | active. 2026-12-04. NEST-1, NEST-2 (v10's M79) |
+| [0221 — A stored `unset` ends the narrower stored value at its width](#0221--a-stored-unset-ends-the-narrower-stored-value-at-its-width) | active. 2026-12-04. STORED-1, STORED-2 (v10's M80) |
+| [0222 — A stored column on columns is the wrapper's, padding and background too](#0222--a-stored-column-on-columns-is-the-wrappers-padding-and-background-too) | active. 2026-12-04. STORED-1 (v10's M80); amends 0166 (MATCH-4) |
+| [0223 — Charts start with the page](#0223--charts-start-with-the-page) | active. 2026-12-04. SLIDE-2 (v10's M80); replaces the 600 px wait |
+| [0224 — A carousel's waiting slide adds no height](#0224--a-carousels-waiting-slide-adds-no-height) | active. 2026-12-04. SLIDE-1 (v10's M80) |
+| [0225 — A mark is drawn once over the run of text it covers](#0225--a-mark-is-drawn-once-over-the-run-of-text-it-covers) | active. 2026-12-04. ANNOT-1 (v10's M80) |
 
 <!-- /index -->
 
@@ -2978,3 +2983,80 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - A press anywhere on the card goes to its page, and a press on its link to the link's, as on live.
   - The card's hover and focus look follow its overlaid link.
   - Tested in usafacts' tiles.spec (NEST-1, NEST-2) and `@cms/e2e`'s nested.test.
+
+## 0221 — A stored `unset` ends the narrower stored value at its width
+
+**Status:** active. 2026-12-04. STORED-1, STORED-2 (v10's M80).
+
+- **Context:**
+  - Builder writes a block's styles from the widest width down, so a value stored for a narrow width and `unset` from a wider one means "the component's own value from there up". The import keeps them as a base value and an `unset` from `md` or `lg`.
+  - Compiled as written, `unset` really unsets: the defense page's "Previous" button lost its own bottom padding from md up, 39 px tall where live's is 55.
+  - 92 blocks store an `unset`, in 24 kinds (component, width, property); the button is one of them.
+- **Decision:**
+  - When a block's class is compiled, a stored `unset` from a breakpoint up ends any narrower stored value of that property there: the narrower value is written for its range only (`width < …`), and the `unset` isn't written. An `unset` with nothing narrower to end is written as stored. States aren't touched.
+  - It is core's compile step, so the page, the preview and View all styles' emitted rules all follow it. The stored styles, and the Style tab, are unchanged.
+- **Consequences:**
+  - The component's own value applies from that width up, as on live.
+  - Tested in core's styles.test (STORED-1).
+
+## 0222 — A stored column on columns is the wrapper's, padding and background too
+
+**Status:** active. 2026-12-04. STORED-1 (v10's M80); amends 0166 (MATCH-4).
+
+- **Context:**
+  - 0166 treats a stored stretched flex column on Columns as live's wrapper's own layout, and leaves the root its row. It left a block as stored when it also stored padding, a background or a border, because a row shrinks the root and would shrink those with it.
+  - In a column the root fills the wrapper, so those draw the same on either. Of the 17 Columns blocks that store a column, 6 were left as stored for that reason, among them the defense page's button row, which was stacked at every width.
+- **Decision:** the padding, background and border check applies to the row case only. A stretched column drops its `display` and `flex-direction` and keeps the rest.
+- **Consequences:**
+  - All 17 now keep their own columns: the defense row is a row from md, as live's.
+  - The 2 that also store an `unset` direction from lg are still left as stored.
+  - Tested in usafacts' wrapper.test (STORED-1).
+
+## 0223 — Charts start with the page
+
+**Status:** active. 2026-12-04. SLIDE-2 (v10's M80); replaces the 600 px wait.
+
+- **Context:**
+  - Our charts waited until they were within 600 px of the viewport, in FlourishLive, in `startFrame` (Flourish's public embed and Datawrapper) and in the scrolling story's first approach.
+  - Live's kept `/reports/state-of-the-union/home` sends no chart in its HTML. When its script first runs, just after `load`, it asks Flourish for all 20 charts together (all 20 within 6 ms). A usual answer page does the same with its 4.
+  - The owner: "i'd rather the flourish charts just match live for behavior".
+- **Decision:**
+  - Every Flourish chart, every frame `startFrame` starts and a card's scaled chart start as soon as the island runs.
+  - The scrolling story starts its first step's charts with the page, and the others as their steps come near.
+  - What still waits: a reader's browser asks YouTube for nothing before play (QUIET-3), and images load lazily as before.
+  - LOAD-3's 15 s still counts from the chart's start. No chart is given up on that wasn't before: on both pages, after 17 s, none had failed.
+  - The Flourish block's "Wait until it scrolls into view" setting is still not used; its help now says every chart starts with the page.
+- **Consequences:**
+  - A page with charts asks for all of them on first load: on the answer page, 33 more requests and 2.6 MB more (FINDINGS' "v10 — M80" has the table).
+  - Tested in usafacts' charts.spec (SLIDE-2; LOAD-2, SLIDE-2).
+
+## 0224 — A carousel's waiting slide adds no height
+
+**Status:** active. 2026-12-04. SLIDE-1 (v10's M80).
+
+- **Context:**
+  - A carousel's slides are a flex row, each as tall as the tallest. A chart that hasn't drawn holds its declared height (575 px by default on a wide screen), taller than a drawn chart (about 300 to 430). So a carousel stood too tall until the reader paged through it.
+- **Decision:**
+  - Once one chart in a carousel track has drawn, a slide whose chart is still waiting or loading is `contain: size` and clipped: it adds no height, and shows its skeleton within the row. Before any has drawn, only the first slide sets the height.
+  - It is a rule on `.uf-carousel-track`, so it holds for every carousel that shows one chart at a time: DotCarousel, ArrowCarousel, Carousel and AutoplayCarousel. The interactive chart wrapper already stacks its other pages out of the flow, and the scrolling story's chart box has a fixed height.
+  - A carousel of chart wrappers takes live's sizes below md: each slide 100% − 50 px, and a gap of XXS + 2 × XS, since a chart's grey reaches XS past each side.
+- **Consequences:**
+  - The six carousels on the State of the Union home match live's height within 1.6 px at 1280 and 390, on the page and in the preview, and paging doesn't change it.
+  - Tested in usafacts' charts.spec (SLIDE-1).
+
+## 0225 — A mark is drawn once over the run of text it covers
+
+**Status:** active. 2026-12-04. ANNOT-1 (v10's M80).
+
+- **Context:**
+  - Each text node was drawn inside its own copy of every mark. A highlight over three nodes (some words, a link, more words) became three highlight elements, and a note cut its node in three more. The highlight broke at each piece, and the note's book sat on white.
+  - Live's markup has one highlight element around the words, the link, the note's words and its book.
+- **Decision:**
+  - A paragraph's inline content is grouped so each mark opens once over the longest run of neighbouring texts that carry it (ties to the outer mark, in `drawnMarks`' order).
+  - A note is placed inside its text's marks.
+  - A link's run stops at a note, and a note in a link stays outside it, so no button is inside a link (NEST-1).
+  - A colour never wraps a link: a link draws its own colour, as before.
+- **Consequences:**
+  - The defense page's note matches live exactly at 1280 and 390, on the page and in the preview.
+  - 10 notes on 3 pages are inside a highlight and 206 inside another mark; 3 notes on 3 articles are inside a link and still cut it.
+  - Tested in solid's RichText.server.test (ANNOT-1).

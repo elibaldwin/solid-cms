@@ -330,6 +330,27 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - **Seen, not fixed:**
     - The editor's own JSON field still reads its value whole, so selecting a block whose JSON holds thousands of values raises a fan-in warning in the editor (DECISIONS 0213).
     - In usafacts' `--project=prod` run, places.spec's PLACES-2, PLACES-6 failed in each of three full runs: twice with M75's code and once with it stashed. It passed alone. It wasn't looked into further.
+- **M80 as built (2026-12-04): STORED-1, STORED-2, ANNOT-1, SLIDE-1, SLIDE-2, STATUS-1 (issues 88 to 91) and TLINK-1 (issue 92).** Four commits and one for the docs (DECISIONS 0221 to 0225; FINDINGS' "v10 — M80" has live beside ours, the cost table and the counts). `check` passed (3m45s, at most 2,240 MB). usafacts' `--project=prod` by hand: 18 passed and PLACES-2 failed, then passed alone, as in M75 to M79. No `verify` from this side, no migration, no re-import, nothing written to cms_usafacts; :4600 was restarted once by the spec's session for core's change.
+  - **Asked of usafacts.org:** `/reports/state-of-the-union/defense` at 2026-12-04T08:40:58Z (200, 119 requests) and `/reports/state-of-the-union/home` at 08:41:16Z (200, 212 requests), once each, with the usual recorder and hosts held back; both are in the fidelity sample. `/immigration` wasn't needed: defense's one note showed the case. TLINK-1 used the kept Wyoming copy.
+  - **STORED-1:**
+    - A stored `unset` from a breakpoint up now ends the narrower stored value there (core's compile step, DECISIONS 0221), so the "Previous" button keeps its own padding from md.
+    - A stored column on Columns is the wrapper's also when the block stores padding or a background (0222), so the row is a row from md.
+    - Both widths now match live's within 0.1 px, on the page and in the preview.
+  - **ANNOT-1:** a mark is drawn once over the run of texts it covers, and a note goes inside its text's marks (0225). The defense note is one highlight with the book on it, the same as live's at both widths, on the page and in the preview.
+  - **STATUS-1:** the update status is a row below lg and a column from lg up wherever it is; it matches live exactly on both pages, both widths, page and preview.
+  - **SLIDE-2:**
+    - Live starts every chart when its script first runs. Ours now starts every Flourish chart, every framed embed (Datawrapper too) and a card's scaled chart with the page, and the scrolling story's first step's charts (0223).
+    - On the home page that is 20 charts where none started before; on a usual answer page 4, with 33 more requests and 2.6 MB more.
+    - No chart failed after 17 s.
+  - **SLIDE-1:**
+    - A carousel slide whose chart hasn't drawn adds no height (0224), for every carousel built on the track: DotCarousel, ArrowCarousel, Carousel and AutoplayCarousel.
+    - Below md a carousel of charts takes live's slide width (100% − 50 px) and gap.
+    - The six home carousels match live's height within 1.6 px at 1280 and 390, on the page and in the preview.
+  - **TLINK-1:** a linked name's last word carries the link's own underline. It matches live's on the Wyoming copy at both widths, at rest and under the pointer. A name that opens its row takes the same rule.
+  - **Left as found:**
+    - 204 notes on 92 pages, mostly articles, aren't drawn, now as before: their words aren't in one text of their block (125 are in another block on the page).
+    - The M79 card colours aren't explained by STORED-2's rule.
+    - The 3 notes inside a link still cut it (NEST-1).
 - **M79 closed (2026-12-04).** The full gate through the guard: 24 of 24 in 6m52s, holding at most 2,975 MB. The look, after a restart of :4600: the card on the candidate-spending answer and on `/articles/how-red-or-blue-is-your-state` is one whole card (737.3 by 330 on the answer, as live's; 736 by 330 on the article), a `div` with a link over it and its inner link above that; a press on the title, on blank card and on the inner link each goes where live's does. In the editor's preview it is one whole card too, and the inner link is pressed as a link. As sent, no link or button is inside another on the answer, the article, `/elections`, `/crash-course/campaign-funding`, the healthcare page or the home page. No console errors. Left as notes: on that card live's title is rgb(78, 78, 78) where ours is black, and live's description sentence is rgb(84, 85, 91) where ours is grey-700; a chart's frame inside a linked card is not something NEST-1 lists.
 - **M79 as built (2026-12-04): NEST-1, NEST-2 (issue 87).** Two commits and one for the docs (DECISIONS 0220; FINDINGS' "v10 — M79"). `check` passed except SAME-3, which timed out under load and passed alone. usafacts' `--project=prod` by hand: 18 passed and PLACES-2 failed, then passed alone, as in M75 to M78. The demos' page sweeps passed with the new check (25, 21 and 27). No `verify` from this side, no re-import, nothing written to cms_usafacts.
   - **Asked of usafacts.org:** `/answers/how-much-are-candidates-spending-for-the-midterm/country/united-states`, once, at 2026-12-04T07:54:49Z, with the usual recorder and hosts held back (200, 93 requests). It was added to the fidelity sample, as the recorder records only sample pages.

@@ -1763,3 +1763,118 @@ Live's `/answers/how-much-are-candidates-spending-for-the-midterm/country/united
   - Live's title is rgb(78, 78, 78); ours is black.
   - The inner link and its sentence are drawn in their stored colour on live, rgb(84, 85, 91). Ours draws the palette token the import chose, rgb(78, 78, 78).
 - **NEST-1 across the site:** a sample of 2,960 of the 37,299 published pages had 170 that broke it. The counts are in PROGRESS.
+
+## v10 — M80: the State of the Union pages (2026-12-04)
+
+Live's `/reports/state-of-the-union/defense` and `/reports/state-of-the-union/home`, asked once each (08:40:58Z and 08:41:16Z) and replayed offline, and the kept Wyoming copy of the subsidized-housing wait answer. Ours is on :4600, drawn fresh with `?preview=0` (any `preview` value skips the page cache, and a token that doesn't verify draws the published page). Ours is measured 15 px wider than live's (1295 and 405), because headless Chrome reserves the scrollbar gutter (EDITOR-ISSUES 987). "Preview" is the page editor's preview at the same widths.
+
+**STORED-1, the defense page's "Previous: Immigration" row** (positions relative to the row's grey box):
+
+| | Live | Ours before | Ours now, page and preview |
+|---|--:|--:|--:|
+| Box at 1280 | 737.3 × 87 | 737.3 × 101, stacked | 737.3 × 87 |
+| Button at 1280 | 205.1 × 55, padding 16 24 | 705.3 × 39, padding 16 24 0 | 205.1 × 55, padding 16 24 |
+| Link at 1280 | x 741, 14.5 below the button's top | under the button | x 741, 14.5 below |
+| Box at 390 | 350 × 124 | 335 × 124 (the gutter) | 350 × 124 |
+| Button at 390 | 318 × 59, padding 16 24 20 | 303 × 59 | 318 × 59, padding 16 24 20 |
+| Link at 390 | x 79.4, w 231.1, 63 below the button | | x 79.4, w 231.1, 63 below |
+
+- The button stores a bottom padding of 1.25rem and `unset` from md; the columns store a flex column with padding and a background (DECISIONS 0221, 0222).
+- **The M79 card colours** (live's title rgb(78, 78, 78), its sentence rgb(84, 85, 91)) aren't explained by this: no stored colour is `unset`, and a colour on live's wrapper is inherited as one on our root is. Left as they are.
+
+**ANNOT-1, the note on "six US cities"** (positions relative to the paragraph):
+
+| | Live | Ours before | Ours now, page and preview |
+|---|--:|--:|--:|
+| Highlight elements | 1 | 7 at 1280, 9 at 390 | 1 |
+| Its pieces at 1280 | 3: w 703.1, 668.9, 363.8 | | the same |
+| The words at 1280 | x 458.9, y 35.7, w 111.1 | x 466.9 | x 458.9, y 35.7, w 111.1 |
+| The book at 1280 | x 571, on rgb(255, 179, 215) | on white | x 571, on the pink |
+| Its pieces at 390 | 5: w 352.9, 344.4, 330.7, 354.9, 199.7 | | the same |
+| The words at 390 | x 133.7, y 61, w 100 | | the same |
+| The book at 390 | x 234.7, on the pink | on white | the same |
+
+- On the page a press on the words opens the note. In the preview a press starts editing the words, as before.
+
+**STATUS-1, the update status** on both pages: live and ours, page and preview, are the same.
+- At 1280: a column, 163.3 × 105.2, the circle at 12, 12, the date at 0, 64 (137.1 × 21) and the cadence at 0, 87, each on one line.
+- At 390: a row, 350 × 48, the date at 64, 3.4.
+- Ours before was a column only for the first status of an answer page with a banner. The 7 kept answer pages were already right.
+
+**SLIDE-1, the six carousels on the home page** (the row of slides, with each frame given live's height for that slide, since ours can't reach Flourish offline):
+
+| | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|--:|--:|--:|--:|--:|--:|
+| Live at 1280 | 663.3 | 658.2 | 681.6 | 661.2 | 641.4 | 722 |
+| Ours at 1280, page and preview | 664 | 659 | 682 | 662 | 642 | 722 |
+| Ours at 1280, only the first drawn | 664 | 576 | 596 | 662 | 642 | 606 |
+| Live at 390 | 646.5 | 613.6 | 673.9 | 651.4 | 590.6 | 699.1 |
+| Ours at 390 before the slide width | 602.7 | 614.7 | 674.9 | 632.9 | 591.9 | 655.7 |
+| Ours at 390, page and preview | 647.7 | 614.7 | 674.9 | 652.7 | 591.9 | 700.7 |
+
+- Ours rounds each frame's height up, hence up to 1.6 px.
+- With only the first chart drawn, each row is as tall as the slides that have drawn (DECISIONS 0224). Before, the peer measured 937 against live's 695.3 at 1918.
+- Below md our chart slides were 282 wide against live's 260, so their words wrapped onto fewer lines. A carousel of charts now takes live's own sizes.
+
+**SLIDE-2, when charts start.**
+- Live's home page sends no chart in its HTML, only Flourish's script. All 20 charts' data is asked for within 6 ms of each other, at 1.15 s (`load` at 0.89 s), and their frames' code from 1.9 s; a usual answer page (Rhode Island's population) asks for its 4 at 1.05 s. So live starts every chart when its script first runs, wherever it is.
+- Ours now does too (DECISIONS 0223).
+
+The cost, on first load without scrolling: offline at 1295, other hosts answered from live's copy, 8 s after `load`, one reading each on this machine.
+
+| | Home before | Home after | Answer before | Answer after |
+|---|--:|--:|--:|--:|
+| Charts started | 0 of 20 | 20 of 20 | 0 of 4 | 4 of 4 |
+| Requests to this site | 36 | 36 | 39 | 40 |
+| Requests to other hosts | 0 | 20 | 0 | 33 |
+| Bytes received | 1.43 MB | 1.78 MB | 0.61 MB | 3.23 MB |
+| First contentful paint | 148 ms | 224 ms | 328 ms | 412 ms |
+| Load | 215 ms | 294 ms | 366 ms | 462 ms |
+
+- The home page's 20 frames are Flourish's public embed, whose address isn't in live's copy (live draws these with the Live API), so they were refused offline and their bytes aren't counted.
+- After 17 s no chart had failed on either page.
+
+**TLINK-1, the table's linked names** on the Wyoming copy, with See all opened:
+
+- "New York", "New Hampshire" and "Washington, DC": the link's box, the last word's box and its underline match live's at 1280 and 390 on the page. In the preview, "New York" at 1280 and "New Hampshire" at 390 match as well.
+  - Before, our last word's underline was `none`.
+  - The underline is magenta, 1.5 px, offset 20 %, from the font's position, with no skipping, at rest and under the pointer.
+- "Connecticut" has an empty last-word span on both sides.
+- A name that opens its row has the same link and last word inside it, and takes the same rule.
+
+**The counts (read-only, every published page and fragment):**
+
+- **Stored styles (STORED-2):**
+  - 357 component and property pairs, in about 7 s.
+  - The layout properties on components with a layout of their own, most stored first:
+    - Group: min-height 8,351.
+    - RichText: padding-bottom 1,149, display 51.
+    - GridItem: min-height 494.
+    - Image: overflow 451, width 440, min-width 439, min-height 386.
+    - Chart wrapper: padding-bottom 348.
+    - Box: display 297, flex-direction 292.
+    - LayoutGrid: min-height 273.
+    - Spacer: display 247.
+    - Table: padding-bottom 98.
+    - CardLockup: min-height 81.
+    - Columns: display and flex-direction 19 each.
+  - 92 blocks store an `unset`, in 24 kinds. Most are from md: GridItem's margin-bottom (14), and RichText's flex-grow, height and width (11 each).
+  - Of the blocks storing a flex:
+    - Columns: 17 columns, all now the wrapper's; 2 with an `unset` direction, left as stored.
+    - Left as stored as before: RichText rows with a box of their own (11), CollapsibleSection (5), LayoutGrid (5), Chart wrapper (3), AutoplayCarousel (2), BigNumberGroup (1).
+- **Notes (ANNOT-1):**
+  - 512 notes are placed, on 275 pages.
+  - 10 on 3 pages are inside a highlight: `/reports/state-of-the-union/standard-of-living`, `…/immigration` and `…/defense`.
+  - 206 are inside another mark (a colour, bold or italics).
+  - 3 are inside a link and still cut it (NEST-1): `/articles/queer-teens-are-experiencing-worsening-mental-health-according-to-cdc-data`, `/articles/how-many-people-have-long-covid` and `/articles/why-are-us-companies-investing-more-abroad`.
+  - 204 notes on 92 pages aren't drawn, before this change and after, because their words aren't in one text of their block:
+    - 125 are in another block on the page;
+    - 71 are nowhere on the page;
+    - 5 run across two texts;
+    - 3 differ in spacing, quotes or case.
+    - Not looked into further.
+- **What waits for the viewport (SLIDE-2):**
+  - Nothing that draws a chart.
+  - YouTube asks for nothing before play (QUIET-3).
+  - The scrolling story's later steps start as their steps come near.
+  - Images load lazily.

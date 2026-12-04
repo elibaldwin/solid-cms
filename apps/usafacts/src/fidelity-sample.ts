@@ -67,6 +67,8 @@ export const fidelitySample: readonly SamplePage[] = [
   { type: "basic-page", path: "/crash-course/campaign-funding", note: "for ChartCard, FeaturedVisualization" },
   { type: "basic-page", path: "/just-the-facts/the-american-healthcare-system", note: "spotlights of answers (SPOT-3)" },
   { type: "answer-page", path: "/answers/how-much-are-candidates-spending-for-the-midterm/country/united-states", note: "a linked card whose text holds a link (NEST-2)" },
+  { type: "basic-page", path: "/reports/state-of-the-union/defense", note: "stored styles on a button row, a note in a highlight, an update status (STORED-1, ANNOT-1, STATUS-1)" },
+  { type: "basic-page", path: "/reports/state-of-the-union/home", note: "chart carousels, an update status (SLIDE-1, SLIDE-2, STATUS-1)" },
   { type: "article-page", path: "/articles/an-overview-of-the-usmexico-border", note: "for Chart wrapper.width=Large, Flourish Embed" },
   { type: "answer-page", path: "/answers/what-is-the-income-of-a-us-household/county/williamsburg-city-va", note: "for GeoPickerCard, UpdatedDate" },
   { type: "answer-page", path: "/answers/what-is-the-income-of-a-us-household/county/suffolk-city-va", note: "for GeoPickerCard, UpdatedDate" },
