@@ -1727,3 +1727,20 @@ Measured the same way on both sides, as M77's: live's kept copy of the page repl
 - **The 16 px:** the page above the card is 16 px taller here; the card itself is the same.
 - **Where live's words come from:** compared by equality, not quoted. The title is the answer's own, and the description is the copy in the export's reference. The answer entry has no description, and the block's own title, description and caption are empty.
 - **The featured visualization on the page:** live draws its picture (960 × 500), as live's copy of the block holds no chart. Ours holds one and draws it.
+
+### After the re-import and :4600's restart (2026-12-04)
+
+- **Asked of usafacts.org:** `/just-the-facts/the-american-healthcare-system`, once, at 07:39:38Z, with the usual recorder and hosts held back (200, 120 requests). It is kept with the others and was added to the fidelity sample. Nothing else was asked.
+- **Asked of staticweb.usafacts.org:** one file, the campaign-funding card's chart data, on :4600's first draw of the page. It is kept in `.data/flourish`.
+- **Measured** as above: live's kept copies replayed offline at 1280 px wide, ours on :4600 at 1295, with other hosts answered from live's recordings.
+
+| Card | Live: pane, chart frame | Ours: pane, chart frame |
+|---|--:|--:|
+| Campaign funding | 450.3 × 387 at y 2318.2; 352.5 × 256.9 at 798.6, 2416.3 | the same sizes, 16 px lower: 2334.2; 798.6, 2432.3 |
+| Healthcare, 1 | 450.3 × 387 at y 1837.6; 381 × 256.8 at 784.3, 1935.7 | the same; frame at y 1935.8 |
+| Healthcare, 2 | 450.3 × 387 at y 2289.6; 381 × 256.8 at 784.3, 2387.7 | the same; frame at y 2387.8 |
+| Healthcare, 3 | 450.3 × 387 at y 2741.6; 371.3 × 278 at 789.2, 2818.6 | the same |
+
+- **Link and title:** on all four, the link is the answer's address, as live's, and the title is the same as live's (54, 68, 51 and 50 characters).
+- **Text:** all of live's card text is in ours. The visible text is 2 characters longer on each card, likely whitespace. Each of our cards also holds its chart's island data in a JSON `<script>`, which isn't shown.
+- **The export:** each stored description is the reference's copy, compared by hash (191, 295, 242 and 279 characters), and each stored page is the answer the export names.

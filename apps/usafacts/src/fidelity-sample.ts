@@ -65,6 +65,7 @@ export const fidelitySample: readonly SamplePage[] = [
   { type: "basic-page", path: "/debate", note: "for Flourish Embed, VideoSeries.background=gray" },
   { type: "basic-page", path: "/signup", note: "for Archive, SwooshyHeader" },
   { type: "basic-page", path: "/crash-course/campaign-funding", note: "for ChartCard, FeaturedVisualization" },
+  { type: "basic-page", path: "/just-the-facts/the-american-healthcare-system", note: "spotlights of answers (SPOT-3)" },
   { type: "article-page", path: "/articles/an-overview-of-the-usmexico-border", note: "for Chart wrapper.width=Large, Flourish Embed" },
   { type: "answer-page", path: "/answers/what-is-the-income-of-a-us-household/county/williamsburg-city-va", note: "for GeoPickerCard, UpdatedDate" },
   { type: "answer-page", path: "/answers/what-is-the-income-of-a-us-household/county/suffolk-city-va", note: "for GeoPickerCard, UpdatedDate" },
