@@ -2029,3 +2029,44 @@ Read in our views and in live's components. Live passes Builder's HTML string, s
 | Accordion list: an item's content | an item is drawn with a title or content | an item missing its title or content isn't drawn (a warning in Builder's editor) | no: not a rich-text check, and no published item lacks either |
 
 None of the unmended fields holds a blank value on a published page today.
+
+## v10 — M84: every page loads the client script (2026-12-04)
+
+TYPED-1, TYPED-2. DECISIONS 0232 has what was built. `bun run client-entry <label>` in apps/usafacts, through the guard: a production build over a copy of the full import (`cms_usafacts_m84`, copied with pg_dump), "before" at 8fb29517 and "after" at f4a5c56d. 77 to 79 s each, at most 1.7 GB.
+
+### Pages that send no client script
+
+From a sample, not a read of every page (GUARD-2): each published page type's pages in a fixed order (by a hash of the entry's id), every page of a type with 300 or fewer, else 300; each page asked of the server and its HTML read for the client entry. The estimate weights each type's share by its published count. Code pages (search, a topic's listing, the sign-up page) aren't in the sample; the two looked at below sent none before either.
+
+| Type | Published | Sampled | No client script, before | After |
+|---|--:|--:|--:|--:|
+| answer-page | 36147 | 300 | 0 | 0 |
+| article-page | 684 | 300 | 24 | 0 |
+| basic-page | 102 | 102 | 25 | 0 |
+| explanser-page | 355 | 300 | 0 | 0 |
+| guide-page | 5 | 5 | 0 | 0 |
+| snapshot-guide-page | 1 | 1 | 0 | 0 |
+| tag-index-page | 5 | 5 | 5 | 0 |
+
+About 85 of 37299 before (25 basic pages and 5 tag indexes counted whole; articles 24 of 300, about 55 of 684), none after.
+
+### What a page sends
+
+A page of each kind, the same each time. HTML as brotli would send it. A visit counts what the browser fetched from this origin over the network, text as brotli would send it, with an empty cache: first, and as the page after the home page (the home page after an answer). Each cell is before / after; sizes in kB.
+
+| Page | Client script | HTML | First visit: requests | kB | of it script | After the home page: requests | kB |
+|---|---|--:|--:|--:|--:|--:|--:|
+| Home | yes / yes | 31.5 / 30.9 | 61 / 64 | 453.7 / 455.1 | 82.0 / 84.0 | 36 / 36 | 152.7 / 152.1 |
+| An answer (Rhode Island, unemployment) | yes / yes | 52.9 / 52.4 | 34 / 37 | 378.0 / 379.5 | 72.5 / 74.5 | 9 / 9 | 77.0 / 76.5 |
+| An explainer with a picker | yes / yes | 33.8 / 33.4 | 34 / 37 | 370.1 / 371.7 | 72.5 / 74.5 | 7 / 7 | 59.2 / 58.8 |
+| An article | yes / yes | 21.5 / 20.8 | 34 / 37 | 316.4 / 317.5 | 42.1 / 43.9 | 9 / 9 | 101.5 / 100.8 |
+| A viz lab article with a grey banner | yes / yes | 23.3 / 22.5 | 36 / 39 | 320.0 / 321.1 | 43.6 / 45.3 | 8 / 8 | 38.5 / 37.8 |
+| A report (basic page) | yes / yes | 20.9 / 20.4 | 27 / 30 | 292.4 / 293.6 | 39.4 / 41.2 | 5 / 5 | 28.7 / 28.2 |
+| A guide | yes / yes | 18.5 / 18.0 | 29 / 32 | 457.0 / 458.5 | 71.6 / 73.6 | 6 / 6 | 213.7 / 213.2 |
+| A tag index | no / yes | 13.5 / 13.3 | 5 / 15 | 153.5 / 184.1 | 0.0 / 30.7 | 2 / 2 | 16.9 / 16.8 |
+| Guides and reports | no / yes | 15.0 / 14.9 | 13 / 23 | 652.0 / 682.7 | 0.0 / 30.7 | 10 / 10 | 515.4 / 515.4 |
+| Sign-up | yes / yes | 27.9 / 27.4 | 23 / 26 | 247.2 / 248.5 | 40.2 / 42.0 | 4 / 4 | 35.3 / 34.8 |
+| Not found | no / yes | 12.8 / 12.7 | 4 / 14 | 149.4 / 180.0 | 0.0 / 30.7 | 1 / 1 | 12.8 / 12.7 |
+
+- A page that sent no script (a tag index, Guides and reports, not found) now fetches 10 more files, all of them script, 30.7 kB. Once the site's script is cached, a later page fetches nothing more.
+- A page that had islands fetches 3 more files, 1.7 to 2.0 kB more script, and 1.1 to 1.6 kB more in all: its HTML is 0.4 to 0.8 kB smaller without the inline scripts, with the islands' data added.

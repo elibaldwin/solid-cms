@@ -237,6 +237,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0229 — A rule belongs to the component its selector starts from](#0229--a-rule-belongs-to-the-component-its-selector-starts-from) | active. 2026-12-04. CSSMOVE-2 (v10's M81) |
 | [0230 — The dev server's dependency scan reads what the browser loads](#0230--the-dev-servers-dependency-scan-reads-what-the-browser-loads) | active. 2026-12-04. OPTDEP-1 (v10's M82) |
 | [0231 — A rich text holds text when its plain text does](#0231--a-rich-text-holds-text-when-its-plain-text-does) | active. 2026-12-04. DESC-1 (v10's M83) |
+| [0232 — The usafacts app's behaviour is typed code, and every page loads the client script](#0232--the-usafacts-apps-behaviour-is-typed-code-and-every-page-loads-the-client-script) | active. 2026-12-04. TYPED-1, TYPED-2 (v10's M84) |
 
 <!-- /index -->
 
@@ -3161,3 +3162,19 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Consequences:**
   - The 12 stored descriptions stay one empty paragraph until a re-import; the page already draws no link for them.
   - After a re-import, an optional rich text field that held only blank lines in Builder is empty, where it was a blank document drawn as an empty element. None is published today apart from the 12 descriptions.
+
+## 0232 — The usafacts app's behaviour is typed code, and every page loads the client script
+
+**Status:** active. 2026-12-04. TYPED-1, TYPED-2 (v10's M84).
+
+- **Context:**
+  - Four behaviours were scripts written as strings and sent in the page: the header's dropdown dismissal and its slide, the dialogs' closing motion (all three sent by the header) and the header's grey over a viz banner (sent by the banner). The typecheck and the lint read none of them. They let a page with no island send no client script: about 85 of 37,299 published pages.
+- **Decision:**
+  - What belongs to something drawn is Solid, in an island that keeps its children as the server drew them (ISLAND-1): `Dropdown` wherever a dropdown is drawn, and `HeaderScroll` for the header's slide and its grey over a grey viz banner. A chart's own downloads are drawn outside the part of its island that hydrates, so they are an island of their own too.
+  - The closing motion is not one component's: it holds any `.uf-dialog`'s close, wherever the dialog is drawn. It is a typed module, `shared/motion.ts`, that `islands.ts` starts in the browser, as it sets `shared/links`' rule. In the editor's preview it starts too; it does nothing where the browser keeps a closing dialog drawn itself.
+  - Every page loads the client entry, the not-found page included: the header is an island on every page. A behaviour starts when the script has loaded, not while the page is parsed; with scripts off the page is as before.
+  - A check (`scripts/audits/inline-script.ts`, TYPED-2) fails on a script element in `apps/usafacts/src` whose content is code. Data (JSON-LD, an island's data) and a script that names a file are not code. Its exceptions list is empty.
+  - The kind that may stay is the host's: a script that must run before the first paint and can't wait for a module. There are two: the reader's head script (`packages/host/src/render.tsx`, the remembered colour scheme, and the hold for view transitions where a site turns them on) and the editor's theme (the same file, `editorTheme`, which also restores the folded navigation groups).
+- **Consequences:**
+  - A page that sent no script fetches 10 more requests and 30.7 kB of script (brotli) on a first visit, and nothing more once the site's script is cached. A page with islands fetches 1.1 to 1.6 kB more, and its HTML is 0.4 to 0.8 kB smaller.
+  - Each dropdown and the header add an entry to the page's island data.
