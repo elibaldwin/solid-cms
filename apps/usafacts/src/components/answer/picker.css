@@ -1,8 +1,9 @@
 /* The location picker in a title (PICK-1). */
 /*
  * The picker in a title (picker-title.constants.ts): its shade a band behind the text, 90% of the line tall (82% from
- * md) and 40% down; its underline a 2 px band 1 px from the bottom (6 px from md). The words before the last wrap as the
- * title does; the last word and the chevron stay together. Each piece is padded base-M across.
+ * md) and 40% down; its underline a 2 px band 1 px from the bottom (6 px from md), under the whole phrase, chevron and
+ * all, as live's (PICK-3). The words before the last wrap as the title does; the last word and the chevron stay
+ * together. Each piece is padded base-M across.
  */
 .uf-picker {
   --picker-shade: var(--banner-picker, var(--color-shim));
@@ -28,10 +29,10 @@
   outline: var(--focus-outline-width) dashed currentColor;
   outline-offset: var(--focus-outline-offset);
 }
-/* As live's (picker-title.tsx): each run of words 4 px in from the shade's ends (mx-base-M); the last word and the
-   chevron one box, centred on each other (inline-flex items-center gap-base-S), so they stay together and the words
-   before them wrap. */
-.uf-picker > span {
+/* As live's: each run of words 4 px in from the shade's ends (mx-base-M), inside the underline, so it runs on across
+   the space between them; the last word and the chevron one box, centred on each other (inline-flex items-center), so
+   they stay together and the words before them wrap. */
+.uf-picker-underline > span {
   margin-inline: var(--spacing-base-M);
 }
 .uf-picker-last {

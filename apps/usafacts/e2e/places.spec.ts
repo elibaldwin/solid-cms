@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { e2eDatabase, expect, openEditor, test } from "@cms/e2e";
-import type { Page } from "@playwright/test";
+import type { Frame, Page } from "@playwright/test";
 
 // PLACES-1, PLACES-2, PLACES-4, PLACES-6: the place picker's first list, its search, and the page without script.
 test.describe.configure({ mode: "serial" });
@@ -107,3 +107,66 @@ test.describe("with script", () => {
     await expect(sheet.getByRole("navigation", { name: "Matches" }).getByRole("link")).toHaveText(["Pine County, WI"]);
   });
 });
+
+// PICK-3: the picked phrase as live draws it, measured on the page: one underline under every word of a line, across
+// the spaces, every word on one baseline with the title's text, and the last word on the chevron's line.
+const phrase = (target: Page | Frame, wrapAt?: "first word") =>
+  target.locator("h1 .uf-picker").evaluate((picker, wrap) => {
+    const h1 = picker.closest("h1")!;
+    const rectOf = (node: Node, from: number, to: number) => {
+      const range = document.createRange();
+      range.setStart(node, from);
+      range.setEnd(node, to);
+      return range.getBoundingClientRect();
+    };
+    const wordsIn = (root: Node) => {
+      const found: DOMRect[] = [];
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) for (const match of (node.textContent ?? "").matchAll(/\S+/g)) found.push(rectOf(node, match.index!, match.index! + match[0].length));
+      return found;
+    };
+    if (wrap) h1.style.maxWidth = `${wordsIn(picker)[0]!.right - h1.getBoundingClientRect().left + 8}px`;
+    const words = wordsIn(picker);
+    const before = [...h1.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).flatMap((node) => wordsIn(node)).filter((rect) => rect.width > 0);
+    const lines = [...new Set(words.map((word) => Math.round(word.bottom)))];
+    const underlines = picker.querySelectorAll(".uf-picker-underline");
+    const rects = [...underlines[0]!.getClientRects()].filter((rect) => rect.width > 0);
+    const covered = words.every((word) => rects.some((rect) => rect.left <= word.left && rect.right >= word.right && rect.top <= word.top + 1 && rect.bottom >= word.bottom - 1));
+    const oneBaseline = lines.every((line) => {
+      const bottoms = [...words, ...before].filter((word) => Math.abs(word.bottom - line) < 4).map((word) => word.bottom);
+      return Math.max(...bottoms) - Math.min(...bottoms) < 0.5;
+    });
+    const last = words.at(-1)!;
+    const chevron = picker.querySelector("button")!.getBoundingClientRect();
+    const middle = (chevron.top + chevron.bottom) / 2;
+    return { words: words.length, lines: lines.length, runs: underlines.length, pieces: rects.length, covered, oneBaseline, chevronWithLast: chevron.left >= last.right - 1 && middle > last.top && middle < last.bottom };
+  }, wrapAt);
+
+test.describe("PICK-3", () => {
+  for (const [name, path, count] of [["two words", "/answers/how-deep-is-the-snow/metro-area/seattle-wa", 2], ["three words", PAGE, 3]] as const) {
+    for (const width of [1280, 390]) {
+      test(`PICK-3: a picked phrase of ${name} at ${width} is one underline on one baseline, the last word with the chevron, and wrapped, each line's part underlined whole`, async ({ page }, testInfo) => {
+        fixture(testInfo.project.name);
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(path);
+        await page.evaluate(() => document.fonts.ready);
+        const shown = await phrase(page);
+        expect(shown).toEqual({ words: count, lines: shown.lines, runs: 1, pieces: shown.lines, covered: true, oneBaseline: true, chevronWithLast: true });
+        if (width === 1280) expect(shown.lines).toBe(1);
+        const wrapped = await phrase(page, "first word");
+        expect(wrapped).toEqual({ words: count, lines: wrapped.lines, runs: 1, pieces: wrapped.lines, covered: true, oneBaseline: true, chevronWithLast: true });
+        expect(wrapped.lines).toBeGreaterThan(1);
+        await page.getByRole("heading", { level: 1 }).getByRole("button", { name: "Choose a location" }).click();
+        await expect(page.getByRole("dialog", { name: "Choose a location" }).first()).toBeVisible();
+      });
+    }
+  }
+
+  test("PICK-3: the preview draws the phrase as the page does", async ({ page }, testInfo) => {
+    fixture(testInfo.project.name);
+    const frame = await openEditor(page, cook, { fresh: true });
+    await expect(frame.locator("h1 .uf-picker")).toBeVisible();
+    expect(await phrase(frame)).toEqual({ words: 3, lines: 1, runs: 1, pieces: 1, covered: true, oneBaseline: true, chevronWithLast: true });
+  });
+});
+

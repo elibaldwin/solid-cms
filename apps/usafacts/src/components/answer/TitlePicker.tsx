@@ -106,22 +106,24 @@ export default function TitlePicker(props: { titleHtml?: string; title?: string;
   const id = createUniqueId();
   const sheet = `uf-pick-${id}`;
   const trigger = `uf-pick-open-${id}`;
-  // The picked words as the live title draws them (picker-title.tsx): one phrase, shaded and underlined as one run of
-  // text, the words before the last wrapping as the title's do and the last word held to the chevron. A button is laid
-  // out whole, so the phrase is the button's label, which opens the list too, and the button is the chevron.
+  // The picked words as the live title draws them: one phrase, shaded and underlined as one run of text around every
+  // word (PICK-3), the words before the last wrapping as the title's do and the last word held to the chevron. A button
+  // is laid out whole, so the phrase is the button's label, which opens the list too, and the button is the chevron.
   const words = () => parts()!.picked.trim().split(" ");
   return (
     <Show when={parts() && props.groups.length > 0} fallback={props.title}>
       {parts()!.before}
       <label for={trigger} class="uf-picker">
-        <Show when={words().length > 1}>
-          <span class="uf-picker-underline">{words().slice(0, -1).join(" ")} </span>
-        </Show>
-        <span class="uf-picker-last">
-          <span class="uf-picker-underline">{words().at(-1)}</span>
-          <button id={trigger} type="button" class="uf-picker-open" command="show-modal" commandfor={sheet} aria-haspopup="dialog" aria-label={props.label}>
-            <Icon name="arrow-up-22" class="uf-picker-chevron" />
-          </button>
+        <span class="uf-picker-underline">
+          <Show when={words().length > 1}>
+            <span class="uf-picker-words">{words().slice(0, -1).join(" ")}</span>{" "}
+          </Show>
+          <span class="uf-picker-last">
+            {words().at(-1)}
+            <button id={trigger} type="button" class="uf-picker-open" command="show-modal" commandfor={sheet} aria-haspopup="dialog" aria-label={props.label}>
+              <Icon name="arrow-up-22" class="uf-picker-chevron" />
+            </button>
+          </span>
         </span>
       </label>
       <PickerSheet id={sheet} groups={props.groups} label={props.label} current={parts()!.picked.trim()} hint={props.hint} places={props.places} missing={props.missing} motion="seo" />
