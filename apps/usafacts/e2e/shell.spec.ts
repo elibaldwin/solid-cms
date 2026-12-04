@@ -181,6 +181,29 @@ test("MATCH-8: the header slides away as the reader scrolls down past 80 px, and
   await expect(header).not.toHaveAttribute("data-hidden");
 });
 
+test("TYPED-1: the not-found page, with no island of its own, loads the client script: its header slides away and back, and its More closes on Escape", { tag: "@prod" }, async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const missing = await page.request.get("/typed-no-such-page");
+  expect(missing.status()).toBe(404);
+  expect(await missing.text()).toContain('id="cms-entry"');
+  // The browser is handed the same page as a 200, so its console doesn't log the 404 checked above.
+  await page.route("**/typed-no-such-page", async (route) => route.fulfill({ response: await route.fetch(), status: 200 }));
+  await page.goto("/typed-no-such-page");
+  await expect(page.locator("h1")).toBeVisible();
+  const header = page.locator("header.uf-header");
+  const more = header.locator(".uf-nav-more");
+  await more.locator("summary").click();
+  await expect(more).toHaveAttribute("open", "");
+  await page.keyboard.press("Escape");
+  await expect(more).not.toHaveAttribute("open");
+  await page.addStyleTag({ content: "body { min-height: 4000px; }" });
+  await page.mouse.move(640, 600);
+  await page.mouse.wheel(0, 600);
+  await expect(header).toHaveAttribute("data-hidden", "");
+  await page.mouse.wheel(0, -200);
+  await expect(header).not.toHaveAttribute("data-hidden");
+});
+
 test("BRAND-2: the editor carries USAFacts' name, mark and magenta in both themes, with readable text on the accent, and so does the sign-in screen", async ({ browser, baseURL, page }) => {
   const luminance = (color: string) => {
     const hex = color.trim().replace("#", "");

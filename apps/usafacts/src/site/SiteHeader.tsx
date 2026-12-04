@@ -5,11 +5,11 @@ import { publicHref } from "../shared/links";
 import { Icon } from "../icons/Icon";
 import { Panel } from "../shared/Panel";
 import { MOTION_SCRIPT } from "../shared/motion";
-import { part } from "../measuring/fidelity";
 import { InertSignUp } from "../blocks/forms/newsletter";
 import { SEARCH_DIALOG } from "../blocks/navigation/search-card/SearchCard";
 import { SearchDialog } from "./SearchDialog";
 import { DropdownIsland } from "../shared/DropdownIsland";
+import { HeaderIsland } from "./HeaderIsland";
 import { exampleTerms } from "./Trending";
 
 export interface SiteHeaderProps {
@@ -46,34 +46,11 @@ function AskTheData(props: { id: string }) {
   );
 }
 
-/**
- * MATCH-8, appendix B's "Header on scroll" (header-scroll-observer.tsx): scrolling down past 80 px slides the header
- * away, inert while hidden; scrolling up brings it back. No "<" or "&", which a text child would escape.
- */
-const SLIDE = `(function () {
-  var header = document.querySelector("header.uf-header");
-  if (!header) return;
-  var last = window.scrollY;
-  window.addEventListener("scroll", function () {
-    var y = window.scrollY;
-    if (y > last + 5) {
-      if (y > 80) {
-        header.setAttribute("data-hidden", "");
-        header.inert = true;
-      }
-    } else if (last - 5 > y) {
-      header.removeAttribute("data-hidden");
-      header.inert = false;
-    }
-    last = y;
-  }, { passive: true });
-})();`;
-
 export default function SiteHeader(props: SiteHeaderProps) {
   // "About" has a link of its own beside the menu.
   const topics = () => linksOf(props.topics).filter((link) => !/about/i.test(link.title));
   return (
-    <header class="uf-header" {...part("header")}>
+    <HeaderIsland>
       <div class="uf-header-bar">
         <a class="uf-logo" href="/" aria-label="USAFacts home">
           <Icon name="usafacts-logo-basic" />
@@ -116,7 +93,6 @@ export default function SiteHeader(props: SiteHeaderProps) {
               </li>
             </ul>
           </DropdownIsland>
-          <script>{SLIDE}</script>
           {/* oxlint-disable-next-line solid/no-innerhtml -- the app's own script (ANIM-3). */}
           <script innerHTML={MOTION_SCRIPT} />
         </nav>
@@ -194,6 +170,6 @@ export default function SiteHeader(props: SiteHeaderProps) {
         </Panel>
         <SearchDialog terms={exampleTerms(props.examples)} />
       </div>
-    </header>
+    </HeaderIsland>
   );
 }

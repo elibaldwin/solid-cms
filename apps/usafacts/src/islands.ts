@@ -43,4 +43,6 @@ export const islands = {
   Picker: lazy(() => import("./blocks/navigation/picker/Picker")),
   // A dropdown in otherwise static markup, which closes on Escape and on a press outside (MATCH-8, TYPED-1).
   Dropdown: lazy(() => import("./shared/Dropdown")),
+  // The site's header, which slides away as the reader scrolls down (MATCH-8, TYPED-1).
+  HeaderScroll: lazy(() => import("./site/HeaderScroll")),
 };
