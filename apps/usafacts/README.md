@@ -26,3 +26,30 @@ bun run side-by-side   # the sample (src/measuring/sample.ts) here and on usafac
 bun run sweep          # a page for each set of components a page type uses: .data/sweep/summary.md
 bun scripts/fidelity/sample-pick.ts   # how the sample was chosen, re-derived
 ```
+
+## Where things are
+
+```
+src/
+  App.tsx, PageView.tsx, entry-server.tsx, middleware.ts, islands.ts   the entry files the host looks for
+  pages/<page type>/            a page type's shell, its stylesheet and the parts only it uses
+  pages/shared/                 parts several page types use: the title banner, the sources, the guides list
+  blocks/<family>/<component>/  a block: block.ts (its definition and fields), its view, its stylesheet, its helpers
+  blocks/placeholders/          the components that don't have a view yet
+  site/                         the header and footer, the search dialog and trending
+  shared/                       what several components use: dates, links, the dialog, motion, the helper classes
+  design/                       site.css, the fonts, and css.ts, which joins every stylesheet
+  schema/                       components.ts (the list of blocks), pages/<page type>.ts, the fields and the tokens
+  head/  measuring/  icons/  editor/  server/
+scripts/  measuring/  import/  audits/  redirects/  fidelity/
+```
+
+A block's folder is named for its label in the editor, in lower case with hyphens; its view keeps the registered name,
+so Dropdown List is `blocks/layout/dropdown-list/AccordionList.tsx` and Sheet is `blocks/layout/sheet/ContentModal.tsx`.
+The families are layout, text, charts, cards, media, forms, navigation and headers.
+
+`css.ts` joins site.css, the shared helpers, the header and footer, the blocks, the dialog, the page types, the icons
+and motion, then the type styles. A block's stylesheet styles only its own classes, and a rule that places a block on a
+page type is in that page's stylesheet: `bun run css-owners` lists what breaks this. Before a commit that moves a rule,
+`bun run css-order <sheet before> <sheet after, or a page's address>` names the rules that changed order and could
+conflict.
