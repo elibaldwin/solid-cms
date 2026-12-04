@@ -168,7 +168,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0160 — YouTube's players in stored markup load as they are](#0160--youtubes-players-in-stored-markup-load-as-they-are) | active. 2026-11-25 |
 | [0161 — Topic listings are pages made from their categories](#0161--topic-listings-are-pages-made-from-their-categories) | active. 2026-11-26 |
 | [0162 — Site search is a page with one ranked query](#0162--site-search-is-a-page-with-one-ranked-query) | active. 2026-11-26 |
-| [0163 — The place picker draws its first list and searches its question's places as data](#0163--the-place-picker-draws-its-first-list-and-searches-its-questions-places-as-data) | active. 2026-11-26 |
+| [0163 — The place picker draws its first list and searches its question's places as data](#0163--the-place-picker-draws-its-first-list-and-searches-its-questions-places-as-data) | replaced by 0210 (M73): the picker is an island, and the inline script, its model row and `data-once` are gone. The first list, the places as one block and the matcher's rules stand. 2026-11-26 |
 | [0164 — Modal surfaces move by CSS, with a script to hold the close where CSS can't](#0164--modal-surfaces-move-by-css-with-a-script-to-hold-the-close-where-css-cant) | active. 2026-11-26 |
 | [0165 — A box here stacks its children with no gap, as a Builder box does](#0165--a-box-here-stacks-its-children-with-no-gap-as-a-builder-box-does) | active. 2026-11-26 |
 | [0166 — A stand-in for live's block wrapper, in the USAFacts site only](#0166--a-stand-in-for-lives-block-wrapper-in-the-usafacts-site-only) | active. 2026-11-26 |
@@ -213,6 +213,10 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0205 — Lifetimes per site and page type, value by value; a list may be stale for a set time; what is private is never kept](#0205--lifetimes-per-site-and-page-type-value-by-value-a-list-may-be-stale-for-a-set-time-what-is-private-is-never-kept) | active. 2026-12-03. FRESH-1 to FRESH-3 (v10's M72, v10.38) |
 | [0206 — Purges go to the CDN through one interface, from a queue in the database](#0206--purges-go-to-the-cdn-through-one-interface-from-a-queue-in-the-database) | active. 2026-12-03. PURGE-1, PURGE-2 (v10's M72). Replaces the purge webhook's listener of 0149's cache-tag rule; the 16 KB budget stays, per target |
 | [0207 — Every answer carries its address's tag, so what changes what an address answers purges it](#0207--every-answer-carries-its-addresss-tag-so-what-changes-what-an-address-answers-purges-it) | active. 2026-12-03. PURGE-3 (v10's M72) |
+| [0208 — An island's static part is its children, and a value the page holds once is written once](#0208--an-islands-static-part-is-its-children-and-a-value-the-page-holds-once-is-written-once) | active. 2026-12-03. ISLAND-1, ISLAND-2, ISLAND-5 (v10's M73) |
+| [0209 — A published page's client script is settled from the islands it drew](#0209--a-published-pages-client-script-is-settled-from-the-islands-it-drew) | active. 2026-12-03. For ISLAND-3 (v10's M73) |
+| [0210 — The pickers are one island over their static first list](#0210--the-pickers-are-one-island-over-their-static-first-list) | active. 2026-12-03. ISLAND-3 (v10's M73). Replaces 0163's script |
+| [0211 — A fold the page starts closed starts closed in the preview](#0211--a-fold-the-page-starts-closed-starts-closed-in-the-preview) | active. 2026-12-03. SAME-4 (v10's M73) |
 
 <!-- /index -->
 
@@ -2291,7 +2295,7 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 
 ## 0163 — The place picker draws its first list and searches its question's places as data
 
-**Status:** active. 2026-11-26.
+**Status:** replaced by 0210 (M73): the picker is an island, and the inline script, its model row and `data-once` are gone. The first list, the places as one block and the matcher's rules stand. 2026-11-26.
 
 - **Context:** v8.18 (PLACES-1, PLACES-2, PLACES-4, PLACES-6). An answer page drew a link for every place its question has, about 3,700 on the largest; the panel's search field did nothing.
 - **Decision:** the panel draws live's first list as links on the server: for each kind in live's order, the question's top places of that kind (the `top` query's ten counties and ten metro areas) where it has any, else all of them, by name, with the kind's total; the states and a section of one place start open. Every place the question has is one JSON block in the page: per kind its slug and name, per place its name and only what can't be derived (a path that isn't the question's path, the kind's slug and the slug of the name its row shows; display names that differ; the subtitle; other names). A small inline script, the site's first outside the header, parses the block on the first keystroke, ranks with a matcher written here (folded case, accents and punctuation; a word's start, then inside a word, then a near miss of one letter, two from eight letters; names above the subtitle and other names) and draws a row for each match from a hidden model row, up to 50 with the count beyond. The agency and any-pickers search their own rows the same way. A page carries the block and the script once (`data-once`, kept first by the finished page). Without script the field and the "We have N … pages" notes aren't offered.
@@ -2774,3 +2778,44 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - A redirect added, changed or removed purges its addresses (both, when it moves). A page published where there was none, or moved, purges its old and new addresses, so the kept 404 or 301 goes.
   - A deploy runs `cms purge --everything`. It clears every server's page cache through the shared invalidations, sends one "everything" to each target and waits for it, and says what happened. A target that doesn't answer keeps it queued, and the command exits 1.
 - **Consequences:** the reference app's cache.spec (PURGE-3) keeps a 404, adds, changes and removes a redirect there, publishes a page there and moves it, and each answer is right at once. core's purge.test checks the names each emits and that the command sends one "everything".
+
+## 0208 — An island's static part is its children, and a value the page holds once is written once
+
+**Status:** active. 2026-12-03. ISLAND-1, ISLAND-2, ISLAND-5 (v10's M73).
+
+- **Context:** an island's data carried everything its component was given, also what it only drew once and never changed: the question's 3,700 places on every picker, and sign-up's archive cards (76.5 kB of data and 1,589 hydrated elements). The owner, on both: "both sound reasonable at a glance to me".
+- **Decision:**
+  - `PageIsland` takes children. On the server they are drawn inside it under `NoHydration`, and its data records only a slot (`slots: { children: 1 }`). Hydration leaves those nodes alone, and the editor's preview draws them directly.
+  - An interactive component's definition can name a static part: `statics: { draw, props }`. `draw` is drawn from the block's props as the island's children, and the props in `props` are left out of its data. The component places its children and isn't given those props on the published page. In the preview `draw` is drawn from the same live props, so editing a card's text reaches it.
+  - `shared(name, value)` gives an island a value the page holds once. It is written as `<script type="application/json" id="cms-shared-<name>-<hash>">` the first time an island is given it, under a set the host provides per page (`WrittenValues`). Each island's data holds `{"$cms-shared": key}` in its place, and the client defines a getter that parses it on first read. A page query given to an interactive block is shared this way without the app asking.
+- **Alternatives:** a static part as a prop marked static: the component would draw it, then hydrate with nothing and lose it. Keeping the places in an app-made script (as 0163 did): each app would rebuild the same once-only writing.
+- **Consequences:** sign-up's island data goes from 76.5 to 1.9 kB and its hydrated elements from 1,589 to 78 (FINDINGS' "v10 — M73"). The answer carousel on the home page is not changed (0210's note). Tested in solid's Blocks.server.test (ISLAND-2, ISLAND-5), the reference app's islands.spec (two islands, one value held once, the children the server's own nodes) and usafacts' parts.spec (ISLAND-5).
+
+## 0209 — A published page's client script is settled from the islands it drew
+
+**Status:** active. 2026-12-03. For ISLAND-3 (v10's M73).
+
+- **Context:** the host chose a page's script from its blocks (`hasInteractiveBlocks`). An island the route draws, such as the pickers in an answer's title, isn't a block, so its page would get no script; the video banner had a made-up block in usafacts' `blocks` option for this, kept in step with the shell by hand.
+- **Decision:** the document always writes the client entry (`id="cms-entry"`) and Solid's bootstrap. Once the page is drawn, `finishIslands` keeps them if the page holds any island data, and otherwise removes the entry, the module preloads and every `_$HY` script. The decision reads the one draw's output: no second draw and no read. The video banner's made-up block is gone.
+- **Alternatives:** a made-up block per picker, as the video banner had. Loading an island only on first use was built and taken out at the owner's word (v10.39): "i don't think it's worth the extra complexity to maintain two versions of the picker script just for those pages".
+- **Consequences:** published pages were already drawn whole before they were sent (the preload pass ran on the full string), so nothing waits that didn't before. The preview is unchanged. Tested in solid's Blocks.server.test (none without an island, the entry with one) and the reference app's islands.spec (a page with no interactive block whose route draws islands loads the script).
+
+## 0210 — The pickers are one island over their static first list
+
+**Status:** active. 2026-12-03. ISLAND-3 (v10's M73). Replaces 0163's script.
+
+- **Decision:**
+  - The place, agency and any-pickers' sheet is the `Picker` island, made in usafacts' `pageIslands.tsx`. Its first list is its static children. The question's places are a value the page holds once (`shared("places", …)`), so the title's picker and the location card share one copy.
+  - The matcher is a typed module (`match.ts`), held to PLACES-2's list in scripts/places.test.ts. Only the matches are drawn, up to 50, with the count beyond.
+  - The agency and any-pickers, which have no places, search the rows their first list shows. Without script the panel opens on the first list, with no field.
+  - `PICKER_SCRIPT`, `PLACE_MATCH`, the model row and `withoutRepeats` are gone. MATCH-8's and ANIM-1's motion are the Panel's own, as before.
+- **Consequences:** the 1,496 answer pages that had no island now load the client script: 11 files, 39.3 kB gzipped (ISLAND-4's count, FINDINGS' "v10 — M73"). An answer page with a picker sends 2.5 kB more script gzipped and 6.7 kB less inline script. The preview draws the same component, and its search is tested there (places.spec).
+- **Left as it is:** the home page's answer carousel (ISLAND-5). Its data is 16.9 kB of the home page's 24.9 kB. Every slide carries state that changes on each step (`data-state`, its measured top and left, `aria-hidden`, `inert`), and its static part would sit in two places: the stage in the arrows' row and the facts below it. Keeping ANIM-5's motion exactly would take moving the stage out of its row or writing each slide's updates by hand, so it is reported and left.
+
+## 0211 — A fold the page starts closed starts closed in the preview
+
+**Status:** active. 2026-12-03. SAME-4 (v10's M73).
+
+- **Context:** sign-up's folded archives were open in the editor's preview (352 links there against 91 on the page), against the owner's standard: "as a core standard I always want pages displayed in the editor to look as close as possible to what they'll look like when rendered independently".
+- **Decision:** the archive's fold starts as its `defaultState` says. It opens while the archive, or a text in it, is selected (`useSelected`, as the A/B variant does), and when its title is pressed. In the editor the press is handled by the archive itself, because pressing also selects it and the browser's toggle would close it again. Pressing the title's text edits it without folding. SAME-3's comparison counts the links a reader can see, so a fold open on one side only is a difference.
+- **Consequences:** tested in parts.spec: closed in the preview with its links hidden, open while selected from the outline and closed again on another selection, opened by its title, and the comparison's counts the same. SIGNUP-2's preview test presses the title before it steps the row.

@@ -72,6 +72,8 @@ try {
       html: Buffer.byteLength(html),
       brotli: brotliCompressSync(Buffer.from(html)).length,
       islandData: scriptBodies(html, /id="cms-islands/),
+      // Each island's share of it, by type.
+      islandTypes: islandTypes(html),
       heldOnce: scriptBodies(html, /id="(cms-shared|uf-places)-/),
       pickerScript: scriptBodies(html, /data-once="uf-picker-script"/),
       onLoad,
@@ -84,6 +86,14 @@ try {
   await browser.close();
   await server.stop();
 }
+function islandTypes(html: string): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [, body] of html.matchAll(/<script type="application\/json" id="cms-islands[^"]*"[^>]*>([^<]*)<\/script>/g)) {
+    for (const island of JSON.parse(body!) as { type: string }[]) out[island.type] = (out[island.type] ?? 0) + Buffer.byteLength(JSON.stringify(island));
+  }
+  return out;
+}
+
 const result = { label, at: new Date().toISOString(), rows };
 await writeFile(join(data, `islands-${label}.json`), JSON.stringify(result, null, 2));
 console.log("| Page | HTML, raw / brotli kB | Island data kB | Held once kB | Picker script kB | Own JS on load, files / gzip kB | After the picker | Elements hydrated |");

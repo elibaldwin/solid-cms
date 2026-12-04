@@ -1573,3 +1573,43 @@ DEPS-4's sample run once more, the same as M71's (seed 71, 1,559 of 37,299 pages
 - **What is left is exact.** The 10.1% for an address in the largest question is that question's 3,732 answers, whose place picker lists every answer with its address (the `siblings` list), plus the place's own pages. The place's name is shown on the 33,156 answers that refer to it.
 - **The tags a page carries:** a median of 20 names (p95 29, most 80), 728 bytes as names (p95 1,097, most 3,158). Sent, each is 10 characters, so the median page's `Cache-Tag` is about 220 bytes. None passes 16 KB, none carries `all`, and 8 pages of the site send more than 50 tags (CloudFront's budget on paper).
 - **Memory and time:** 44 s under the guard, 20 s of it reading the sample. The run held at most 107 MB of its own; the guard saw at most 339 MB. Publish times 7 to 67 ms.
+
+## v10 — M73: what a page sends for its islands (2026-12-03)
+
+ISLAND-6's before and after, one production build each (`bun run islands <label>` in apps/usafacts, through the guard, on `cms_usafacts_m73`, a copy of the full import at migration 0032), the same eight pages each time. "Before" is 09be949, which has ISLAND-1 and ISLAND-2's framework that nothing on usafacts used yet. A first reading at 7229559, before the framework, came within 0.3 kB of the same everywhere. "After" is 491940e. Sizes in kB. HTML is the page as sent, raw and with brotli. Island data is the `cms-islands` scripts. "Held once" is the question's places (`uf-places-*` before, `cms-shared-*` after). The picker script is the inline one 0163 added. Own JS is every script file of this origin the page loads, gzipped, after it settles, and again after the picker is opened and a letter typed. Hydrated is the elements with a hydration key.
+
+| Page | HTML, raw / brotli | Island data | Held once | Picker script | Own JS on load, files / gzip | After the picker | Hydrated |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| Home, before | 440.1 / 64.5 | 24.9 | 0 | 0 | 24 / 51.2 | — | 204 |
+| Home, after | 440.0 / 64.6 | 24.9 | 0 | 0 | 23 / 51.0 | — | 204 |
+| An answer (Rhode Island, unemployment), before | 582.3 / 88.2 | 22.1 | 126.4 | 6.7 | 20 / 70.4 | 20 / 70.4 | 11 |
+| An answer (Rhode Island, unemployment), after | 576.0 / 86.4 | 22.5 | 126.4 | 0 | 21 / 72.9 | 21 / 72.9 | 21 |
+| An answer of the largest question, before | 727.8 / 93.0 | 66.4 | 126.4 | 6.7 | 20 / 70.4 | 20 / 70.4 | 13 |
+| An answer of the largest question, after | 721.4 / 91.3 | 66.8 | 126.4 | 0 | 21 / 72.9 | 21 / 72.9 | 23 |
+| An answer that had no island (Adair County, IA, subsidized housing), before | 450.7 / 69.3 | 0 | 72.4 | 6.7 | 0 / 0 | 0 / 0 | 0 |
+| An answer that had no island (Adair County, IA, subsidized housing), after | 445.6 / 67.9 | 0.4 | 72.4 | 0 | 11 / 39.3 | 11 / 39.3 | 10 |
+| An explainer with a picker, before | 504.0 / 69.3 | 7.1 | 0 | 6.7 | 20 / 70.4 | 20 / 70.4 | 17 |
+| An explainer with a picker, after | 497.6 / 67.3 | 7.3 | 0 | 0 | 21 / 72.9 | 21 / 72.9 | 27 |
+| Sign-up, before | 666.9 / 70.9 | 76.5 | 0 | 0 | 18 / 45.4 | — | 1,589 |
+| Sign-up, after | 505.1 / 61.5 | 1.9 | 0 | 0 | 17 / 44.5 | — | 78 |
+| A tag index, before and after | 330.1 / 47.0 | 0 | 0 | 0 | 0 / 0 | — | 0 |
+
+- **Sign-up (ISLAND-5):** the two archives' cards are static HTML, and their data holds none. The page is 161.8 kB smaller raw and 9.4 kB smaller with brotli, and hydrates 78 elements where it hydrated 1,589.
+- **Pages with a picker (ISLAND-3):** the inline script (6.7 kB raw, in every page with a picker) is gone. The picker is now one more file, loaded with the page: 2.5 kB more gzipped. Each picker's data is about 0.4 kB: its id, label, hint and the words for no match. The places are written once, as before; only their script's id changed. The picker's sheet hydrates 10 elements. Opening it and typing loads nothing more, because the island loads with the page.
+- **The answer pages that had no island:** each now loads the client script, 11 files and 39.3 kB gzipped, as the owner chose over a second picker (v10.39).
+- **Home:** unchanged. The answer carousel's data is 16.9 kB of the page's 24.9 kB; the others are VideoSeries 5.7, AnimatedHeadlineRotation 1.5, InlineNewsletterHighlight 0.4 and ArrowCarousel 0.3. The carousel is left as DECISIONS 0210 says.
+- **Time to the first byte:** not moved by `finishIslands`. A published page was already drawn whole before it was sent, since the preload pass that came before it ran on the full string.
+- **Memory and time:** each run 29 to 31 s under the guard, the build included, at most 1,019 MB. The first probe, one page, 11 s and 648 MB.
+
+### ISLAND-4: the answer and explainer pages whose only island would be the picker
+
+Counted read-only on cms_usafacts, in one read-only transaction with a 15 s statement timeout and 32 MB of work memory, costed on 500 pages first. A page has the picker when its title holds the page selector and, for an answer, its question has more than one published answer; for an explainer, when its title picker is `any` or `agency`. A page has another island when its blocks hold one of the 33 interactive types (a jsonpath over the stored blocks), or it refers to one of the 24 published fragments that hold one, through fragments at any depth.
+
+| | With a picker | With no other island |
+|---|--:|--:|
+| Answer pages | 36,094 | 1,496 |
+| Explainers | 351 | 0 |
+| Together | 36,445 | 1,496 (4.1%) |
+
+The 1,496 are the pages that say the data isn't available: 1,221 and 274 county pages of the two subsidized-housing questions, and Tennessee's student-teacher ratio. Each has a text box and no chart. ISLAND-4's bar was 1%. The load on first use was built against it, then taken out at the owner's word (v10.39); ISLAND-4 is now this count.
+
