@@ -945,3 +945,11 @@ Measured on :4600, the Rhode Island unemployment answer, the same on the page an
 Section 3.33 (v10.42), PICK-3, as M76.
 
 Also asked this day and left with the owner: whether to fix the editor's JSON input, which warns (HUGE_FAN_IN) when a block whose JSON holds over 2,000 values is selected. On a sample of 400 answers and 300 articles, 7 of 1,018 chart JSON fields and 3 of 137 tables are over it, the largest 3,806. Recommended leaving it for the next editor work. The owner: "i'd rather you just queue the json field issue to be fixed now". WIDE-2 (v10.43), in M76.
+
+## 81. The editor's mark is the logo's outline filled in (2026-12-03)
+
+The owner, with the editor's corner selected (`img.cms-brand-logo`, `/brand/mark.svg`): "where did this logo come from? it doesn't look quite like a usafacts logo that i'm familiar with the way it's filled in".
+
+It came from M69 (203852f, BRAND-2, which asked for "a square mark taken from the logo files already in the app"). The build session took the one path of `src/icons/svg/usafacts-logo.svg` (the icon file from cms-application) and put it on a magenta square. In the logo file that path is a line: `fill="none" stroke="#E1197A" stroke-width="2.07668"`. In the mark it is `fill="#FFFFFF"` with no stroke, so the line drawing of the country became a solid shape. The site's own app icon (asked from usafacts.org for BRAND-1) is a white line on the magenta square. Shown to the owner side by side.
+
+BRAND-2 now says the mark is the line (v10.44); in M76.
