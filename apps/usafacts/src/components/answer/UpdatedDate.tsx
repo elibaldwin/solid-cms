@@ -1,5 +1,5 @@
 import { Show } from "solid-js";
-import { formatDate, LONG } from "../../dates";
+import { formatDate, LONG } from "../../shared/dates";
 import { isoDate } from "./dates";
 import { useShell } from "./shell";
 

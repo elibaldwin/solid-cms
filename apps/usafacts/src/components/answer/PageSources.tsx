@@ -2,10 +2,10 @@ import { Image, type ImageAsset } from "@cms/solid/image";
 import { createUniqueId, For, Show } from "solid-js";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { Icon } from "../../icons/Icon";
-import { Panel } from "../modal/Panel";
-import { htmlDoc } from "../text/html-doc";
-import { publicHref, withScheme } from "../../links";
-import { part } from "../../fidelity";
+import { Panel } from "../../shared/Panel";
+import { htmlDoc } from "../../shared/html-doc";
+import { publicHref, withScheme } from "../../shared/links";
+import { part } from "../../measuring/fidelity";
 import { GridItem } from "../layout/GridItem";
 import { LayoutGrid } from "../layout/LayoutGrid";
 

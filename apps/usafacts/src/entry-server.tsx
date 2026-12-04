@@ -7,7 +7,7 @@ import manifest from "virtual:solid-manifest";
 import App, { layoutBlocks } from "./App";
 import { fonts, siteCss } from "./design/css";
 import { finishPage } from "./finish";
-import { pageHead, SITE_ICONS } from "./head";
+import { pageHead, SITE_ICONS } from "./head/head";
 
 // FID-1: the fidelity tool's server marks each block and each part of the shell; readers' servers don't. It loads every
 // component first: a component's first render before its code has loaded comes out in a form the mark can't be put on.

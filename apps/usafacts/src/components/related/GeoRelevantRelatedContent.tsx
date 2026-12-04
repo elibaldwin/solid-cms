@@ -4,7 +4,7 @@ import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import type { JSX } from "@solidjs/web";
 import { createMemo, createUniqueId, For, Show } from "solid-js";
 import { shown, type PageCard } from "./cards";
-import { PLACE, placeText } from "./place";
+import { PLACE, placeText } from "../../shared/place-text";
 
 interface Tab {
   tabLabel?: string;

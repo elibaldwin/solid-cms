@@ -3,7 +3,7 @@ import { Show } from "solid-js";
 import type { SkeletonHeight } from "../answer/flourish";
 import Sources, { uniqueSources } from "../answer/Sources";
 import FlourishFrame from "../charts/FlourishFrame";
-import { part } from "../../fidelity";
+import { part } from "../../measuring/fidelity";
 import { VIZ_HEADER_SCRIPT } from "./viz-header";
 import { GridItem } from "../layout/GridItem";
 import { LayoutGrid } from "../layout/LayoutGrid";

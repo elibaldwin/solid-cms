@@ -27,7 +27,7 @@ export const states: Readonly<Record<string, ComponentState>> = {
   },
   RawHtml: {
     state: "simplified",
-    note: "Stored markup runs scripts and frames only from the hosts on the list (src/hosts.ts): Datawrapper. Inline scripts and event handlers never run; a frame from another host is a link to it; images come from the image hosts (QUIET-2).",
+    note: "Stored markup runs scripts and frames only from the hosts on the list (src/shared/hosts.ts): Datawrapper. Inline scripts and event handlers never run; a frame from another host is a link to it; images come from the image hosts (QUIET-2).",
   },
   InlineNewsletter: { state: "inert", note: signUpOff },
   InlineNewsletterCollapsed: { state: "inert", note: `${signUpOff} The sheet opens from the right, or from the bottom on a phone.` },

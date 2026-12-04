@@ -1,7 +1,7 @@
 import { f } from "@cms/core";
 import { component, deferred } from "@cms/solid";
-import { htmlDoc } from "../text/html-doc";
-import { menuLink } from "./links";
+import { htmlDoc } from "../shared/html-doc";
+import { menuLink } from "./menu-links";
 
 const list = (label: string, help?: string) => f.array(menuLink, { label, default: [], ...(help ? { help } : {}) });
 

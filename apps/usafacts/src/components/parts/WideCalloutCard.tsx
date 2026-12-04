@@ -1,6 +1,6 @@
 import { editable } from "@cms/solid/edit";
 import { Show } from "solid-js";
-import { publicHref } from "../../links";
+import { publicHref } from "../../shared/links";
 import { Icon } from "../../icons/Icon";
 
 interface Props {

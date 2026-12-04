@@ -1,15 +1,15 @@
 import { For, Show } from "solid-js";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
-import { linksOf } from "./links";
-import { publicHref } from "../../links";
-import { Icon } from "../../icons/Icon";
-import { Panel } from "../modal/Panel";
-import { MOTION_SCRIPT } from "../modal/motion";
-import { part } from "../../fidelity";
-import { InertSignUp } from "../newsletter/newsletter";
-import { SEARCH_DIALOG } from "../search/SearchCard";
-import { SearchDialog } from "../search/SearchDialog";
-import { exampleTerms } from "../search/Trending";
+import { linksOf } from "./menu-links";
+import { publicHref } from "../shared/links";
+import { Icon } from "../icons/Icon";
+import { Panel } from "../shared/Panel";
+import { MOTION_SCRIPT } from "../shared/motion";
+import { part } from "../measuring/fidelity";
+import { InertSignUp } from "../components/newsletter/newsletter";
+import { SEARCH_DIALOG } from "../components/search/SearchCard";
+import { SearchDialog } from "./SearchDialog";
+import { exampleTerms } from "./Trending";
 
 export interface SiteHeaderProps {
   newsletterText?: string;

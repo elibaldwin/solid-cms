@@ -2,8 +2,8 @@ import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { For, Show } from "solid-js";
 import AnalyticsVideo from "./AnalyticsVideo";
-import { publicHref } from "../../links";
-import { BreadcrumbLd } from "../../ld";
+import { publicHref } from "../../shared/links";
+import { BreadcrumbLd } from "../../head/ld";
 import { Icon } from "../../icons/Icon";
 import { LayoutGrid } from "../layout/LayoutGrid";
 

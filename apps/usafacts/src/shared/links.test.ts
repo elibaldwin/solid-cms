@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { withScheme } from "../src/links";
+import { withScheme } from "./links";
 
 test("an agency's address with no scheme is on another site, as live's ensureHttps has it; a path and a full address stay", () => {
   expect(withScheme("www.census.gov/data")).toBe("https://www.census.gov/data");

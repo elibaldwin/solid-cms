@@ -1,7 +1,7 @@
 import { chromium } from "@playwright/test";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { fidelitySample } from "../../src/fidelity-sample";
+import { fidelitySample } from "../../src/measuring/fidelity-sample";
 import type { Collected } from "./collect";
 import { measureStates, STATES } from "./opened";
 import { hasRecording, LIVE, readMeta, record, recordingDir } from "./record";
@@ -36,7 +36,7 @@ function lock(): () => void {
 
 /** Records what is missing among `paths`, and what is named. Returns the paths it asked the live site for. */
 export async function recordMissing(paths: readonly string[], refresh: readonly string[], log: (line: string) => void, reason?: string): Promise<string[]> {
-  for (const path of refresh) if (!fidelitySample.some((page) => page.path === path)) throw new Error(`${path} isn't in the fidelity sample (src/fidelity-sample.ts).`);
+  for (const path of refresh) if (!fidelitySample.some((page) => page.path === path)) throw new Error(`${path} isn't in the fidelity sample (src/measuring/fidelity-sample.ts).`);
   const wanted = fidelitySample.filter((page) => refresh.includes(page.path) || (paths.includes(page.path) && !hasRecording(recordingDir(liveRoot, page.path))));
   if (wanted.length === 0) return [];
   const unlock = lock();

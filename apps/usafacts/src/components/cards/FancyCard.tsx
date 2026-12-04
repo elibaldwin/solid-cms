@@ -2,7 +2,7 @@ import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { For, Show } from "solid-js";
 import { Arrow } from "../newsletter/newsletter";
-import { publicHref } from "../../links";
+import { publicHref } from "../../shared/links";
 
 const COLORS = new Set(["Indigo", "Purple", "Green", "Lavender", "Blue", "Yellow", "Magenta"]);
 

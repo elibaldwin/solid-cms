@@ -1,9 +1,9 @@
-import { Icon } from "../../icons/Icon";
-import { SEARCH_DIALOG } from "./SearchCard";
+import { Icon } from "../icons/Icon";
+import { SEARCH_DIALOG } from "../components/search/SearchCard";
 import { Trending } from "./Trending";
-import { GridItem } from "../layout/GridItem";
-import { LayoutGrid } from "../layout/LayoutGrid";
-import { CloseButton, FloatModal } from "../modal/Dialog";
+import { GridItem } from "../components/layout/GridItem";
+import { LayoutGrid } from "../components/layout/LayoutGrid";
+import { CloseButton, FloatModal } from "../shared/Dialog";
 
 /**
  * The search dialog (SEARCH-3), as live's floating search: a form that sends its words to /search, and the trending

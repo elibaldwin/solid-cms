@@ -7,8 +7,8 @@ import { seoRoutes } from "@cms/seo/routes";
 import type { StartMiddleware } from "@solidjs/vite-plugin";
 import { fontResponse } from "./design/fonts";
 import { tokensPage } from "./design/tokens-page";
-import { canonicalPath } from "./head";
-import { CHART_DATA } from "./hosts";
+import { canonicalPath } from "./head/head";
+import { CHART_DATA } from "./shared/hosts";
 
 // The licensed fonts, from .data/fonts on this machine (BASE-4): the site's own assets.
 const fontsRoute: StartMiddleware = async (event, next) => (await fontResponse(new URL(event.request.url).pathname)) ?? next();

@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { Show, omit } from "solid-js";
-import { Icon } from "../../icons/Icon";
+import { Icon } from "../icons/Icon";
 
 /**
  * The frame every dialog here is drawn in (SHARE-3): the dialog element, closed by Escape or a press outside, under the

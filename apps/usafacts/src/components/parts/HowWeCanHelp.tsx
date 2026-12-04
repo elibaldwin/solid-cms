@@ -3,8 +3,8 @@ import { Image, type ImageAsset } from "@cms/solid/image";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { For, Show } from "solid-js";
 import { Arrow } from "../newsletter/newsletter";
-import { publicHref } from "../../links";
-import { imageOf } from "../guide/anchor";
+import { publicHref } from "../../shared/links";
+import { imageOf } from "../../shared/anchor";
 import { SearchCardButton } from "../search/SearchCard";
 import { LayoutGrid } from "../layout/LayoutGrid";
 

@@ -1,6 +1,6 @@
 import { editable, isEditing } from "@cms/solid/edit";
 import { lookOf } from "../button/look";
-import { publicHref } from "../../links";
+import { publicHref } from "../../shared/links";
 
 /**
  * A button held at the bottom of the screen, to another page or to a section of this one: a link to its anchor, so it

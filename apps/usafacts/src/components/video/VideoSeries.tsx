@@ -4,8 +4,8 @@ import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import ArrowCarousel from "../layout/ArrowCarousel";
 import { VideoStill } from "./frame";
-import { formatDate, SHORT } from "../../dates";
-import { publicHref } from "../../links";
+import { formatDate, SHORT } from "../../shared/dates";
+import { publicHref } from "../../shared/links";
 import { LayoutGrid } from "../layout/LayoutGrid";
 
 interface Video {

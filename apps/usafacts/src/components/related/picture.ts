@@ -1,5 +1,5 @@
-import { bannerIconUrl, bannerTheme } from "../article/theme";
-import { imageOf } from "../guide/anchor";
+import { bannerIconUrl, bannerTheme } from "../../design/theme";
+import { imageOf } from "../../shared/anchor";
 
 /** What a page in a list has to show for itself. */
 export interface PagePictures {

@@ -1,9 +1,9 @@
 import { createMemo, For, Show } from "solid-js";
-import { part } from "../../fidelity";
+import { part } from "../../measuring/fidelity";
 import { Icon } from "../../icons/Icon";
 import BasicCard from "../cards/BasicCard";
 import { PageCards, shown } from "../related/cards";
-import { Trending, exampleTerms, searchHref } from "./Trending";
+import { Trending, exampleTerms, searchHref } from "../../site/Trending";
 import { LayoutGrid } from "../layout/LayoutGrid";
 
 interface Listed {

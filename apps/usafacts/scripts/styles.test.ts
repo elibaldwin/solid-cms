@@ -56,6 +56,7 @@ async function appStyleIssues(): Promise<string[]> {
   const issues: string[] = [];
   for await (const path of new Glob("**/*.css").scan(SRC)) for (const issue of literalIssues(await Bun.file(join(SRC, path)).text())) issues.push(`src/${path}: ${issue}`);
   for await (const path of new Glob("**/*.{ts,tsx}").scan(SRC)) {
+    if (path.endsWith(".test.ts")) continue;
     if (path.startsWith("schema/")) continue;
     for (const issue of literalIssues(inlineStyles(await Bun.file(join(SRC, path)).text()))) issues.push(`src/${path}: ${issue}`);
   }

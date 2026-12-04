@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { fidelitySample } from "../../src/fidelity-sample";
+import { fidelitySample } from "../../src/measuring/fidelity-sample";
 
 // FID-16: whether more pages can be measured at once without changing what is measured. The same pages are measured at
 // one count of workers and at another, each into a folder of its own; the collected data must be the same, and no side

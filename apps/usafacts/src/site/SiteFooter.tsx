@@ -1,13 +1,13 @@
 import { For, Show } from "solid-js";
-import { linksOf } from "./links";
-import { publicHref } from "../../links";
-import { Icon } from "../../icons/Icon";
-import { socialIconName } from "../../icons/set";
-import { part } from "../../fidelity";
-import { InertSignUp } from "../newsletter/newsletter";
-import { GridItem } from "../layout/GridItem";
-import { LayoutGrid } from "../layout/LayoutGrid";
-import { thisYear } from "../../dates";
+import { linksOf } from "./menu-links";
+import { publicHref } from "../shared/links";
+import { Icon } from "../icons/Icon";
+import { socialIconName } from "../icons/set";
+import { part } from "../measuring/fidelity";
+import { InertSignUp } from "../components/newsletter/newsletter";
+import { GridItem } from "../components/layout/GridItem";
+import { LayoutGrid } from "../components/layout/LayoutGrid";
+import { thisYear } from "../shared/dates";
 
 export interface SiteFooterProps {
   statement?: string;

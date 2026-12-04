@@ -3,12 +3,12 @@ import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import PageSources from "../answer/PageSources";
 import RelatedCards, { relatedCards } from "../related/RelatedCards";
-import { assetOf } from "./asset";
+import { assetOf } from "../../shared/asset";
 import { ArticleContext } from "./context";
 import PageBanner, { type Crumb } from "./PageBanner";
 import PublishedDate from "./PublishedDate";
 import VizBanner, { type VizBannerFields } from "./VizBanner";
-import { part } from "../../fidelity";
+import { part } from "../../measuring/fidelity";
 import { GridItem } from "../layout/GridItem";
 import { LayoutGrid } from "../layout/LayoutGrid";
 

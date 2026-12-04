@@ -1,7 +1,7 @@
 import { editable, isEditing } from "@cms/solid/edit";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { For, Show } from "solid-js";
-import { publicHref } from "../../links";
+import { publicHref } from "../../shared/links";
 import { Icon } from "../../icons/Icon";
 import { LayoutGrid } from "../layout/LayoutGrid";
 

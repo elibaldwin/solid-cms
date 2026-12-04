@@ -1,7 +1,7 @@
 import { editable } from "@cms/solid/edit";
 import { Image } from "@cms/solid/image";
-import { imageOf } from "./anchor";
-import { part } from "../../fidelity";
+import { imageOf } from "../../shared/anchor";
+import { part } from "../../measuring/fidelity";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { GridItem } from "../layout/GridItem";

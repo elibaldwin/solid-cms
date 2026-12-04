@@ -5,7 +5,7 @@ import type { Frame, Page, Route } from "@playwright/test";
 import { keptFile } from "@cms/host/remote";
 import { describeNested, nestedControls } from "@cms/e2e/nested";
 import { e2eDatabase, expect, openEditor, test } from "@cms/e2e";
-import { CHART_DATA, pageHosts } from "../src/hosts";
+import { CHART_DATA, pageHosts } from "../src/shared/hosts";
 
 // The cards, charts and lists of the basic pages (group B) on invented content: what each links to, and the parts that
 // work with no script; the interactive charts step through their charts and ask only the hosts on the list.

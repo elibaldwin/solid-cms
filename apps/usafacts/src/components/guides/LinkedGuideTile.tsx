@@ -1,7 +1,7 @@
 import { Image } from "@cms/solid/image";
 import { Show } from "solid-js";
-import { assetOf } from "../article/asset";
-import { scaleOf } from "../article/theme";
+import { assetOf } from "../../shared/asset";
+import { scaleOf } from "../../design/theme";
 import { Icon } from "../../icons/Icon";
 
 interface ThemeColor {

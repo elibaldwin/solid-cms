@@ -1,6 +1,6 @@
 import type { Fill, Fold, ImportConfig } from "@cms/import-builder";
 import { keptLength } from "./scripts/video-length";
-import { legal, paragraphsOf, social } from "./src/components/site";
+import { legal, paragraphsOf, social } from "./src/site";
 
 type Menu = { menuTitle?: string; menuItems?: unknown[] } | undefined;
 

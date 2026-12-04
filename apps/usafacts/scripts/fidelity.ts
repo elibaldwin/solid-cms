@@ -7,8 +7,8 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { fidelitySample } from "../src/fidelity-sample";
-import type { SamplePage } from "../src/sample";
+import { fidelitySample } from "../src/measuring/fidelity-sample";
+import type { SamplePage } from "../src/measuring/sample";
 import { collect, settled, type Collected, type CollectOptions } from "./fidelity/collect";
 import { readSideways } from "./fidelity/sideways";
 import { chartShotsFile, shootCharts } from "./fidelity/charts";
@@ -26,7 +26,7 @@ import { startProduction, toolPort, type Production } from "./production";
 import { openReadOnly, readFragments, table } from "./stored";
 
 // FID-2 to FID-7, FID-13 and FID-16: measures how close each component is to the live site's, on the fidelity sample
-// (src/fidelity-sample.ts), at 1280 and 390 wide. The live pages come from their recordings (FID-13), made the first
+// (src/measuring/fidelity-sample.ts), at 1280 and 390 wide. The live pages come from their recordings (FID-13), made the first
 // time a page is needed; this app from its production build in the measurement mode (FID-1), with what its pages fetch
 // from other hosts recorded once and replayed too. Whatever is measured, the whole sample is scored, so a run on a few
 // pages merges into the last full table. Writes .data/fidelity/report.md, table.json and a sheet per component.

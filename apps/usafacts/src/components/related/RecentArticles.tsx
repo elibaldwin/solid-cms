@@ -1,7 +1,7 @@
 import { editable, isEditing } from "@cms/solid/edit";
 import { Show } from "solid-js";
 import { PageCards, shown } from "./cards";
-import { publicHref } from "../../links";
+import { publicHref } from "../../shared/links";
 
 /**
  * The newest articles in the chosen categories (REL-2), by when they were last updated, from the query in the page's

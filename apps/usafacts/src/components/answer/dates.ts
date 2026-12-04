@@ -1,4 +1,4 @@
-import { dayOf, formatDate, SHORT } from "../../dates";
+import { dayOf, formatDate, SHORT } from "../../shared/dates";
 
 /** "Updated Sep. 29, 2026", as the site writes an update date: no date, nothing. */
 export function updatedText(date: unknown): string | undefined {

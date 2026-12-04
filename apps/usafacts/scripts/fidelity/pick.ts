@@ -2,7 +2,7 @@ import { FRAGMENT, walkBlocks, type Block } from "@cms/core";
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import config from "../../cms.config";
-import { sample } from "../../src/sample";
+import { sample } from "../../src/measuring/sample";
 import { openReadOnly, publicPageTypes, publishedPages, readFragments, table } from "../stored";
 
 /** LIST-1: the live listings the sample holds: a plain one, a long one, and one with a filter in its address. */
@@ -16,13 +16,13 @@ export const SEARCHES = [
 /** TOP-3: a live tag listing, the one page type the sample lacked, asked of usafacts.org once (the owner, 2026-12-02). */
 export const TAG_LISTINGS = ["/tags/amendments/index"] as const;
 
-// FID-6: how the fidelity sample in src/fidelity-sample.ts is chosen, from the import. Every drawn component is on at
+// FID-6: how the fidelity sample in src/measuring/fidelity-sample.ts is chosen, from the import. Every drawn component is on at
 // least three of its pages where the content has that many, and each look-changing choice of a component (a select
 // prop that names a variant, a size, a color or a background) on at least one. It starts from the side-by-side's
 // sample (SIDE-1) and adds the page that meets the most needs still open, until none is; then it tops up to TARGET
 // with answer pages of questions it doesn't have yet, since answer pages are nearly every page there is.
 //   bun scripts/fidelity/pick.ts           prints what it would choose
-//   bun scripts/fidelity/pick.ts --write   writes src/fidelity-sample.ts
+//   bun scripts/fidelity/pick.ts --write   writes src/measuring/fidelity-sample.ts
 //   bun scripts/fidelity/pick.ts --counts  writes only .data/fidelity-pages.json, the pages each component is on
 
 const TARGET = 120;
@@ -162,8 +162,8 @@ export const fidelitySample: readonly SamplePage[] = [
 ${lines.join("\n")}
 ];
 `;
-    writeFileSync(resolve(import.meta.dir, "../../src/fidelity-sample.ts"), source);
+    writeFileSync(resolve(import.meta.dir, "../../src/measuring/fidelity-sample.ts"), source);
     writeFileSync(resolve(import.meta.dir, "../../.data/fidelity-pages.json"), counts());
-    console.log("Wrote src/fidelity-sample.ts and .data/fidelity-pages.json.");
+    console.log("Wrote src/measuring/fidelity-sample.ts and .data/fidelity-pages.json.");
   }
 }

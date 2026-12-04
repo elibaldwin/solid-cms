@@ -1,8 +1,8 @@
 import { createMemo, For, Show } from "solid-js";
-import { part } from "../../fidelity";
+import { part } from "../../measuring/fidelity";
 import { Icon } from "../../icons/Icon";
-import { publicHref } from "../../links";
-import { BreadcrumbLd, currentPath } from "../../ld";
+import { publicHref } from "../../shared/links";
+import { BreadcrumbLd, currentPath } from "../../head/ld";
 import { PageCards, shown } from "./cards";
 import { LayoutGrid } from "../layout/LayoutGrid";
 

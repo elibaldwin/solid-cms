@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { Show, createSignal } from "solid-js";
 import { youtubeId, youtubePlayer, youtubeThumbnail } from "./player";
 import { Icon } from "../../icons/Icon";
-import { CloseButton, FloatModal } from "../modal/Dialog";
+import { CloseButton, FloatModal } from "../../shared/Dialog";
 
 /**
  * A video that opens over the page (HOME-1) from the button in it (Video Player CTA), as live (video-player-modal.tsx):

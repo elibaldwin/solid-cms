@@ -1,4 +1,4 @@
-import { remoteHosts } from "./schema/tokens";
+import { remoteHosts } from "../schema/tokens";
 
 // QUIET-1: every host a public page may request, and when. Nothing else is asked for: no search, sign-up, analytics,
 // telemetry, consent or chat service. The render sweep and the hosts test read this list.

@@ -22,7 +22,7 @@ The measuring tools, run by hand and never by `check` or `verify`. Each builds t
 import, read only, unless given `--url` of a server already running; their output stays in `.data`.
 
 ```sh
-bun run side-by-side   # the sample (src/sample.ts) here and on usafacts.org: .data/side-by-side/index.html
+bun run side-by-side   # the sample (src/measuring/sample.ts) here and on usafacts.org: .data/side-by-side/index.html
 bun run sweep          # a page for each set of components a page type uses: .data/sweep/summary.md
 bun scripts/sample-pick.ts   # how the sample was chosen, re-derived
 ```

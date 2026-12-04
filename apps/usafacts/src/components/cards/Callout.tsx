@@ -2,7 +2,7 @@ import { editable } from "@cms/solid/edit";
 import { Show } from "solid-js";
 import { Arrow } from "../newsletter/newsletter";
 import { Icon } from "../../icons/Icon";
-import { publicHref } from "../../links";
+import { publicHref } from "../../shared/links";
 
 /**
  * A callout to another page (REL-3): the article it references, when it has one, gives its title and address in place

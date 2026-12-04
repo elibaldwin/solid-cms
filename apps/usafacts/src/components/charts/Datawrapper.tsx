@@ -3,7 +3,7 @@ import { skeletonHeights } from "../answer/flourish";
 import { ChartLoad } from "./ChartLoad";
 import { datawrapperAddress, readDatawrapper } from "./embeds";
 import { datawrapperHeight, startFrame } from "./frame";
-import { datawrapperFrames } from "../../hosts";
+import { datawrapperFrames } from "../../shared/hosts";
 
 /**
  * A Datawrapper chart (CHART-5): its id is read out of the stored embed code, which itself never runs, and the chart's
@@ -13,7 +13,7 @@ import { datawrapperFrames } from "../../hosts";
  */
 export default function Datawrapper(props: { embedScript?: string; hideHeaderFooter?: boolean; hideLogo?: boolean; inCard?: boolean; id?: string; class?: string }) {
   const chart = () => readDatawrapper(props.embedScript);
-  // Framed only when the hosts Datawrapper's frame asks are allowed (src/hosts.ts).
+  // Framed only when the hosts Datawrapper's frame asks are allowed (src/shared/hosts.ts).
   const address = () => (datawrapperFrames ? datawrapperAddress(chart().id, { plain: props.hideHeaderFooter, hideLogo: props.hideLogo }) : undefined);
   const height = () => (chart().height ? String(chart().height) : undefined);
   const [attempt, setAttempt] = createSignal(0);

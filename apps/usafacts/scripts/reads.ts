@@ -12,7 +12,7 @@ import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import config from "../cms.config";
 import { url } from "../cms.db";
-import { sample } from "../src/sample";
+import { sample } from "../src/measuring/sample";
 
 const app = resolve(import.meta.dir, "..");
 const table = (type: string) => `"cms_t_${type.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)}"`;

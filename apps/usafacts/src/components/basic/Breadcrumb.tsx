@@ -1,8 +1,8 @@
 import { editable } from "@cms/solid/edit";
 import { For, Show } from "solid-js";
 import { Icon } from "../../icons/Icon";
-import { publicHref } from "../../links";
-import { BreadcrumbLd } from "../../ld";
+import { publicHref } from "../../shared/links";
+import { BreadcrumbLd } from "../../head/ld";
 
 interface Crumb {
   title?: string;

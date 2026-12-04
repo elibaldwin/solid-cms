@@ -1,6 +1,6 @@
 import { editable } from "@cms/solid/edit";
 import { Match, Switch } from "solid-js";
-import { publicHref } from "../../links";
+import { publicHref } from "../../shared/links";
 import { Show } from "solid-js";
 import { ButtonIcon, buttonIcon, lookOf } from "./look";
 

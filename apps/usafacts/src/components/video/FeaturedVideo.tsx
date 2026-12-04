@@ -4,7 +4,7 @@ import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { Show } from "solid-js";
 import { youtubeId } from "./player";
 import { VideoStill } from "./frame";
-import { publicHref } from "../../links";
+import { publicHref } from "../../shared/links";
 import { LayoutGrid } from "../layout/LayoutGrid";
 
 /**

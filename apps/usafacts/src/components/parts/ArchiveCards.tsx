@@ -1,9 +1,9 @@
 import { editable } from "@cms/solid/edit";
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
-import { publicHref } from "../../links";
+import { publicHref } from "../../shared/links";
 import { Icon } from "../../icons/Icon";
-import { dayOf, formatDate, LONG } from "../../dates";
+import { dayOf, formatDate, LONG } from "../../shared/dates";
 import { LayoutGrid } from "../layout/LayoutGrid";
 
 interface Item {

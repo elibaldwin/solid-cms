@@ -1,4 +1,4 @@
-import { part } from "../../fidelity";
+import { part } from "../../measuring/fidelity";
 import GuidesList, { type GuideLink } from "../guide/GuidesList";
 
 /** The guides that include this page (SHELL-2), from the page type's query, as the guide cards the live site draws. */

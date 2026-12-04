@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { Icon } from "../../icons/Icon";
-import { publicHref } from "../../links";
+import { publicHref } from "../../shared/links";
 import { fileName } from "./chart";
 
 /**

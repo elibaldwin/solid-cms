@@ -6,7 +6,7 @@ import { Dynamic } from "@solidjs/web";
 import { createSignal, For, Show } from "solid-js";
 import { ChartContext, screenshot } from "../answer/chart";
 import { SourcesInline, uniqueSources } from "../answer/Sources";
-import { placeText } from "../related/place";
+import { placeText } from "../../shared/place-text";
 import FlourishFrame from "./FlourishFrame";
 
 const WIDTHS: Readonly<Record<string, string>> = {

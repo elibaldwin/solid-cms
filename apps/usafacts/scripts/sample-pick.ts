@@ -1,8 +1,8 @@
 import { componentsOf, groupBySet, setKey, type SetGroup } from "./component-sets";
 import { openReadOnly, publishedPages, readFragments, table } from "./stored";
-import { sample } from "../src/sample";
+import { sample } from "../src/measuring/sample";
 
-// SIDE-1: how the fixed sample in src/sample.ts was chosen, re-derived from the import. It prints the list it would
+// SIDE-1: how the fixed sample in src/measuring/sample.ts was chosen, re-derived from the import. It prints the list it would
 // choose, and how it differs from the committed one. The sample itself only changes by the owner's word.
 //   bun scripts/sample-pick.ts
 

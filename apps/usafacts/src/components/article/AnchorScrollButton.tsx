@@ -1,4 +1,4 @@
-import { publicHref } from "../../links";
+import { publicHref } from "../../shared/links";
 import { editable } from "@cms/solid/edit";
 
 /**

@@ -1,7 +1,7 @@
 import { editable } from "@cms/solid/edit";
 import { createSignal, createUniqueId, Show } from "solid-js";
 import { Icon } from "../../icons/Icon";
-import { Panel } from "../modal/Panel";
+import { Panel } from "../../shared/Panel";
 import { LayoutGrid } from "../layout/LayoutGrid";
 
 /** A newsletter's configuration, as the block's list reads it: what it says, in place of the block's own words. */

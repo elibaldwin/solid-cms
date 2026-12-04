@@ -1,6 +1,6 @@
 import { For } from "solid-js";
-import { part } from "../../fidelity";
-import { Icon } from "../../icons/Icon";
+import { part } from "../measuring/fidelity";
+import { Icon } from "../icons/Icon";
 
 export const searchHref = (term: string) => `/search?query=${encodeURIComponent(term)}`;
 

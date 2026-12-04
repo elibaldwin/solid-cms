@@ -5,13 +5,13 @@ import { RichText } from "@cms/solid/richtext";
 import { Dynamic } from "@solidjs/web";
 import { createUniqueId, For, Show } from "solid-js";
 import { Icon } from "../../icons/Icon";
-import { htmlDoc } from "../text/html-doc";
+import { htmlDoc } from "../../shared/html-doc";
 import { ChartContext, screenshot } from "./chart";
 import { DownloadMenu } from "./DownloadMenu";
 import Sources, { uniqueSources } from "./Sources";
-import { DatasetLd } from "../../ld";
-import { CloseHead } from "../modal/Dialog";
-import { Panel } from "../modal/Panel";
+import { DatasetLd } from "../../head/ld";
+import { CloseHead } from "../../shared/Dialog";
+import { Panel } from "../../shared/Panel";
 
 const WIDTHS: Readonly<Record<string, string>> = {
   Normal: "normal",

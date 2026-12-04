@@ -1,7 +1,7 @@
 import { rawHtmlBlock, starterBlocks } from "@cms/blocks";
 import { f } from "@cms/core";
 import { component, deferred } from "@cms/solid";
-import { rawHtmlHosts } from "../hosts";
+import { rawHtmlHosts } from "../shared/hosts";
 import { islands } from "../islands";
 import { placeholder } from "../placeholder";
 import { withIcon } from "./icons";

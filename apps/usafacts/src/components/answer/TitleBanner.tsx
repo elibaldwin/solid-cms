@@ -2,11 +2,11 @@ import type { ImageAsset } from "@cms/solid/image";
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import { useShell } from "./shell";
-import { publicHref } from "../../links";
-import { part } from "../../fidelity";
+import { publicHref } from "../../shared/links";
+import { part } from "../../measuring/fidelity";
 import { Icon } from "../../icons/Icon";
-import { BreadcrumbLd, currentPath } from "../../ld";
-import { bannerIconUrl } from "../article/theme";
+import { BreadcrumbLd, currentPath } from "../../head/ld";
+import { bannerIconUrl } from "../../design/theme";
 
 const THEMES = new Set(["indigo", "green", "purple", "lavender", "blue", "dark-magenta", "brand-content"]);
 

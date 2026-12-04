@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import type { Page, Route } from "@playwright/test";
 import { e2eDatabase, expect, openEditor, outlineRow, showInsert, test } from "@cms/e2e";
-import { pageHosts } from "../src/hosts";
+import { pageHosts } from "../src/shared/hosts";
 
 // The sheet, the peekaboo, the video banner and the story in steps, on invented content (COMP-2, QUIET-1, QUIET-3,
 // CHART-7).

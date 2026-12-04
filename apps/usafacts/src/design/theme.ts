@@ -1,5 +1,5 @@
-import { tokenValue } from "../../design/token-value";
-import { tokenAliases } from "../../schema/tokens";
+import { tokenValue } from "./token-value";
+import { tokenAliases } from "../schema/tokens";
 
 const SCALES = new Set(["grey", "orange", "red", "magenta", "purple", "indigo", "blue", "green", "lavender", "olive", "yellow"]);
 

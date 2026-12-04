@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { For, Show, createEffect, createMemo, createSignal, onSettled } from "solid-js";
 import { Icon } from "../../icons/Icon";
-import { Panel } from "../modal/Panel";
+import { Panel } from "../../shared/Panel";
 import { decodePlaces, foldText, rankPlaces, type Findable } from "./match";
 import type { PlaceBlock } from "./places";
 

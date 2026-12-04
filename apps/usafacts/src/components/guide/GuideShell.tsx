@@ -2,12 +2,12 @@ import { editable } from "@cms/solid/edit";
 import { Image } from "@cms/solid/image";
 import type { JSX } from "@solidjs/web";
 import { createMemo, For, Show } from "solid-js";
-import { firstWord, imageOf, sectionAnchor } from "./anchor";
+import { firstWord, imageOf, sectionAnchor } from "../../shared/anchor";
 import GuidesList, { type GuideLink } from "./GuidesList";
-import { publicHref } from "../../links";
-import { BreadcrumbLd } from "../../ld";
+import { publicHref } from "../../shared/links";
+import { BreadcrumbLd } from "../../head/ld";
 import { Icon } from "../../icons/Icon";
-import { part } from "../../fidelity";
+import { part } from "../../measuring/fidelity";
 import { GridItem } from "../layout/GridItem";
 import { LayoutGrid } from "../layout/LayoutGrid";
 

@@ -1,7 +1,7 @@
 import { Show } from "solid-js";
 import { isoDate, updatedText } from "./dates";
 import { Icon } from "../../icons/Icon";
-import { part } from "../../fidelity";
+import { part } from "../../measuring/fidelity";
 
 export const STATUS: Readonly<Record<string, string>> = {
   UPDATING_WEEKLY: "Refreshed weekly",

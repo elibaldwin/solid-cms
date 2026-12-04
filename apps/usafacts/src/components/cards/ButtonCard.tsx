@@ -5,7 +5,7 @@ import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import Button from "../button/Button";
 import { ButtonIcon, buttonIcon, lookOf } from "../button/look";
-import { publicHref } from "../../links";
+import { publicHref } from "../../shared/links";
 
 interface CardButton {
   title?: string;

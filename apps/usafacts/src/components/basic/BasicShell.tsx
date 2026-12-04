@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { createMemo, Show } from "solid-js";
-import { part } from "../../fidelity";
+import { part } from "../../measuring/fidelity";
 import { pageVideoBanner } from "./videoBanner";
 
 interface Block {

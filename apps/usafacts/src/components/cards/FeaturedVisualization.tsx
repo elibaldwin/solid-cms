@@ -2,7 +2,7 @@ import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
-import { publicHref } from "../../links";
+import { publicHref } from "../../shared/links";
 import { Icon } from "../../icons/Icon";
 import { featuredTarget, isDrawable, type PickedChart } from "./featured";
 import { ScaledChart } from "../charts/ScaledChart";

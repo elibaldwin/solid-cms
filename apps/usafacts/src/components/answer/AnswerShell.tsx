@@ -10,9 +10,9 @@ import AnyPickerTitle from "../explainer/AnyPickerTitle";
 import { LayoutGrid } from "../layout/LayoutGrid";
 import GeoPickerTitle from "./GeoPickerTitle";
 import TitleBanner, { type PageBanner } from "./TitleBanner";
-import { assetOf } from "../article/asset";
+import { assetOf } from "../../shared/asset";
 import RelatedCards, { relatedCards } from "../related/RelatedCards";
-import { part } from "../../fidelity";
+import { part } from "../../measuring/fidelity";
 
 type Datasets = { dataset?: { lastRetrieved?: string } }[] | undefined;
 

@@ -2,8 +2,8 @@ import { editable } from "@cms/solid/edit";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { Match, Switch } from "solid-js";
 import { Icon } from "../../icons/Icon";
-import { formatDate, SHORT } from "../../dates";
-import { part } from "../../fidelity";
+import { formatDate, SHORT } from "../../shared/dates";
+import { part } from "../../measuring/fidelity";
 
 const short = (date: unknown): string | undefined => formatDate(date, SHORT);
 

@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import type { Page, Route } from "@playwright/test";
 import { e2eDatabase, expect, openEditor, test } from "@cms/e2e";
-import { pageHosts } from "../src/hosts";
+import { pageHosts } from "../src/shared/hosts";
 
 // SHELL-4, CHART-5, CHART-6 and REL-3 on invented content: an article's shell, and what articles draw from other sites.
 const PATH = "/articles/analyst-notes/lighthouses";

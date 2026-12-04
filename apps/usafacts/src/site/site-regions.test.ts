@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import config from "../import.config";
-import { paragraphsOf } from "../src/components/site";
+import config from "../../import.config";
+import { paragraphsOf } from "./index";
 
 const { header: fromHeader, footer: fromFooter } = config.regions;
 

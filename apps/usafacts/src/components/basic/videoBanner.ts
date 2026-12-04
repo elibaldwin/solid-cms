@@ -1,4 +1,4 @@
-import { assetOf } from "../article/asset";
+import { assetOf } from "../../shared/asset";
 
 /** The id a basic page's own video banner is hydrated under (TOP-1): no block's id has a dash in this form. */
 export const PAGE_VIDEO_BANNER = "page-video-banner";

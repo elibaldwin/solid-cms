@@ -1,12 +1,12 @@
 import { defineConfig, purgeTargetsFromEnv, region } from "@cms/core";
 import { codePages, colorAliases, components, highlightThemes, pages, remoteHosts, tokenAliases, tokens, types } from "./src/schema";
-import { siteFooter, siteHeader } from "./src/components/site";
+import { siteFooter, siteHeader } from "./src/site";
 import { iconInput } from "./src/editor/icon-input";
 import { liveWrapperStyles } from "./src/design/wrapper";
 import { seo } from "@cms/seo";
 import { insertGroups } from "./src/schema/insert";
 import { scenes } from "./src/editor/scenes";
-import { SITE_ZONE } from "./src/dates";
+import { SITE_ZONE } from "./src/shared/dates";
 
 // The schema is source kept by hand (src/schema), ejected from the Builder import (BASE-1, DECISIONS 0118). A change to it
 // needs a migration.

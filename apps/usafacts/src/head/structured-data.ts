@@ -1,6 +1,6 @@
 import { FRAGMENT, type Block } from "@cms/core";
 import { absoluteUrl } from "@cms/seo";
-import { youtubeId } from "./components/video/player";
+import { youtubeId } from "../components/video/player";
 
 /**
  * LD-1: the structured data live's routes write about a page, from the same fields: a NewsArticle on answers, explainers

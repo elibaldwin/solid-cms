@@ -2,7 +2,7 @@ import { editable, isEditing } from "@cms/solid/edit";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { createMemo, createUniqueId, For, Show } from "solid-js";
 import { PageCards, shown, tagsOf, tileOf, type PageCard } from "./cards";
-import { publicHref } from "../../links";
+import { publicHref } from "../../shared/links";
 
 interface Category {
   id?: string;

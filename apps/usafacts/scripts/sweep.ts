@@ -9,15 +9,15 @@ import { iconSet, missingIconNames } from "./icons";
 import { openReadOnly, publicPageTypes, publishedPages, readFragments, table } from "./stored";
 import { blockClasses, type Block } from "@cms/core";
 import config from "../cms.config";
-import { markupFrames, pageHosts, rawHtmlHosts } from "../src/hosts";
-import { isTrackingHref, isWrappedHref } from "../src/links";
+import { markupFrames, pageHosts, rawHtmlHosts } from "../src/shared/hosts";
+import { isTrackingHref, isWrappedHref } from "../src/shared/links";
 import { readSideways, type Sideways } from "./fidelity/sideways";
 import { describeNested, nestedControls } from "@cms/e2e/nested";
 
 // COVER-4: the render sweep, run by hand. One page for each distinct set of components a page type uses, requested
 // from a production build. It fails on a status other than 200, an error in the server's log or a console error in
 // the browser, a link or a control inside a link or a button in the HTML as sent (NEST-1), and lists every host the pages requested (QUIET-1) and the hosts named by stored HTML (QUIET-2). A
-// request to a host that isn't on the app's list (src/hosts.ts) fails the page; a console error from another site's
+// request to a host that isn't on the app's list (src/shared/hosts.ts) fails the page; a console error from another site's
 // frame (a drawn chart's) is listed, and isn't one.
 //   bun run sweep                          builds, serves the build on the import, and sweeps
 //   bun run sweep --url http://localhost:4600   sweeps a server that is already running (its log isn't read)
@@ -136,7 +136,7 @@ interface Visit {
   outside: string[];
   /** Console errors from other sites' frames: a chart's template, say. */
   frameErrors: string[];
-  /** Links drawn to a wrapping address, which `publicHref` in src/links.ts unwraps. */
+  /** Links drawn to a wrapping address, which `publicHref` in src/shared/links.ts unwraps. */
   wrapped: string[];
   /** Links drawn to a click-tracking address, kept as live keeps them (SIGNUP-3): counted, not a failure. */
   tracked: string[];

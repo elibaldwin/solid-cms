@@ -1,6 +1,6 @@
 import { Image } from "@cms/solid/image";
 import { For, Show } from "solid-js";
-import { articleCount, imageOf } from "./anchor";
+import { articleCount, imageOf } from "../../shared/anchor";
 import { Icon } from "../../icons/Icon";
 
 export interface GuideLink {

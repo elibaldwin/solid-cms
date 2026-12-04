@@ -3,7 +3,7 @@ import { For, Match, Show, Switch } from "solid-js";
 import { pictureOf, type PagePictures } from "./picture";
 import { Arrow } from "../newsletter/newsletter";
 import { Icon } from "../../icons/Icon";
-import { formatDate, SHORT } from "../../dates";
+import { formatDate, SHORT } from "../../shared/dates";
 
 /** A page as a related list's query returns it: what every page type has, and what only some do. */
 export interface PageCard extends PagePictures {

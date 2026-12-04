@@ -4,12 +4,12 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import sharp, { type OverlayOptions } from "sharp";
-import { sample, type SamplePage } from "../src/sample";
+import { sample, type SamplePage } from "../src/measuring/sample";
 import { liveRoot } from "./fidelity/live";
 import { finalUrl, hasRecording, readMeta, recordingDir, replayContext } from "./fidelity/record";
 import { settle, startProduction, toolPort, type Production } from "./production";
 
-// SIDE-2: full-page shots of the sample (src/sample.ts) here and on usafacts.org, at 1280 and 390 wide, and a page to
+// SIDE-2: full-page shots of the sample (src/measuring/sample.ts) here and on usafacts.org, at 1280 and 390 wide, and a page to
 // flip between them: .data/side-by-side/index.html. usafacts.org's shots are taken from the fidelity tool's recordings
 // (FID-13), with the network closed: the live site is never asked here. `bun run fidelity --refresh-live <path>` records
 // a page again. Each page is loaded once and shot at both widths, here as there.

@@ -1,7 +1,7 @@
-import { publicHref, withScheme } from "../../links";
+import { publicHref, withScheme } from "../../shared/links";
 import { createUniqueId, For, Show } from "solid-js";
 import { Icon } from "../../icons/Icon";
-import { Panel } from "../modal/Panel";
+import { Panel } from "../../shared/Panel";
 
 export interface SourceEntry {
   agencyName?: string;
