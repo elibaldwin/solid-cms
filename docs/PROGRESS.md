@@ -338,6 +338,13 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - *TLINK-1:* "New York", "New Hampshire" and "New Jersey" have the link's underline on their last word too (magenta, 1.5 px, 20%), on the page at both widths and in the preview.
   - No console error on the site's pages. *Found, and queued first in M81 (SLIDE-3, issue 93):* in the preview only, a chart inside a closed dialog is started in a frame of no size and Flourish's page logs errors (8 on defense, 38 on immigration); on the page those charts are left until the dialog opens.
   - *Left as the build session found them:* 204 notes on 92 pages aren't drawn, now as before, because their words aren't in one text of their block; 3 notes inside a link still cut it; the M79 card's two colours.
+- **M81 closed (2026-12-04), by the spec's owner.** `verify` at f8b89c9c: 24 of 24 in 5m52s, through the guard, at most 3,432 MB. No migration and no re-import; :4600 restarted twice for the moved files.
+  - *The layout (ORG-1 to ORG-5), read from the tree:* `src/components` is gone; 103 block folders in eight families named as the editor names them, each with its definition, view and stylesheet; `src`'s root keeps the five entry files; the scripts are in five folders; the README's map matches. The map of old and new paths was read before the move and, by the owner's word, not put to them.
+  - *CSSMOVE-1, checked a second time on other pages:* 34 pages outside the build session's 30 (every page the owner has given a note on among them), each as :4600 sends it now, drawn once with the sheet it carries and once with the sheet from before the move, at 1280 and 390, scripts off: 87,792 elements and their `::before`, `::after` and `::marker`, every computed style the same. The readings are compared with their properties sorted, since a custom property's place in the list follows the sheet's order.
+  - *The look, on the site at 1295 and 405 and in the editor's preview:* M80's readings again, each the same as at M80's close (the button row, the note in its highlight, the update status, the 20 charts and six carousels of the State of the Union home, the tables' two-word names), with no console error.
+  - *SLIDE-3 on the real pages:* immigration and defense each hold three charts in closed dialogs; all three wait with no frame address, on the page and in the preview. Opening one ("This chart described") draws it at 693 by 359 and 751 by 373 on the page and 870 wide in the preview. The editor opens both pages with no console error (38 and 8 before).
+  - *Notes.* The order check goes further than CSSMOVE-1 asked: it clears a changed pair by what the 30 sample pages hold, and lists 104 pairs with reasons (DECISIONS 0228); the computed-style readings on 64 pages are what stand behind it. The client entry is 168 bytes (gzip) larger, from the islands' longer paths. One request, the first as :4600 came up after the first restart, was answered 500 with nothing in the server's log; a second restart didn't repeat it.
+  - *Queued next:* the dev server's 504 "Outdated Optimize Dep", which failed the charts spec in five of `check`'s runs (issue 94).
 - **M81 as built (2026-12-04): SLIDE-3 (issue 93), ORG-1 to ORG-5, CSSMOVE-1 and CSSMOVE-2.** 25 commits from 15a5448a to 3212e929 and one for the docs (DECISIONS 0226 to 0229; FINDINGS' "v10 — M81" has the counts and the measures). `check` passed on each commit except for one flaky test, below. No `verify` from this side, no migration, nothing written to cms_usafacts, nothing asked of usafacts.org; :4600 ran from the tree and wasn't restarted. The scratch copy cms_usafacts_m81 is dropped.
   - **SLIDE-3:** a chart, a framed embed and the scrolling story start once their box is drawn, and a chart drawn twice is hydrated in both places (0226). Tested in charts.spec.
   - **ORG-1 to ORG-5:** pages in `src/pages`, blocks in `src/blocks/<family>/<label>` with their definition, view and stylesheet, the header and footer in `src/site`, scripts sorted, unit tests beside their code (0227). The editor's config is the same, and so is the 30 sample pages' HTML at each moving commit. The client entry is 168 bytes (gzip) larger, all of it the islands' longer paths. The README has a map.
@@ -477,14 +484,12 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 - SLIDE-2: not built. M80 (issue 90).
 - STATUS-1: not built. M80 (issue 91).
 - TLINK-1: not built. M80 (issue 92).
-- ORG-1: not built. M81.
-- ORG-2: not built. M81.
-- ORG-3: not built. M81.
-- ORG-4: not built. M81.
-- ORG-5: not built. M81.
-- CSSMOVE-1: not built. M81.
-- CSSMOVE-2: not built. M81.
-- SLIDE-3: not built. First in M81 (issue 93).
+- ORG-1: the layout of `apps/usafacts/src`, read from the tree at M81's close; the README's "Where things are".
+- ORG-2: FINDINGS' "v10 — M81": the editor's config and the 30 sample pages' HTML the same at each moving commit; the client entry 168 bytes (gzip) larger.
+- ORG-3: the files cut and folded in M81, listed in FINDINGS' "v10 — M81" (DECISIONS 0227).
+- ORG-4: the scripts' five folders and the unit tests beside their code, read from the tree at M81's close.
+- ORG-5: the map in `apps/usafacts/README.md`, read at M81's close.
+- OPTDEP-1: not built. M82 (issue 94).
 - READ-3: not built. Measured under M70: a list's total costs 3 to 6 ms on answer pages and nothing elsewhere, and the order by publishing time at most 1.8 ms a page; below the owner's bar of a meaningful difference, so it waits unless the owner asks for it.
 - **M71 closed (2026-12-03), by the spec's owner.** `verify` at 7b8f5b7: 24 of 24 in 5m24s, through the guard, at most 3,083 MB. The run before it, at e21f448, failed on one job: the reference app's RT-1 and RT-3 (richstyle.spec) read the wrong caret under load, and its retry could never pass because it made its page at the address the first attempt had taken; 7b8f5b7 fixes both, for every spec that makes a page at a fixed address. No migration.
   - *The look, on the build session's copy of the full import (a server of the spec's owner's on :4643) and on :4600.* Real pages carry 5 to 46 tags (0.1 to 1.7 kB), none carries `all`, and a second request is a hit. The trade article's SEO title changed and published: its own page purged, and the home page, the economy index and two answer pages, which show it in cards, kept, rightly, since a card doesn't read that field. Its headline changed and published: every page showing it in a card purged and drawing the new headline, the guide and sign-up kept, nothing stale; the politics tag index purged though it doesn't draw the article (a limited list taken whole).

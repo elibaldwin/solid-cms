@@ -1111,3 +1111,15 @@ Found at M80's close, in the look at the editor's preview; not from the owner.
 - The page itself logs none at 1295 or 1575.
 
 SLIDE-3 (v10.55), first in M81.
+
+Settled in M81: a chart starts once its box is drawn, so one in a closed dialog waits and then starts at its size; the editor opens immigration and defense with no console error.
+
+## 94. The dev server answers 504 while it re-optimizes a dependency (2026-12-04)
+
+Found by the build session in M81; not from the owner.
+
+- The charts spec's SLIDE-2 test failed in five of `check`'s runs on a 504 "Outdated Optimize Dep", and passed alone each time.
+- The host's dependency scan crawls only the editor's client entry and finds nothing, so Vite finds `@flourish/live-api`, lucide, floating-ui and tiptap when a page first asks for them, re-optimizes, and answers the requests already in flight with a 504.
+- It is the dev server only; a built app has no such step. A person can meet it as a page that fails once after a restart.
+
+OPTDEP-1 (v10.56), as M82.
