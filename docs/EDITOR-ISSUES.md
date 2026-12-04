@@ -1123,3 +1123,15 @@ Found by the build session in M81; not from the owner.
 - It is the dev server only; a built app has no such step. A person can meet it as a page that fails once after a restart.
 
 OPTDEP-1 (v10.56), as M82.
+
+Settled in M82: the dev server's scan is given the files behind its virtual entries, so it optimizes once at the start and not again.
+
+## 95. A test run asks staticweb.usafacts.org for a file (2026-12-04)
+
+Found and reported by the build session in M82; not from the owner.
+
+- The charts fixture's "kept" chart names an invented file on `staticweb.usafacts.org`. The dev server reads a remote chart's data when it draws the page unless a kept copy exists, and charts.spec writes that copy only inside CHART-8.
+- So the specs before CHART-8 make the e2e dev server ask that host for the file, which it answers 404, on every `check` and `verify` run that includes charts.spec.
+- The standing rule is one kept file per address and no test asking a live host. The build session closes it before M82's `verify`.
+
+Settled in M82 (9f26c850): in a test run every remote read goes to a stand-in that lists the address and answers 404, and kept copies go to a folder of the run's own. The runs had asked that host since 998947a3 (2026-11-22), about once per run of usafacts' browser tests: at least 400 requests by the build session's estimate, each answered 404.
