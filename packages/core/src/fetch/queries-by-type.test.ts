@@ -32,7 +32,8 @@ beforeAll(async () => {
   await ctx.cms.publish(await ctx.cms.create("story", { title: "Old read", path: "/stories/old" }));
   await ctx.cms.publish(await ctx.cms.create("note", { title: "Note", labels: ["tides"], path: "/notes/a", blocks: [block("List", { formats: ["long"] }), block("List", { formats: ["video"] }), block("List"), block("Picked", { links: [{ url: "https://example.org/stories/short/" }, { url: " /stories/long?from=here " }, { url: "/stories/none" }] }), block("One", { link: "/stories/short/" }), block("Form"), block("Tabbed", { tabs: [{ cards: [{ url: "/stories/long/" }, { url: "" }] }, { cards: [{ url: "https://example.org/notes/a" }] }, {}] })] }));
 });
-afterAll(() => ctx.raw.close());
+// When beforeAll fails, ctx is unset; that failure is the one to read.
+afterAll(() => ctx?.raw.close());
 
 test("REL-2: a list across types reads each type's own fields, and a list prop narrowed to one type's values filters only by those", async () => {
   const { page: fetched } = await ctx.cms.fetchPage("/notes/a");

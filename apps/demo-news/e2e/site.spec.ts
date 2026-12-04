@@ -118,13 +118,23 @@ test("DEMO-NEWS-5: an RSS feed of the newest stories and a sitemap of every page
 
 
 
-test("NAV-2 and NAV-4: a page's first frame has what it needs: its styles and the reader's scheme in the head, and the scheme switch drawn as it will be", { tag: "@smoke" }, async ({ page, request, browser }) => {
+test("NAV-2 and NAV-4: a page's first frame has what it needs: its styles and the reader's scheme in the head, and the scheme switch drawn as it will be", { tag: "@smoke" }, async ({ page, request, browser }, testInfo) => {
   const html = await (await request.get("/coast")).text();
   const head = html.slice(0, html.indexOf("<body"));
-  // The site's stylesheet travels in the page, ahead of the body, and the scheme is applied before it paints.
-  expect(head).toMatch(/<style[^>]*>[^<]*--color-[a-z-]+:/);
+  // The site's stylesheet is in the head, ahead of the body: in production a file linked as an ordinary, blocking
+  // stylesheet (CSSFILE-4), in development inline. The scheme is applied before it paints.
+  let sheetAt: number;
+  if (testInfo.project.name === "prod") {
+    const link = head.match(/<link rel="stylesheet" href="(\/_cms\/site\.[0-9a-f]+\.css)">/);
+    expect(link, "the head links the site's stylesheet").not.toBeNull();
+    expect(await (await request.get(link![1]!)).text()).toMatch(/--color-[a-z-]+:/);
+    sheetAt = link!.index!;
+  } else {
+    expect(head).toMatch(/<style[^>]*>[^<]*--color-[a-z-]+:/);
+    sheetAt = head.indexOf("<style>");
+  }
   expect(head).toContain("cms-scheme");
-  expect(head.indexOf("cms-scheme")).toBeLessThan(head.indexOf("<style>"));
+  expect(head.indexOf("cms-scheme")).toBeLessThan(sheetAt);
   // The switch's pressed choice shows before its script runs, so hydrating it changes nothing on screen.
   const pressed = (on: typeof page) => on.locator(".ledger-scheme-choice").evaluateAll((buttons) => buttons.map((button) => getComputedStyle(button).backgroundColor));
   const scriptless = await browser.newContext({ javaScriptEnabled: false });
