@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./progress": "./src/progress.ts",
-    "./nested": "./src/nested.ts"
+    "./nested": "./src/nested.ts",
+    "./cold": "./src/cold.ts"
   },
   "bin": {
     "cms-guard": "./src/guard-cli.ts"
