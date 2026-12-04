@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import type { Page, Route } from "@playwright/test";
+import type { Frame, Page, Route } from "@playwright/test";
 import { e2eDatabase, expect, openEditor, test } from "@cms/e2e";
 import { pageHosts } from "../src/hosts";
 
@@ -48,6 +48,80 @@ test("IMP-9: a featured visualization draws the chart it picked live, scaled to 
   expect(await chart.evaluate((element) => (element as HTMLElement).inert)).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(height).toBe(262);
+});
+
+test("SPOT-1: a spotlight card draws the chart it picked, of each kind, scaled into its pane and out of reach; a picture shows only where there is no chart", async ({ page }) => {
+  const hosts = await otherHosts(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/shore/spotlights");
+  const card = (key: string) => page.locator(`#${key}`);
+  for (const [key, kind] of [["spot-flourish", "flourish"], ["spot-embed", "flourish-embed"], ["spot-datawrapper", "datawrapper"]] as const) {
+    await card(key).scrollIntoViewIfNeeded();
+    const chart = card(key).locator(".uf-spotlight-chart .uf-scaled-chart");
+    await expect(chart).toHaveAttribute("data-chart-kind", kind);
+    expect(await chart.evaluate((element) => [(element as HTMLElement).inert, getComputedStyle(element).pointerEvents])).toEqual([true, "none"]);
+    // The chart fits the pane under its caption, never past it.
+    const [pane, box] = await Promise.all([card(key).locator(".uf-spotlight-chart").boundingBox(), chart.boundingBox()]);
+    expect(box!.width).toBeLessThanOrEqual(pane!.width);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(pane!.y + pane!.height);
+    // The whole card is one link: nothing inside it takes focus.
+    await expect(card(key).locator("a")).toHaveCount(1);
+  }
+  // With no key here, a chart by its id is drawn with the Live API's box and skeleton, not a frame of another kind.
+  await expect(card("spot-flourish").locator(".uf-flourish")).toHaveCount(1);
+  await expect(card("spot-embed").locator("iframe")).toHaveAttribute("src", "https://flo.uri.sh/visualisation/6666666/embed?auto=1");
+  await expect(card("spot-datawrapper").locator("iframe")).toHaveAttribute("src", /^https:\/\/datawrapper\.dwcdn\.net\/SpDw1\//);
+  // A picked chart wins over the card's picture, as live's; a card with only a picture keeps it.
+  await expect(card("spot-datawrapper").locator(".uf-spotlight-image")).toHaveCount(0);
+  await expect(card("spot-image").locator(".uf-spotlight-image")).toBeVisible();
+  await expect(card("spot-image").locator(".uf-scaled-chart")).toHaveCount(0);
+  // A block's own display doesn't undo the card's grid: its pane is as wide as the others'.
+  const width = (key: string) => card(key).locator(".uf-spotlight-chart").evaluate((element) => Math.round(element.getBoundingClientRect().width));
+  expect(await width("spot-datawrapper")).toBe(await width("spot-embed"));
+  const allowed = pageHosts({ flourishKey: false });
+  expect(hosts.filter((host) => !allowed.has(host))).toEqual([]);
+});
+
+test("SPOT-1: in the editor's preview a spotlight card draws its chart as the page does", async ({ page }) => {
+  await otherHosts(page);
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  const frame = await openEditor(page, `p${"22".padStart(31, "0")}`, { fresh: true });
+  await expect(frame.locator(".uf-spotlight-chart .uf-scaled-chart")).toHaveCount(3);
+  await frame.locator("#spot-embed").scrollIntoViewIfNeeded();
+  await expect(frame.locator("#spot-embed iframe")).toHaveAttribute("src", "https://flo.uri.sh/visualisation/6666666/embed?auto=1");
+  expect(await frame.locator("#spot-embed .uf-scaled-chart").evaluate((element) => (element as HTMLElement).inert)).toBe(true);
+});
+
+test("MARK-1: a highlight on words with a size of their own is as tall as them, one highlight, on the page, in the preview and while the text is edited", async ({ page }) => {
+  await otherHosts(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const check = async (root: Page | Frame) => {
+    const words = root.locator("#mark-heading h2").getByText("the tides");
+    await expect(words).toBeVisible();
+    return words.evaluate((element) => {
+      const marks = [...element.closest("h2")!.querySelectorAll("mark")].filter((mark) => getComputedStyle(mark).backgroundColor !== "rgba(0, 0, 0, 0)");
+      const mark = marks[0]!;
+      const size = parseFloat(getComputedStyle(mark).fontSize);
+      return { highlights: marks.length, size, tall: mark.getBoundingClientRect().height >= size, sized: parseFloat(getComputedStyle(mark.parentElement!).fontSize) === size };
+    });
+  };
+  await page.goto("/shore/spotlights");
+  const drawn = await check(page);
+  expect(drawn).toEqual({ highlights: 1, size: 64, tall: true, sized: true });
+  const frame = await openEditor(page, `p${"22".padStart(31, "0")}`, { fresh: true });
+  expect(await check(frame)).toEqual(drawn);
+  await frame.getByText("Data about").click();
+  await expect(frame.locator("#mark-heading[contenteditable=true]")).toHaveCount(1);
+  expect(await check(frame)).toEqual(drawn);
+});
+
+test("WRAP-1: a basic header's title takes all the width its picture leaves, with no gap between them", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/shore/spotlights");
+  const header = page.locator("#wrap-header");
+  const [inner, text, image] = await Promise.all([".uf-basic-header-inner", ".uf-basic-header-text", ".uf-basic-header-image"].map((part) => header.locator(part).boundingBox()));
+  expect(Math.round(text!.x + text!.width)).toBe(Math.round(image!.x));
+  expect(Math.round(text!.width)).toBe(Math.round(inner!.width - image!.width));
 });
 
 test.describe("with no script", () => {

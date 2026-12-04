@@ -117,4 +117,48 @@ await page(21, "Kelp chart", "/shore/kelp-chart", [
     },
   },
 ]);
+// SPOT-1: spotlight cards that picked each kind of chart, one with a picture as well, and one with only a picture; the
+// Datawrapper one sets its own display from lg up, as a block's style can. MARK-1: a heading whose highlighted words
+// carry a size of their own, with the plain highlight Quill writes beside a theme's. WRAP-1: a header with a picture.
+const dataScript = (chart: string) =>
+  `<div style="min-height:340px" id="datawrapper-vis-${chart}"><script type="text/javascript" defer src="https://datawrapper.dwcdn.net/${chart}/embed.js" charset="utf-8" data-target="#datawrapper-vis-${chart}"></script><noscript><img src="https://datawrapper.dwcdn.net/${chart}/full.png" alt="Tide gauges" /></noscript></div>`;
+await put("category", 14, { name: "Shores", url: "/topics/shores" });
+await put("article-page", 13, {
+  title: "Why tides run high",
+  path: "/articles/tides-high",
+  description: "The moon and the wind together.",
+  category: id(14),
+  image: { url: "https://cdn.usafacts.org/invented/tides.png" },
+  publishedTimestamp: "2026-04-01T07:00:00.000Z",
+  updatedTimestamp: "2026-04-02T07:00:00.000Z",
+  blocks: [],
+});
+const spotlight = (key: string, props: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({ id: key, type: "SpotlightArticle", props: { page: id(13), ...props }, ...extra });
+await page(22, "Spotlights", "/shore/spotlights", [
+  // WRAP-1: a title long enough to fill its column beside the picture.
+  { id: "wrap-header", type: "BasicHeader", props: { title: "Tide heights, tide tables and tide gauges along the whole shore", description: "Where the sea stands.", image: { asset: id(1) } } },
+  {
+    id: "mark-heading",
+    type: "RichText",
+    props: {
+      body: {
+        type: "doc",
+        content: [
+          {
+            type: "heading",
+            attrs: { level: 2 },
+            content: [
+              { type: "text", text: "Data about " },
+              { type: "text", text: "the tides", marks: [{ type: "highlight", attrs: { token: "highlight.default" } }, { type: "highlightTheme", attrs: { theme: "MAGENTA" } }, { type: "textSize", attrs: { token: "text.display-1" } }] },
+            ],
+          },
+        ],
+      },
+    },
+  },
+  spotlight("spot-flourish", { chart: { kind: "flourish", id: 5555555, title: "Tide heights" } }),
+  spotlight("spot-embed", { chart: { kind: "flourish-embed", flourishId: "6666666", flourishType: "visualisation", title: "Tide tables" } }),
+  spotlight("spot-datawrapper", { chart: { kind: "datawrapper", embedScript: dataScript("SpDw1"), title: "Tide gauges" }, chartImage: { asset: id(1) } }, { styles: { lg: { display: { raw: "flex" } } } }),
+  spotlight("spot-image", { chartTitle: "Tide charts", chartImage: { asset: id(1) } }),
+]);
 await db.close();
