@@ -935,3 +935,13 @@ Measured on :4600: only the answer page's preview raises them (eight, 22,325 to 
 Offered as a short fix. The owner: "go ahead and do it now". Section 3.32 (v10.41), WIDE-1, as M75.
 
 Settled in M75 (WIDE-1, closed 2026-12-03): the answer page's preview raises none. Three of the build session's ten were not the picker's (the table's links, the chart's drawing and its download menu) and went with it.
+
+## 80. A picked phrase of two words: the underline breaks and the words sit on two baselines (2026-12-03)
+
+The owner, with a capture of "Rhode Island" in an answer's title and the element selected (`label.uf-picker`): "unrelated issue to note: picker dropdown for multiple word values is not matching live site rendering (underline doesn't continue across both words and words are not baseline aligned)".
+
+Measured on :4600, the Rhode Island unemployment answer, the same on the page and in the preview: the first run's underline ends at 478 px and the last word's starts at 486 (each run carries a 4 px margin on both sides, and the underline is each run's own background); the first run's box ends at 431.8 px and the last word's at 430.2, since the last word is in an inline-flex box centred on the chevron. Not from M73's change to the picker: so since 5741057 (2026-11-25), which made the words one phrase.
+
+Section 3.33 (v10.42), PICK-3, as M76.
+
+Also asked this day and left with the owner: whether to fix the editor's JSON input, which warns (HUGE_FAN_IN) when a block whose JSON holds over 2,000 values is selected. On a sample of 400 answers and 300 articles, 7 of 1,018 chart JSON fields and 3 of 137 tables are over it, the largest 3,806. Recommended leaving it for the next editor work.
