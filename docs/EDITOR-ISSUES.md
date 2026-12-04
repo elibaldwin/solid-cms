@@ -1163,3 +1163,5 @@ Four, in three files:
 Everything else a page carries in a script tag is data (JSON-LD, the islands' data) or Solid's own start-up; the 35 interactive blocks are islands. The owner's guess is right: a page with no interactive block sends no client script at all (`/guides-and-reports`, a tag's index and the not-found page, of ten looked at), and these strings are how the header still works there. Outside the app, the host package writes one for the head (a reader's light or dark scheme, before first paint), which usafacts' pages don't send, and one for the editor's theme.
 
 TYPED-1 and TYPED-2 (v10.58), as M84.
+
+Settled in M84: the four are typed code (a header island, a dropdown island, a module for the dialogs' closing motion), every page loads the client script, and `check` fails on a script written as a string, with no exceptions.
