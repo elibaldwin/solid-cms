@@ -1,5 +1,5 @@
 import { Show } from "solid-js";
-import { isoDate, updatedText } from "../../../components/answer/dates";
+import { dayOf, updatedText } from "../../../shared/dates";
 import { Icon } from "../../../icons/Icon";
 import { part } from "../../../measuring/fidelity";
 
@@ -27,7 +27,7 @@ export function UpdateStatus(props: { dataUpdateStatusKey?: string; dateUpdated?
           <Show when={updatedText(props.dateUpdated)} fallback={<span>{message()}</span>}>
             {(text) => (
               <>
-                <time datetime={isoDate(props.dateUpdated)}>{text()}</time>
+                <time datetime={dayOf(props.dateUpdated)}>{text()}</time>
                 <span class="uf-update-cadence headlines-s">{message()}</span>
               </>
             )}

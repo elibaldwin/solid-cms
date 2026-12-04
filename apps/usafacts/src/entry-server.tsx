@@ -6,7 +6,7 @@ import { setBlockMarks } from "@cms/solid";
 import manifest from "virtual:solid-manifest";
 import App, { layoutBlocks } from "./App";
 import { fonts, siteCss } from "./design/css";
-import { finishPage } from "./finish";
+import { withIconSprite } from "./icons/sprite";
 import { pageHead, SITE_ICONS } from "./head/head";
 
 // FID-1: the fidelity tool's server marks each block and each part of the shell; readers' servers don't. It loads every
@@ -29,7 +29,8 @@ export const render = createRenderer({
   // In development the stylesheet is imported afresh for each request, so a CSS edit shows on the next one.
   baseCss: import.meta.env.DEV ? async () => blocksCss + (await import("./design/css")).siteCss() : blocksCss + siteCss(),
   preload: fonts(),
-  finishHtml: finishPage,
+  // The page as it is sent: each icon drawn more than once defined once.
+  finishHtml: withIconSprite,
   meta: pageHead,
   icon: SITE_ICONS,
   // LOAD-6: the preview is drawn in the browser, so its live charts take the key from here, as a page's take it from its markup.

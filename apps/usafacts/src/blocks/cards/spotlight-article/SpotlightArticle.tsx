@@ -1,7 +1,7 @@
 import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { Show } from "solid-js";
-import { ChartIsland } from "../../../pageIslands";
+import { ChartIsland } from "../../charts/ChartIsland";
 import { isDrawable, type PickedChart } from "../../charts/featured";
 import { Arrow } from "../../forms/newsletter";
 import { LayoutGrid } from "../../layout/layout-grid/LayoutGrid";

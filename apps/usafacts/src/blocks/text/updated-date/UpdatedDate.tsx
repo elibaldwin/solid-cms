@@ -1,6 +1,5 @@
 import { Show } from "solid-js";
-import { formatDate, LONG } from "../../../shared/dates";
-import { isoDate } from "../../../components/answer/dates";
+import { dayOf, formatDate, LONG } from "../../../shared/dates";
 import { useShell } from "../../../pages/answer-page/shell";
 
 const longDate = (date: string | undefined) => formatDate(date, LONG);
@@ -16,7 +15,7 @@ export default function UpdatedDate(props: { showIcon?: boolean; id?: string; cl
             <span class="uf-update-icon" aria-hidden="true" />
           </Show>
           <span>
-            Data updated <time datetime={isoDate(shell.updated)}>{text()}</time>
+            Data updated <time datetime={dayOf(shell.updated)}>{text()}</time>
           </span>
         </div>
       )}

@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { createUniqueId, For, Show } from "solid-js";
 import { Icon } from "../../../icons/Icon";
-import { PickerIsland } from "../../../pageIslands";
+import { PickerIsland } from "./PickerIsland";
 import type { PickMissing } from "./Picker";
 import type { PlaceBlock } from "./places";
 

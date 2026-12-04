@@ -8,7 +8,7 @@ import ReportShell from "./pages/snapshot-guide-page/ReportShell";
 import CategoryIndexShell from "./pages/topic-listing/CategoryIndexShell";
 import SearchShell from "./pages/search/SearchShell";
 import TagIndexShell from "./pages/tag-index-page/TagIndexShell";
-import { PageVideoBanner } from "./pageIslands";
+import { PageVideoBanner } from "./pages/basic-page/PageVideoBanner";
 
 /** A page's own fields around its blocks, by page type. The published page and the editor's preview both draw it. */
 export default function PageView(props: { type: string; fields: Record<string, unknown>; queries?: Readonly<Record<string, unknown>>; blocks?: readonly { id: string; type: string }[]; children: JSX.Element }) {
