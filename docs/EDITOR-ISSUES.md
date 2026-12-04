@@ -1033,3 +1033,38 @@ Read from the page in the owner's browser pane and from the stored blocks (entry
 
 Section 3.37 (v10.49): STORED-1, STORED-2, as M80.
 
+## 89. A highlight cut in three by a note (2026-12-04)
+
+The owner, of `/reports/state-of-the-union/immigration` on :4600, with the sentence "There were 70,805 people in ICE detention as of December 31, 2025." marked on a screenshot: "the annotations inside of highlighted text on the state of the union pages doesn't match how it's rendered on the live site"
+
+Read from the page's markup.
+
+- The sentence is one highlight in the stored text. `annotate` (packages/solid/src/RichText.tsx) cuts the text node at the note's words, so three `mark`s are drawn: the words before, the note's words inside `label.cms-annotation`, and the words after. Each has its own edges, so there are gaps on both sides of "ICE detention", and the book is after the middle `mark`, on white.
+- Live puts the note's wrapper around the words where they stand in the text, inside the highlight, so the highlight is one piece and the book is in it.
+- Of four State of the Union pages read: immigration has eight notes, six inside a highlight; defense has one, inside a highlight ("six US cities"); home and economy have none.
+
+Section 3.38 (v10.50): ANNOT-1, with M80.
+
+## 90. A carousel too tall until its charts are drawn (2026-12-04)
+
+The owner, of the first chart carousel on `/reports/state-of-the-union/home` on :4600: "when the page first loads, it seems like loading skeletons in the other charts in this carousel are causing the height of the whole thing to be too tall. once i scroll through all of them and they all have a chance to load then the height seems to match the live site"
+
+Read from the page in the owner's browser pane at 1918 wide, and from live's in the tab beside it.
+
+- The first carousel is 937 px tall (its track 897). Slide one's chart is drawn at 403 px; slides two and three are waiting, each at the placeholder's 575 px, and the track is as tall as its tallest slide.
+- Live's same carousel is 695.3 px, with its three frames loaded at 402.3, 369 and 369 px: live loads every slide's chart with the page.
+- All six carousels on the page are the same: 868 to 909 px with waiting slides at 575.
+
+Section 3.39 (v10.50): SLIDE-1, with M80.
+
+## 91. The update status is a row where live's is a column (2026-12-04)
+
+The owner, of `/reports/state-of-the-union/budget` on :4600, with `div.uf-update-status` selected ("Updated Feb. 11, 2026", "Refreshed annually"): "the layout of this update status component doesn't match the live site"
+
+Read from the page in the owner's browser pane at 1918 wide.
+
+- The status is in a grid item of two columns (190 px). It is a row: the 48 px circle, a 16 px gap, and the text in the 126 px left over, so the date is on two lines (42 px) with the cadence line under it.
+- Live's is a row below `lg` and a column from the left from `lg` up, so there the date has the item's whole width and is on one line.
+- Ours has the column only for the first status of an answer page with a banner (answer.css). The block is on 7 basic pages and 31,739 answer pages.
+
+Section 3.40 (v10.50): STATUS-1, with M80.
