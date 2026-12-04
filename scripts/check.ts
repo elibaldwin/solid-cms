@@ -122,6 +122,8 @@ if (import.meta.main) {
   if (!(await step(["bun", "test", "packages/core/src/layers.test.ts"]))) process.exit(1);
   // ICON-3, whatever changed: the USAFacts app's components draw their icons from its set, not inline.
   if (!(await step(["bun", "apps/usafacts/scripts/audits/inline-svg.ts"]))) process.exit(1);
+  // TYPED-2, whatever changed: the USAFacts app writes no script as a string.
+  if (!(await step(["bun", "apps/usafacts/scripts/audits/inline-script.ts"]))) process.exit(1);
   if (plan.typecheck && !(await step(["bun", "run", "typecheck"]))) process.exit(1);
   if (plan.lint && !(await step(["bun", "run", "lint"]))) process.exit(1);
   const tests = plan.unit.length + plan.browser.length > 0;
