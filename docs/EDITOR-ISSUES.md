@@ -946,6 +946,8 @@ Section 3.33 (v10.42), PICK-3, as M76.
 
 Also asked this day and left with the owner: whether to fix the editor's JSON input, which warns (HUGE_FAN_IN) when a block whose JSON holds over 2,000 values is selected. On a sample of 400 answers and 300 articles, 7 of 1,018 chart JSON fields and 3 of 137 tables are over it, the largest 3,806. Recommended leaving it for the next editor work. The owner: "i'd rather you just queue the json field issue to be fixed now". WIDE-2 (v10.43), in M76.
 
+Settled in M76 (PICK-3, closed 2026-12-03): one underline from 4 px before the first word to 4 px after the chevron, the words on one line, on the page at 1280 and 390 and in the preview; the build session measured it within 0.1 px of the kept copy of live. The JSON field (WIDE-2) went with it: selecting a chart with 84,347 characters of JSON raises no warning.
+
 ## 81. The editor's mark is the logo's outline filled in (2026-12-03)
 
 The owner, with the editor's corner selected (`img.cms-brand-logo`, `/brand/mark.svg`): "where did this logo come from? it doesn't look quite like a usafacts logo that i'm familiar with the way it's filled in".
@@ -954,6 +956,8 @@ It came from M69 (203852f, BRAND-2, which asked for "a square mark taken from th
 
 BRAND-2 now says the mark is the line (v10.44); in M76.
 
+Settled in M76 (closed 2026-12-03): the mark is the logo's line in white on the magenta square, thickened to about 1 px at 24 px so it reads.
+
 ## 82. Block outlines in the usafacts preview are magenta, like much of the site (2026-12-03)
 
 The owner: "I don't think using the usafacts magenta as the color for block outlines in the editor works very well. because there's a lot of that color on the site already, it doesn't contrast very well. I think the previous blue was probably better. The pink highlights in the rest of the editor look pretty good though."
@@ -961,3 +965,12 @@ The owner: "I don't think using the usafacts magenta as the color for block outl
 Cause: the preview's overlay takes the editor's accent (`packages/editor/src/page-editor/preview.tsx` sends `--cms-accent` as `--cms-overlay-accent`), so since M69 gave usafacts a magenta accent (BRAND-2) its outlines, labels and drop targets are magenta over a site that uses the same colour. Before M69 they were the editor's default accent, `#2f5fe0`, the same in both themes.
 
 BRAND-2 now says so (v10.45): a theme may give an `outline` colour for what the preview draws over the site; usafacts sets the blue; left out it follows the accent, so the demos, whose outlines have always followed their accents, don't change. The rest of the editor keeps the magenta. In M76.
+
+Settled in M76 (closed 2026-12-03): a selected block's outline and label are `rgb(47, 95, 224)` in both themes; the accent and the rest of the editor are unchanged.
+
+## 83. Two things M76 turned up, with the owner (2026-12-03)
+
+Neither is built.
+
+- A preference can be lost if the tab closes in the moment after it is set. The editor stores a preference (a saved search, a list's columns and widths, the theme) without waiting for the server's answer, with an ordinary request. Moving inside the editor is safe: the request carries on and the value is already in memory. Closing or reloading the tab before the answer can cut the request off. Found because a test did exactly that (reference's FILTER-6, hardened in 8a83e6a). The build session's suggestion: mark the request to outlive the page (`keepalive`), or send what is waiting when the page is hidden.
+- At 1280 wide, live's answer title breaks its first line one word later than ours ("in" stays on the first line on live). Seen by the build session while measuring PICK-3 against the kept copy; it is the title's width or font, not the picker. Not measured further.
