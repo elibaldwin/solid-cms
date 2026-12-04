@@ -1,7 +1,9 @@
-import { PageIsland } from "@cms/solid";
+import { PageIsland, shared } from "@cms/solid";
 import type { JSX } from "@solidjs/web";
 import { createMemo } from "solid-js";
 import { PAGE_VIDEO_BANNER, pageVideoBanner } from "./components/basic/videoBanner";
+import type { PickMissing } from "./components/answer/Picker";
+import type { PlaceBlock } from "./components/answer/places";
 import { islands } from "./islands";
 
 const BANNER_FIELDS = ["title", "videoUrl", "videoThumbnail", "description", "byline", "episodeNumber", "currentPage", "currentPageUrl", "breadcrumbPages", "jumpLinkText", "jumpLinkAnchorId", "pageTrail"];
@@ -15,4 +17,36 @@ export function PageVideoBanner(props: { fields: Record<string, unknown> }): JSX
   const banner = createMemo(() => pageVideoBanner(props.fields));
   const bannerProps = Object.defineProperties({}, Object.fromEntries(BANNER_FIELDS.map((name) => [name, { enumerable: true, get: () => banner()?.[name] }])));
   return <PageIsland id={PAGE_VIDEO_BANNER} type="VideoBanner" impl={islands.VideoBanner as never} props={bannerProps} />;
+}
+
+/**
+ * The pickers' sheet as an island (ISLAND-3), over its first list as static children (ISLAND-1); the question's places
+ * are a value the page holds once, however many pickers draw them (ISLAND-2).
+ */
+export function PickerIsland(props: { id: string; label: string; hint: string; places?: PlaceBlock; missing: PickMissing; motion?: "seo"; children: JSX.Element }): JSX.Element {
+  const values = {
+    get id() {
+      return props.id;
+    },
+    get label() {
+      return props.label;
+    },
+    get hint() {
+      return props.hint;
+    },
+    get places() {
+      return props.places ? shared("places", props.places) : undefined;
+    },
+    get missing() {
+      return props.missing;
+    },
+    get motion() {
+      return props.motion;
+    },
+  };
+  return (
+    <PageIsland id={props.id} type="Picker" impl={islands.Picker as never} props={values}>
+      {props.children}
+    </PageIsland>
+  );
 }

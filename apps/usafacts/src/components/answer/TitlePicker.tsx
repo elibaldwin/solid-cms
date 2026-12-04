@@ -1,8 +1,7 @@
-import { PageIsland, shared } from "@cms/solid";
 import type { JSX } from "@solidjs/web";
 import { createUniqueId, For, Show } from "solid-js";
 import { Icon } from "../../icons/Icon";
-import { islands } from "../../islands";
+import { PickerIsland } from "../../pageIslands";
 import type { PickMissing } from "./Picker";
 import type { PlaceBlock } from "./places";
 
@@ -89,30 +88,10 @@ const DEFAULT_MISSING: PickMissing = { lead: "Sorry, nothing in this list matche
  * value the page holds once, however many pickers draw them (ISLAND-2).
  */
 export function PickerSheet(props: { id: string; groups: readonly PickGroup[]; label: string; current?: string; hint?: string; places?: PlaceBlock; missing?: PickMissing; motion?: "seo" }): JSX.Element {
-  const values = {
-    get id() {
-      return props.id;
-    },
-    get label() {
-      return props.label;
-    },
-    get hint() {
-      return props.hint || searchHint(props.groups);
-    },
-    get places() {
-      return props.places ? shared("places", props.places) : undefined;
-    },
-    get missing() {
-      return props.missing ?? DEFAULT_MISSING;
-    },
-    get motion() {
-      return props.motion;
-    },
-  };
   return (
-    <PageIsland id={props.id} type="Picker" impl={islands.Picker as never} props={values}>
+    <PickerIsland id={props.id} label={props.label} hint={props.hint || searchHint(props.groups)} places={props.places} missing={props.missing ?? DEFAULT_MISSING} motion={props.motion}>
       <PickerPanel groups={props.groups} label={props.label} current={props.current} />
-    </PageIsland>
+    </PickerIsland>
   );
 }
 
