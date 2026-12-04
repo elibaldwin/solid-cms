@@ -17,7 +17,7 @@ export default defineConfig({
   // The side navigation's groups of types, by what refers to what (GROUP-3): each type declares its group in types.ts.
   // The made-up pages the fragment editor can show a fragment in (PROTO-2).
   // BRAND-2: the editor in USAFacts' name, mark and magenta (palette magenta 500, and 400 on the dark theme).
-  editor: { theme: { productName: "USAFacts", logo: "/brand/mark.svg", accent: { light: "#E1197A", dark: "#F03E94" } }, insert: insertGroups, typeGroups: ["Answer data", "Editorial", "Video", "Calculator data", "Site"], bulkDeleteConfirmAbove: 25, scenes },
+  editor: { theme: { productName: "USAFacts", logo: "/brand/mark.svg", accent: { light: "#E1197A", dark: "#F03E94" }, outline: "#2f5fe0" }, insert: insertGroups, typeGroups: ["Answer data", "Editorial", "Video", "Calculator data", "Site"], bulkDeleteConfirmAbove: 25, scenes },
   // The header and footer are layout regions, each one component, first filled from the imported entries (SHELL-1).
   layout: { regions: { header: region({ label: "Site header", component: siteHeader }), footer: region({ label: "Site footer", component: siteFooter }) } },
   types,

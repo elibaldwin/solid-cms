@@ -16,6 +16,8 @@ export interface EditorTheme {
   accent?: PerScheme<string>;
   /** The color of text on the accent. Chosen for contrast when left out. */
   accentContrast?: PerScheme<string>;
+  /** The color the preview draws over the site in: a block's outline, its label and buttons, a drop's target. The accent when left out. */
+  outline?: PerScheme<string>;
   /** Any other @cms/ui token, by its custom property name: `{ "--cms-radius-md": "2px" }`. */
   tokens?: PerScheme<Readonly<Record<`--cms-${string}`, string>>>;
 }
@@ -40,8 +42,10 @@ export function contrastOn(hex: string): string {
 /** The custom properties a host theme sets, for one scheme. */
 export function themeProperties(theme: EditorTheme | undefined, resolved: "light" | "dark"): Record<string, string> {
   const accent = scheme(theme?.accent, resolved);
+  const outline = scheme(theme?.outline, resolved);
   return {
     ...(accent ? { "--cms-accent": accent, "--cms-accent-contrast": scheme(theme?.accentContrast, resolved) ?? contrastOn(accent) } : {}),
+    ...(outline ? { "--cms-outline": outline, "--cms-outline-contrast": contrastOn(outline) } : {}),
     ...scheme(theme?.tokens, resolved),
   };
 }

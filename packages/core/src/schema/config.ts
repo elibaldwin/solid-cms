@@ -282,6 +282,8 @@ export interface EditorThemeSettings {
   accent?: PerScheme<string>;
   /** The color of text on the accent. Chosen for contrast when left out. */
   accentContrast?: PerScheme<string>;
+  /** The color the preview draws over the site in: a block's outline, its label and buttons, a drop's target. The accent when left out. */
+  outline?: PerScheme<string>;
   /** Any other editor design token, by its custom property name: `{ "--cms-radius-md": "2px" }`. */
   tokens?: PerScheme<Readonly<Record<`--cms-${string}`, string>>>;
 }

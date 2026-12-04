@@ -216,6 +216,22 @@ test("BRAND-2: the editor carries USAFacts' name, mark and magenta in both theme
   }
 });
 
+test("BRAND-2: the preview outlines a selected block in the editor's blue, its label too, while the editor's own buttons stay magenta", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.goto(`/admin/fragments/s${"30".padStart(31, "0")}`);
+  await expect(outlineRow(page, "Box")).toBeVisible();
+  const frame = page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
+  await frame.locator(".uf-big-number").click();
+  await expect(outline(page).getByRole("treeitem", { selected: true })).toHaveCount(1);
+  const label = frame.locator('[data-cms-overlay] [data-cms-overlay-label="block"]').first();
+  await expect(label).toBeVisible();
+  await expect(label.locator("..")).toHaveCSS("outline-color", "rgb(47, 95, 224)");
+  await expect(label).toHaveCSS("background-color", "rgb(47, 95, 224)");
+  await expect(label).toHaveCSS("color", "rgb(255, 255, 255)");
+  await page.goto("/admin");
+  await expect(page.locator('.cms-button[data-variant="primary"]:enabled').first()).toHaveCSS("background-color", "rgb(225, 25, 122)");
+});
+
 test("BRAND-1: USAFacts' icon links are on its pages and on the editor's tabs in live's order, each file answers from this host, and no icon is asked from another", async ({ browser, baseURL, page }) => {
   const live = [
     "icon image/png 32x32 /favicon-32x32.png",

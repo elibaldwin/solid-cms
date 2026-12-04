@@ -50,6 +50,10 @@
   /* The one accent. Hosts override these two. */
   --cms-accent: #2f5fe0;
   --cms-accent-contrast: #ffffff;
+  /* What the page editor's preview draws over the site: a block's outline, its label and buttons. The accent unless a
+     host gives its own (BRAND-2). */
+  --cms-outline: var(--cms-accent);
+  --cms-outline-contrast: var(--cms-accent-contrast);
 
   /* Semantic colors. */
   --cms-bg: var(--cms-gray-50);

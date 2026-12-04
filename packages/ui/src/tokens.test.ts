@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { Glob } from "bun";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { contrastOn, themeProperties } from "./theme";
 
@@ -80,4 +81,11 @@ test("UI-2: a host theme becomes token overrides per scheme, with a readable col
   expect(themeProperties(both, "light")).toEqual({ "--cms-accent": "#0f766e", "--cms-accent-contrast": "#ffffff", "--cms-radius-md": "2px" });
   expect(themeProperties(both, "dark")["--cms-accent"]).toBe("#2dd4bf");
   expect(themeProperties(undefined, "dark")).toEqual({});
+});
+
+test("BRAND-2: a host's outline color is the preview's, with a readable color on it, and without one the outline follows the accent", () => {
+  expect(themeProperties({ accent: "#E1197A", outline: "#2f5fe0" }, "light")).toEqual({ "--cms-accent": "#E1197A", "--cms-accent-contrast": "#ffffff", "--cms-outline": "#2f5fe0", "--cms-outline-contrast": "#ffffff" });
+  expect(themeProperties({ outline: { light: "#ffd84d", dark: "#2f5fe0" } }, "light")).toEqual({ "--cms-outline": "#ffd84d", "--cms-outline-contrast": "#111317" });
+  expect(themeProperties({ accent: "#E1197A" }, "dark")).not.toHaveProperty("--cms-outline");
+  expect(readFileSync(new URL("./styles/tokens.css", import.meta.url), "utf8")).toContain("--cms-outline: var(--cms-accent);");
 });

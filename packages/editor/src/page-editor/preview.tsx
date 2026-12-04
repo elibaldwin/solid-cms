@@ -94,8 +94,8 @@ export function connectPreview(options: {
         const tokens = getComputedStyle(document.documentElement);
         const token = (name: string) => tokens.getPropertyValue(name).trim();
         ready.setTheme({
-          "--cms-overlay-accent": token("--cms-accent"),
-          "--cms-overlay-accent-contrast": token("--cms-accent-contrast"),
+          "--cms-overlay-accent": token("--cms-outline"),
+          "--cms-overlay-accent-contrast": token("--cms-outline-contrast"),
           "--cms-overlay-danger": token("--cms-danger-fill"),
           "--cms-overlay-fragment": token("--cms-fragment"),
           "--cms-overlay-surface": token("--cms-surface"),
