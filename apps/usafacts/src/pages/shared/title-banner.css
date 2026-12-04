@@ -1,3 +1,9 @@
+/* The DEFAULT highlight takes the page banner's theme; a theme with no tint of its own keeps magenta. */
+body:has(.uf-banner[data-theme="green"]) { --highlight-theme-default: var(--highlight-green); }
+body:has(.uf-banner[data-theme="purple"]) { --highlight-theme-default: var(--highlight-purple); }
+body:has(.uf-banner[data-theme="indigo"]) { --highlight-theme-default: var(--highlight-indigo); }
+body:has(.uf-banner[data-theme="lavender"]) { --highlight-theme-default: var(--highlight-lavender); }
+body:has(.uf-banner[data-theme="blue"]) { --highlight-theme-default: var(--highlight-blue); }
 .uf-answer-title {
   margin: var(--spacing-XS) 0 var(--spacing-S);
   max-width: 50rem;

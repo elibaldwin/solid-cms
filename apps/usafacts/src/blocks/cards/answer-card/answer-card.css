@@ -222,14 +222,3 @@
 
 
 /* DotCarousel: one slide at a time in the grid's middle columns, arrows beside it and a dot per slide under it. */
-/* A card's chart doesn't take the pointer in a carousel, so a swipe moves the slides (dot-carousel.tsx). */
-.uf-dot-carousel-item .uf-answer-card iframe {
-  pointer-events: none;
-  touch-action: none;
-}
-@media (--breakpoint-lg) {
-  /* The card reaches out past the column, as live's does; its link stays the column's width. */
-  .uf-guide-section-items > .uf-answer-card .uf-answer-card-box {
-    margin: 0 calc(-1 * var(--spacing-L));
-  }
-}

@@ -1,3 +1,26 @@
+/* A card's chart doesn't take the pointer in a carousel, so a swipe moves the slides (dot-carousel.tsx). */
+.uf-dot-carousel-item .uf-answer-card iframe {
+  pointer-events: none;
+  touch-action: none;
+}
+.uf-dot-carousel-item > .uf-carousel-track > * {
+  width: calc(100% - var(--spacing-S) - var(--spacing-base-M));
+}
+/* As live's, where the slides are charts: a chart's grey reaches past each side by XS, so the gap is XXS between greys. */
+.uf-dot-carousel-item > .uf-carousel-track:has(> .uf-chart-block) {
+  gap: calc(var(--spacing-XXS) + 2 * var(--spacing-XS));
+}
+.uf-dot-carousel-item > .uf-carousel-track > .uf-chart-block {
+  width: calc(100% - 50px);
+}
+@media (--breakpoint-md) {
+  .uf-dot-carousel-item > .uf-carousel-track:has(> .uf-chart-block) {
+    gap: var(--spacing-XXS);
+  }
+  .uf-dot-carousel-item > .uf-carousel-track > :is(*, .uf-chart-block) {
+    width: 100%;
+  }
+}
 .uf-dot-carousel-item {
   position: relative;
   grid-column: 1 / -1;
@@ -44,8 +67,7 @@
     margin-top: var(--spacing-M);
   }
 }
-.uf-carousel-dot,
-.uf-carousel-step {
+.uf-carousel-dot {
   width: var(--spacing-S);
   height: var(--spacing-base-L);
   padding: 0;
@@ -55,11 +77,9 @@
   cursor: pointer;
   transition: background-color 0.3s, width 0.3s;
 }
-.uf-carousel-dot:hover,
-.uf-carousel-step:hover {
+.uf-carousel-dot:hover {
   background: var(--color-background-highlight);
 }
-.uf-carousel-dot[aria-current],
-.uf-carousel-step[aria-current] {
+.uf-carousel-dot[aria-current] {
   background: var(--color-text-highlight);
 }

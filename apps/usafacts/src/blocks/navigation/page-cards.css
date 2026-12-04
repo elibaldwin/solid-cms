@@ -1,4 +1,20 @@
 /* The related lists (REL-2) and the tag index (SHELL-7): a header, filter buttons, and pages as cards or rows. */
+.uf-card-mark {
+  color: var(--color-text-highlight);
+}
+/* An answer's place in a card's title, as live's #page-selector (article-card.module.css): a chip with the location icon. */
+.uf-card-place {
+  white-space: nowrap;
+  border-radius: var(--radius-xs);
+  background: var(--color-hairline-on-white);
+  padding-inline: var(--spacing-base-M);
+}
+.uf-card-place-icon {
+  display: inline-block;
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+  margin-right: var(--spacing-base-S);
+}
 .uf-index {
   display: flex;
   flex-direction: column;
@@ -232,7 +248,4 @@
 /* A listing's row says only its date, as the live site's does. */
 .uf-page-item-date {
   color: var(--color-secondary-on-white);
-}
-.uf-archive-card > a.uf-list-link:is(:hover, :focus-visible) {
-  border-color: var(--palette-black);
 }

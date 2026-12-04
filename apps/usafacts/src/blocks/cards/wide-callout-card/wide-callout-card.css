@@ -1,4 +1,8 @@
 /* Wide Callout Card: grey with a magenta stripe, its line large and the button beside it from lg up. */
+.uf-wide-callout .uf-btn:is(:hover, :active) {
+  background: var(--btn-bg);
+  color: var(--btn-text);
+}
 .uf-wide-callout:focus-visible {
   outline-offset: var(--focus-outline-offset-wide);
 }

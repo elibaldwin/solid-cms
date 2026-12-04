@@ -1,5 +1,8 @@
 /* Archive: on grey, its title, then a card for each month or year in a row that scrolls. The grey is on the title's
    band and the cards' band, as live's. */
+.uf-archive-card > a.uf-list-link:is(:hover, :focus-visible) {
+  border-color: var(--palette-black);
+}
 .uf-archive-head,
 .uf-archive-body {
   background: var(--color-background-medium);

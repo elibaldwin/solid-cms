@@ -1,0 +1,7 @@
+[
+  {
+    "sheet": "src/blocks/media/video-series/video-series.css",
+    "selector": ".uf-carousel-controls>.uf-video-series-head",
+    "reason": "Video Series hands its heading to the Arrow Carousel it draws, which puts it among its controls."
+  }
+]

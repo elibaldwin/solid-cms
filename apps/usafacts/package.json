@@ -24,6 +24,8 @@
     "measure": "cms-guard measure",
     "coverage": "bun scripts/audits/coverage.ts",
     "components": "bun scripts/audits/components-table.ts",
+    "css-order": "bun scripts/audits/css-order.ts",
+    "css-owners": "bun scripts/audits/css-owners.ts",
     "fonts": "bun scripts/import/fonts.ts",
     "side-by-side": "bun scripts/fidelity/side-by-side.ts",
     "sweep": "cms-guard sweep",

@@ -1,4 +1,25 @@
 /* AutoplayCarousel: one slide at a time, arrows over its bottom right corner, the steps under it. */
+/* As live's slides (shrink-0 grow-0 basis-full min-w-0): the track's whole width, whatever they hold. */
+.uf-autoplay-frame > .uf-carousel-track > * {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+.uf-carousel-step {
+  width: var(--spacing-S);
+  height: var(--spacing-base-L);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-hairline-on-white);
+  cursor: pointer;
+  transition: background-color 0.3s, width 0.3s;
+}
+.uf-carousel-step:hover {
+  background: var(--color-background-highlight);
+}
+.uf-carousel-step[aria-current] {
+  background: var(--color-text-highlight);
+}
 .uf-autoplay-frame {
   position: relative;
 }

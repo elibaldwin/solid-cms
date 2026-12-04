@@ -11,9 +11,6 @@
   width: 100vw;
   margin-inline: var(--uf-bleed);
 }
-.uf-article:has(.uf-scrolly) {
-  overflow-x: clip;
-}
 .uf-scrolly-steps,
 .uf-scrolly-visual {
   grid-row: 1;

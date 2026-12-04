@@ -46,9 +46,6 @@
   object-fit: cover;
   border-radius: var(--radius-sm);
 }
-.uf-card-mark {
-  color: var(--color-text-highlight);
-}
 /* A banner's icon stands in for a card image whole, not cropped (THUMB-1). */
 :is(.uf-card-thumb, .uf-article-thumb)[data-icon] img {
   object-fit: contain;
@@ -91,16 +88,3 @@
   }
 }
 
-/* An answer's place in a card's title, as live's #page-selector (article-card.module.css): a chip with the location icon. */
-.uf-card-place {
-  white-space: nowrap;
-  border-radius: var(--radius-xs);
-  background: var(--color-hairline-on-white);
-  padding-inline: var(--spacing-base-M);
-}
-.uf-card-place-icon {
-  display: inline-block;
-  width: var(--spacing-XXS);
-  height: var(--spacing-XXS);
-  margin-right: var(--spacing-base-S);
-}

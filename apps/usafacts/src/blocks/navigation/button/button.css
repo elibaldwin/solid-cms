@@ -153,7 +153,3 @@
 .uf-basic-card-button.uf-btn:is(:hover, :focus-visible) {
   border-color: var(--color-button-light);
 }
-.uf-wide-callout .uf-btn:is(:hover, :active) {
-  background: var(--btn-bg);
-  color: var(--btn-text);
-}

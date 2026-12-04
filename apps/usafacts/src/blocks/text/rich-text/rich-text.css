@@ -167,15 +167,4 @@ body:not(:has(.uf-answer:not([data-explainer]))) :is(.cms-rich-text, .uf-rich-te
   border-left: 1px solid var(--color-hairline-on-grey);
 }
 
-/* On an answer page the text is a column of 50rem in the secondary color. */
-.uf-answer-grid :where(.cms-rich-text) {
-  max-width: 50rem;
-  color: var(--color-secondary-on-white);
-}
 
-/* The DEFAULT highlight takes the page banner's theme; a theme with no tint of its own keeps magenta. */
-body:has(.uf-banner[data-theme="green"]) { --highlight-theme-default: var(--highlight-green); }
-body:has(.uf-banner[data-theme="purple"]) { --highlight-theme-default: var(--highlight-purple); }
-body:has(.uf-banner[data-theme="indigo"]) { --highlight-theme-default: var(--highlight-indigo); }
-body:has(.uf-banner[data-theme="lavender"]) { --highlight-theme-default: var(--highlight-lavender); }
-body:has(.uf-banner[data-theme="blue"]) { --highlight-theme-default: var(--highlight-blue); }

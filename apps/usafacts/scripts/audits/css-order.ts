@@ -32,7 +32,8 @@ export interface Unit {
   names: string;
 }
 
-const squash = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").replace(/\s*([{};:,>+~])\s*/g, "$1").trim();
+const squash = (text: string) =>
+  text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").replace(/\s*([{};,>+~])\s*/g, "$1").replace(/:\s+/g, ":").trim();
 
 /** Splits on a character at the top level: outside parentheses, brackets and strings. */
 export function splitTop(text: string, on: string): string[] {
@@ -380,7 +381,7 @@ export function subjectsOf(selector: string): Subject[] {
 }
 
 export function subjectOf(selector: string): Subject {
-  const bare = withoutFunctions(selector).replace(/\[[^\]]*\]/g, "[]");
+  const bare = withoutFunctions(selector.replace(/(^|[\s>+~])(?=:)/g, "$1*")).replace(/\[[^\]]*\]/g, "[]");
   const last = bare.trim().split(/\s*[\s>+~]\s*/).at(-1) ?? "";
   const tag = /^([a-z][\w-]*|\*)/i.exec(last)?.[1];
   const classes = [...last.matchAll(/\.((?:\\.|[\w-])+)/g)].map((match) => match[1]!.replace(/\\/g, ""));

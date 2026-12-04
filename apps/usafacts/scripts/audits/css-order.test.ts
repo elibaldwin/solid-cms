@@ -143,3 +143,11 @@ test("CSSMOVE-1: two rules that set a property to the same value can trade place
   expect(compareSheets(before, after).conflicts).toEqual([]);
   expect(compareSheets(before.replace("none; }\n", "block; }\n"), after.replace("none; }\n.uf-a", "none; }\n.uf-a").replace(".uf-a > summary { display: none; }", ".uf-a > summary { display: block; }")).conflicts).toHaveLength(1);
 });
+
+test("CSSMOVE-1: a space before a pseudo-class is a descendant combinator, and stays", () => {
+  const [descendant, same] = parseSheet(".uf-help :is(a, b) { color: red; }\n.uf-help:is(a, b) { color: red; }");
+  expect(descendant!.key).toBe(".uf-help :is(a,b) {color:red;}");
+  expect(same!.key).toBe(".uf-help:is(a,b) {color:red;}");
+  expect(subjectOf(descendant!.selectors[0]!)).toEqual({ tag: undefined, classes: [], pseudoElement: undefined, context: ["uf-help"] });
+  expect(subjectOf(same!.selectors[0]!).classes).toEqual(["uf-help"]);
+});

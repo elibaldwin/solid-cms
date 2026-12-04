@@ -25,30 +25,8 @@ div.uf-carousel-track > * {
   contain: size;
   overflow: clip;
 }
-.uf-arrow-carousel > .uf-carousel-track > * {
-  width: calc(90% - var(--spacing-XXS));
-}
-.uf-arrow-carousel[data-gapless] > .uf-carousel-track > * {
-  width: 90%;
-}
 .uf-carousel-track + .uf-carousel-controls {
   padding-top: var(--spacing-S);
-}
-@media (--breakpoint-md) {
-  .uf-arrow-carousel > .uf-carousel-track > * {
-    width: calc((100% - var(--spacing-S)) / 2);
-  }
-  .uf-arrow-carousel[data-gapless] > .uf-carousel-track > * {
-    width: 50%;
-  }
-}
-@media (--breakpoint-lg) {
-  .uf-arrow-carousel > .uf-carousel-track > * {
-    width: calc((100% - 2 * var(--spacing-S)) / 3);
-  }
-  .uf-arrow-carousel[data-gapless] > .uf-carousel-track > * {
-    width: calc(100% / 3);
-  }
 }
 
 /* Carousel: centred on the grid's middle columns from lg up, faded at the edges, with an arrow over each side. */
@@ -117,27 +95,4 @@ div.uf-carousel-track > * {
   .uf-carousel-side:disabled {
     display: none;
   }
-}
-.uf-dot-carousel-item > .uf-carousel-track > * {
-  width: calc(100% - var(--spacing-S) - var(--spacing-base-M));
-}
-/* As live's, where the slides are charts: a chart's grey reaches past each side by XS, so the gap is XXS between greys. */
-.uf-dot-carousel-item > .uf-carousel-track:has(> .uf-chart-block) {
-  gap: calc(var(--spacing-XXS) + 2 * var(--spacing-XS));
-}
-.uf-dot-carousel-item > .uf-carousel-track > .uf-chart-block {
-  width: calc(100% - 50px);
-}
-@media (--breakpoint-md) {
-  .uf-dot-carousel-item > .uf-carousel-track:has(> .uf-chart-block) {
-    gap: var(--spacing-XXS);
-  }
-  .uf-dot-carousel-item > .uf-carousel-track > :is(*, .uf-chart-block) {
-    width: 100%;
-  }
-}
-/* As live's slides (shrink-0 grow-0 basis-full min-w-0): the track's whole width, whatever they hold. */
-.uf-autoplay-frame > .uf-carousel-track > * {
-  flex: 0 0 100%;
-  min-width: 0;
 }

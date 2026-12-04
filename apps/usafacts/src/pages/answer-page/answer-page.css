@@ -4,6 +4,11 @@
  * update status beside them in columns 1 and 2 on a page with a banner. Builder wrapped a page's blocks in boxes: those
  * are display: contents so their blocks are items, as live's article stylesheet does for its wide blocks.
  */
+/* On an answer page the text is a column of 50rem in the secondary color. */
+.uf-answer-grid :where(.cms-rich-text) {
+  max-width: 50rem;
+  color: var(--color-secondary-on-white);
+}
 /* As live's (client-page.tsx, "pb-mXXL pt-M md:py-dXL"), with a banner or without. */
 .uf-answer-grid {
   padding-block: var(--spacing-M) var(--spacing-mXXL);
