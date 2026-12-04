@@ -1,7 +1,7 @@
 import { blockStylesCss, type Block } from "@cms/core";
-import config from "../cms.config";
+import config from "../../cms.config";
 import { expect, test } from "bun:test";
-import { liveWrapperStyles } from "../src/design/wrapper";
+import { liveWrapperStyles } from "./wrapper";
 
 const raw = (value: string) => ({ raw: value });
 const block = (type: string, styles: Block["styles"]): Block => ({ id: "b", type, props: {}, styles });

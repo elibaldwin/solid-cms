@@ -3,7 +3,7 @@ import { Glob } from "bun";
 import { join } from "node:path";
 
 // GRID-5: one layout grid. Its variables are set in its own stylesheet, and only LayoutGrid writes its wrapper.
-const SRC = join(import.meta.dir, "../src");
+const SRC = join(import.meta.dir, "../../..");
 const GRID_CSS = "components/layout/grid.css";
 const LAYOUT_GRID = "blocks/layout/layout-grid/LayoutGrid.tsx";
 

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import config from "../cms.config";
-import { fillSpotlight } from "../import.config";
+import config from "../../../../cms.config";
+import { fillSpotlight } from "../../../../import.config";
 
 const answer = (description: unknown) => ({ "@type": "@builder.io/core:Reference", id: "a1", model: "answer-page", value: { id: "a1", data: { title: "Tides", description } } });
 

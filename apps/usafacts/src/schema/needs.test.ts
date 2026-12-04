@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { createCms, type Cms } from "@cms/core/server";
 import { syncSchema } from "@cms/core/sync";
 import { createTestDb, instrument, type TestDb, PAGE_READ_STEPS } from "@cms/core/testing";
-import config from "../cms.config";
+import config from "../../cms.config";
 
 // NEEDS-4: the one-round-trip harness on pages built like the catalogue's busiest cases, with the generated schema and
 // the catalogue's data needs. Everything here is invented: no content from the export.

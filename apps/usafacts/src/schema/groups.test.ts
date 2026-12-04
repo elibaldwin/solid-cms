@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import config from "../cms.config";
+import config from "../../cms.config";
 
 test("GROUP-3: usafacts' types are grouped by what refers to what", () => {
   const order = config.editor.typeGroups ?? [];

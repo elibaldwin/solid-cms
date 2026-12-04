@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import config from "../cms.config";
+import config from "../../../cms.config";
 
 test("ROUTE-3 and ROUTE-4: the search page and the topic listings are pages built into the site, with no page type for the editor to show", () => {
   expect([...config.codePages.values()].map((def) => [def.name, def.address, def.found])).toEqual([

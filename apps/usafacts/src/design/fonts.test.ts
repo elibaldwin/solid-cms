@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fontFaceCss, fontFiles, fontResponse, preloadFonts } from "../src/design/fonts";
+import { fontFaceCss, fontFiles, fontResponse, preloadFonts } from "./fonts";
 
 test("BASE-4: the 14 files of the live site's faces, and none asked for when they aren't here", () => {
   expect(fontFiles).toHaveLength(14);

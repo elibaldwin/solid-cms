@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
 import { Glob } from "bun";
 import { join } from "node:path";
-import { typeCss } from "../src/design/css";
-import { tokens } from "../src/schema/tokens";
+import { typeCss } from "./css";
+import { tokens } from "../schema/tokens";
 
 // SHARE-6: one stylesheet owns the type styles. The type tokens are read in the type stylesheet (src/design/css.ts,
 // with what it lists in type-uses.ts) and nowhere else: a part takes a style by its class.
-const SRC = join(import.meta.dir, "../src");
+const SRC = join(import.meta.dir, "..");
 const OWNERS = new Set(["design/css.ts", "design/type-uses.ts", "schema/tokens.ts"]);
 
 test("SHARE-6: no stylesheet or component but the type stylesheet reads a type token", async () => {

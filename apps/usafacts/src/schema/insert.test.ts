@@ -2,8 +2,8 @@ import { expect, test } from "bun:test";
 import { offered } from "@cms/core";
 import { CSS_GG_ICONS } from "@cms/import-builder";
 import * as lucide from "@cms/ui/icons";
-import config from "../cms.config";
-import { builderIconNames } from "../src/schema/icons";
+import config from "../../cms.config";
+import { builderIconNames } from "./icons";
 
 const groups = config.editor.insert ?? [];
 const LIVE = ["Charts", "Layout", "Navigation", "Content", "Newsletter"];

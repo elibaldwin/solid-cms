@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { iconSet, missingIconNames } from "./audits/icons";
-import { iconSize, parseIcon, socialIconName } from "../src/icons/set";
-import { withIconSprite } from "../src/icons/sprite";
+import { iconSet, missingIconNames } from "../../scripts/audits/icons";
+import { iconSize, parseIcon, socialIconName } from "./set";
+import { withIconSprite } from "./sprite";
 
-const file = (name: string) => parseIcon(readFileSync(join(import.meta.dir, "../src/icons/svg", `${name}.svg`), "utf8"))!;
+const file = (name: string) => parseIcon(readFileSync(join(import.meta.dir, "svg", `${name}.svg`), "utf8"))!;
 
 const block = (id: string, type: string, props: Record<string, unknown>) => ({ id, type, props });
 

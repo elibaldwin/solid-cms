@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { choicesFromOf, fieldsOf, tidyAddress, type AnyField } from "@cms/core";
-import config from "../cms.config";
+import config from "../../cms.config";
 
 const fields = (type: string) => config.types.get(type)!.fields;
 

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import config from "../cms.config";
-import { pictureOf } from "../src/blocks/navigation/picture";
-import { BANNER_PICTURE, CARD_PICTURE } from "../src/schema/pictures";
+import config from "../../../cms.config";
+import { pictureOf } from "./picture";
+import { BANNER_PICTURE, CARD_PICTURE } from "../../schema/pictures";
 
 // THUMB-1: a card shows its page's card image, else its banner's icon (drawn whole), else its share image, else nothing.
 const image = (name: string) => ({ asset: { id: name, url: `/media/${name}.png` } });

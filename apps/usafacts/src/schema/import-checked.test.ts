@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { extractExternal, fieldsOf, fixedOf, isImageField, itemOf, type AnyField, type FieldMap } from "@cms/core";
-import config from "../cms.config";
-import importConfig from "../import.config";
-import { featuredTarget, isDrawable } from "../src/blocks/charts/featured";
-import { highlightWords } from "../src/blocks/cards/basic-card/highlight";
+import config from "../../cms.config";
+import importConfig from "../../import.config";
+import { featuredTarget, isDrawable } from "../blocks/charts/featured";
+import { highlightWords } from "../blocks/cards/basic-card/highlight";
 
 /** Every field of every type and component, nested ones too, by its owner and dotted path. */
 function* everyField(): Generator<[string, AnyField, string]> {

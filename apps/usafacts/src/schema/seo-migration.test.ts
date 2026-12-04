@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { applyMigration } from "@cms/core/migrate";
 import { createTestDb } from "@cms/core/testing";
-import config from "../cms.config";
-import migrations from "../migrations/index";
+import config from "../../cms.config";
+import migrations from "../../migrations/index";
 
 const SEO = migrations.findIndex((migration) => migration.id === "0016_seo_fields");
 

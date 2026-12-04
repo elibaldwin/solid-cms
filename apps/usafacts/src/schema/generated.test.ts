@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import mapping from "../src/schema/mapping.json";
-import config from "../cms.config";
+import mapping from "./mapping.json";
+import config from "../../cms.config";
 
 // GEN-5: the schema generated from the export is a valid config, with every component Builder knew.
 test("GEN-1 to GEN-5: the generated schema loads, with its page types, types, tokens and 140+ components", () => {
