@@ -147,3 +147,25 @@ test.describe("in the editor", () => {
     await expect.poll(caret).toBe(0);
   });
 });
+
+test("TLINK-1: a linked name of two words is underlined to its last word in the link's line, also in a row that opens and under the pointer", async ({ page }, testInfo) => {
+  execFileSync("bun", ["e2e/components-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
+  await page.goto("/answers/reef/coral-point");
+  const line = (name: string) =>
+    page.getByRole("link", { name, exact: true }).evaluate((link) => {
+      const last = link.querySelector(".uf-table-last")!;
+      const [own, word] = [getComputedStyle(link), getComputedStyle(last)];
+      const pick = (style: CSSStyleDeclaration) => [style.textDecorationLine, style.textDecorationColor, style.textDecorationThickness, style.textUnderlineOffset].join(" ");
+      return { link: pick(own), word: pick(word), text: last.textContent };
+    });
+  const opens = await line("Kelp Cove");
+  expect(opens.text).toBe("Cove");
+  expect(opens.word).toBe(opens.link);
+  expect(opens.link).toMatch(/^underline /);
+  await page.getByText("Fewest", { exact: true }).click();
+  const plain = page.getByRole("link", { name: "Kelp Harbor", exact: true });
+  await plain.hover();
+  const hovered = await line("Kelp Harbor");
+  expect(hovered.word).toBe(hovered.link);
+  expect(hovered.text).toBe("Harbor");
+});

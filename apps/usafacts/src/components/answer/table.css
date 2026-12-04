@@ -194,6 +194,10 @@ tbody .uf-table-row {
   display: inline-flex;
   flex-wrap: nowrap;
 }
+/* A link's underline doesn't pass into an inline-flex box: the last word draws the link's own, as live's (TLINK-1). */
+a .uf-table-last {
+  text-decoration: inherit;
+}
 .uf-table-held {
   align-items: center;
   gap: var(--spacing-base-S);
