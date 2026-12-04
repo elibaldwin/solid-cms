@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { Glob } from "bun";
 import { runs } from "./runs";
@@ -58,8 +58,15 @@ test("TEST-3: verify checks every app's migrations: each app with a config has a
 // and the rich text renderer (PLAT-4). All are plain functions of their props, so a component using them runs anywhere.
 const PURE = ["@cms/solid/edit", "@cms/solid/image", "@cms/solid/richtext"];
 
+// Where the apps' components are: src/components, and in the USAFacts prototype its blocks, its page types' parts and its
+// site's header and footer (ORG-1). The three files that hand a block or a page's field to the CMS's islands are wiring,
+// as they were when they sat at src's root.
+const COMPONENT_SOURCE = ["*/src/components/**/*.tsx", "usafacts/src/{blocks,pages,site,shared}/**/*.tsx"];
+const ISLAND_WIRING = new Set(["usafacts/src/blocks/charts/ChartIsland.tsx", "usafacts/src/blocks/navigation/picker/PickerIsland.tsx", "usafacts/src/pages/basic-page/PageVideoBanner.tsx"]);
+
 test("RENDER-1 (TEST-4): no app's component source imports anything from the CMS but the editing, image and rich text helpers", () => {
-  const files = [...new Glob("*/src/components/**/*.tsx").scanSync({ cwd: apps })].filter((path) => !path.endsWith(".test.tsx"));
+  const files = COMPONENT_SOURCE.flatMap((glob) => [...new Glob(glob).scanSync({ cwd: apps })]).filter((path) => !path.endsWith(".test.tsx") && !ISLAND_WIRING.has(path));
+  expect([...ISLAND_WIRING].filter((path) => !existsSync(join(apps, path)))).toEqual([]);
   // Every app that writes components of its own: the reference app, the three demos and the USAFacts prototype.
   expect(new Set(files.map((path) => path.split("/")[0]))).toEqual(new Set(["reference", "demo-news", "demo-store", "demo-restaurant", "usafacts"]));
   const imports = files.flatMap((path) => [...readFileSync(join(apps, path), "utf8").matchAll(/from\s+["'](@cms\/[^"']+)["']/g)].map((match) => `${path}: ${match[1]}`));
