@@ -1008,3 +1008,11 @@ The build session, in M77: "a render that fails is cached as an empty page with 
 
 Section 3.35 (v10.47): FAIL-1, in M78, first.
 
+## 87. A card broken into pieces: a link inside a link (2026-12-04)
+
+The owner, of the answer `/answers/how-much-are-candidates-spending-for-the-midterm/country/united-states` on :4600 (reached from the campaign-funding card once it had its link), with a capture marked around a card: "what's going on here on this page?"
+
+Read from the page in the owner's browser pane. The card is a `BasicCard` of type Large in a fragment (`9c4cae2a56e14ec2a537dce85e9101a4`, block `builder-ebc730e365674b55bde0822c758fac4f`). It has a `url`, so `BasicCard.tsx` draws the whole card as an `a`; its description ends in a link ("compiled it for you here."). The server sends an `a` inside an `a`, and the browser's parser closes the card at the inner link: what is on the page is three `a.uf-basic-card` pieces (844 by 132 with the title, 852 by 280 empty, 852 by 159 with the description) and the card's text column outside them, 420 px tall, over the heading that follows. Seven published pages use the fragment (one answer, six articles); none has a kept copy of live. No other linked basic card with a link in its description turned up in the basic pages, articles, fragments or the first 3,000 answers; other components that are one link weren't counted.
+
+Section 3.36 (v10.48): NEST-1, NEST-2, as M79.
+
