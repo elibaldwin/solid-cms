@@ -111,3 +111,23 @@ test("PURGE-3: whatever changes what an address answers purges it: a redirect ad
   expect(await get(request, here)).toMatchObject({ status: 301, headers: expect.objectContaining({ location: away }) });
   expect(await get(request, away)).toMatchObject({ status: 200, body: expect.stringContaining(`Purge ${run}`) });
 });
+
+test("FAIL-1: a page that fails to draw answers a 500 that nothing keeps, with no tags, and is drawn again on the next request", { tag: "@smoke" }, async ({ page, request }, testInfo) => {
+  const run = `${Date.now().toString(36)}${attempt(testInfo)}`;
+  const here = `/failing-${run}`;
+  const call = async (name: string, ...args: unknown[]) => ((await (await page.request.post(`/admin/api/${name}`, { headers: { "x-cms-editor": "1" }, data: { args } })).json()) as { value: { id?: string } }).value;
+  const made = await call("createEntry", "landingPage", { title: `Failing ${run}`, path: here, blocks: [{ id: "fails", type: "Failing", props: {} }] });
+  await call("publishEntries", [made.id]);
+  for (const _ of [1, 2]) {
+    const failed = await get(request, here);
+    expect(failed).toMatchObject({ status: 500, cache: "bypass", tags: [] });
+    expect(failed.headers["cache-control"]).toBe("no-store");
+    expect(failed.headers["cache-tag"]).toBeUndefined();
+    expect(failed.body).toContain("Couldn't load this page.");
+  }
+  // Once it draws, it is a page like any other.
+  await call("saveDraft", made.id, { title: `Failing ${run}`, path: here, blocks: [] });
+  await call("publishEntries", [made.id]);
+  expect(await get(request, here)).toMatchObject({ status: 200, cache: "miss", body: expect.stringContaining(`Failing ${run}`) });
+  expect((await get(request, here)).cache).toBe("hit");
+});

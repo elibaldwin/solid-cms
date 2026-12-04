@@ -20,6 +20,8 @@ import { REDIRECTS_TAG, type CachedPage, type Site } from "./site";
 
 type RenderOptions = NonNullable<Parameters<typeof renderToStream>[1]>;
 
+const FAILED_PAGE = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Couldn\'t load this page</title></head><body><p>Couldn\'t load this page. Try again in a moment.</p></body></html>';
+
 /** Where the site's stylesheet is served, by the hash of its content: `/_cms/site.<hash>.css` (CSSFILE-1). */
 export const SHEET_PREFIX = "/_cms/site.";
 const INLINE_SHEET = import.meta.env.DEV;
@@ -319,6 +321,11 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
       },
     });
   const siteControl = () => cacheControl(config.cache.site, undefined);
+  /** A page that couldn't be drawn: logged with its address, and answered with a 500 that nothing keeps and no tags (FAIL-1). */
+  const failed = (path: string, error: unknown) => {
+    console.error(`Couldn't draw the page at ${path}:`, error);
+    return new Response(FAILED_PAGE, { status: 500, headers: { "content-type": "text/html; charset=utf-8", "cache-control": NO_STORE, "x-cms-cache": "bypass" } });
+  };
 
   // The site's stylesheet (CSSFILE-1): what is the same on every page, the app's `baseCss` and the tokens, as one file
   // at an address that carries a hash of it. Asked again for each request when the app gives a function.
@@ -395,37 +402,49 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     const keep = (page: CachedPage, seconds?: number) => {
       if (ends?.version === drawnWith) options.site.pageCache.set(key, page, ends ? [...page.deps, REDIRECTS_TAG] : page.deps, seconds);
     };
-    const result = await getPage(path, preview, params);
-    // Every answer at an address carries the address's own tag: the page, a redirect, or "not found" (PURGE-3).
-    const names = [...result.deps, addressTag(path)];
-    if (!result.page && !preview) {
-      // Nothing is published here. A redirect registered here, or left by a page that moved, sends the visitor on.
-      const moved = await (await options.site.cms).redirects.resolve(path, url.search);
-      if (moved) {
-        const own = [addressTag(path)];
-        // Where it leads keeps the request's query, so only one without a query is kept.
-        if (url.search === "") keep({ html: "", deps: own, status: 301, location: moved });
-        return respond(null, own, url.search === "" ? "miss" : "bypass", 301, siteControl(), moved);
+    // A page that fails to draw, or to be read, is never kept nor answered as found (FAIL-1): Solid's stream gives back
+    // what it had drawn, which may be nothing, so a failure is noted as it is reported.
+    let failure: unknown;
+    const onError = (error: unknown, report?: { handling?: string }) => {
+      if (report?.handling === "failed" && failure === undefined) failure = error ?? new Error("The page failed to draw");
+    };
+    try {
+      const result = await getPage(path, preview, params);
+      // Every answer at an address carries the address's own tag: the page, a redirect, or "not found" (PURGE-3).
+      const names = [...result.deps, addressTag(path)];
+      if (!result.page && !preview) {
+        // Nothing is published here. A redirect registered here, or left by a page that moved, sends the visitor on.
+        const moved = await (await options.site.cms).redirects.resolve(path, url.search);
+        if (moved) {
+          const own = [addressTag(path)];
+          // Where it leads keeps the request's query, so only one without a query is kept.
+          if (url.search === "") keep({ html: "", deps: own, status: 301, location: moved });
+          return respond(null, own, url.search === "" ? "miss" : "bypass", 301, siteControl(), moved);
+        }
       }
+      // A draft link from the editor can ask for the scheme the editor was previewing in (VIEW-9).
+      const asked = url.searchParams.get("scheme");
+      const scheme = preview && (asked === "light" || asked === "dark") ? asked : null;
+      // A page sent as a string gets no doctype from the stream, and without one the browser lays it out in quirks mode,
+      // which the editor's preview (a streamed shell) is not in.
+      const drawn = `<!DOCTYPE html>${finishIslands(
+        await renderToStream(() => <NoHydration><Page result={result} clientEntry={context.clientEntry} scheme={scheme} origin={url.origin} path={url.pathname} query={url.searchParams} /></NoHydration>, { ...renderOptions, onError }),
+      )}`;
+      if (failure === undefined && !/<html[\s>]/.test(drawn)) failure = new Error("The page drew nothing");
+      if (failure !== undefined) throw failure;
+      const html = options.finishHtml ? options.finishHtml(drawn) : drawn;
+      if (preview) return respond(html, names, "bypass", result.page ? 200 : 404, NO_STORE);
+      if (!result.page) {
+        // "Not found" is kept like a page, until a page is published here or a redirect added (PURGE-3).
+        keep({ html, deps: names, status: 404 }, result.tolerance);
+        return respond(html, names, "miss", 404, cacheControl(config.cache.site, undefined, result.tolerance));
+      }
+      const type = result.page.type;
+      const until = result.tolerance === undefined ? {} : { until: Date.now() + result.tolerance * 1000 };
+      keep({ html, deps: names, type, ...until }, result.tolerance);
+      return respond(html, names, "miss", 200, cacheControl(config.cache.site, config.cache.byType.get(type), result.tolerance));
+    } catch (error) {
+      return failed(url.pathname, error);
     }
-    // A draft link from the editor can ask for the scheme the editor was previewing in (VIEW-9).
-    const asked = url.searchParams.get("scheme");
-    const scheme = preview && (asked === "light" || asked === "dark") ? asked : null;
-    // A page sent as a string gets no doctype from the stream, and without one the browser lays it out in quirks mode,
-    // which the editor's preview (a streamed shell) is not in.
-    const drawn = `<!DOCTYPE html>${finishIslands(
-      await renderToStream(() => <NoHydration><Page result={result} clientEntry={context.clientEntry} scheme={scheme} origin={url.origin} path={url.pathname} query={url.searchParams} /></NoHydration>, renderOptions),
-    )}`;
-    const html = options.finishHtml ? options.finishHtml(drawn) : drawn;
-    if (preview) return respond(html, names, "bypass", result.page ? 200 : 404, NO_STORE);
-    if (!result.page) {
-      // "Not found" is kept like a page, until a page is published here or a redirect added (PURGE-3).
-      keep({ html, deps: names, status: 404 }, result.tolerance);
-      return respond(html, names, "miss", 404, cacheControl(config.cache.site, undefined, result.tolerance));
-    }
-    const type = result.page.type;
-    const until = result.tolerance === undefined ? {} : { until: Date.now() + result.tolerance * 1000 };
-    keep({ html, deps: names, type, ...until }, result.tolerance);
-    return respond(html, names, "miss", 200, cacheControl(config.cache.site, config.cache.byType.get(type), result.tolerance));
   };
 }
