@@ -3,11 +3,12 @@ import type { RichEditor } from "@cms/richtext";
 import { Button, Skeleton } from "@cms/ui";
 import { FileDiff } from "@cms/ui/icons";
 import { canReview, hasChanges } from "../content/draft";
-import { Loading, Show, createMemo, createSignal, deep, snapshot, type Accessor } from "solid-js";
+import { Loading, Show, createMemo, createSignal, type Accessor } from "solid-js";
 import { ScheduleDialog } from "../content/ScheduleDialog";
 import { EntryStatus, saveLabel } from "../content/Status";
 import { DiffView } from "../diff/lazy";
 import type { FieldContext } from "../fields/FieldInput";
+import { followedBlock } from "../fields/followed";
 import { useEnv } from "../shell/env";
 import { PropsPanel } from "./PropsPanel";
 import type { Session } from "./session";
@@ -31,7 +32,7 @@ export function RegionInspector(props: {
   const def = () => env.config.components.get(props.region.component ?? "");
   const issues = createMemo(() => {
     const one = block();
-    return one ? validateBlocks(env.config, [snapshot(deep(one)) as Block]).map((issue) => ({ ...issue, path: issue.path.replace(`blocks/${one.id}/`, "") })) : [];
+    return one ? validateBlocks(env.config, [followedBlock(env.config, one as Block)]).map((issue) => ({ ...issue, path: issue.path.replace(`blocks/${one.id}/`, "") })) : [];
   });
   const context: FieldContext = {
     config: env.config,

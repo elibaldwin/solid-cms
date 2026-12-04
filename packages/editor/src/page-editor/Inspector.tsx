@@ -3,9 +3,10 @@ import type { RichEditor } from "@cms/richtext";
 import type { PreviewBridge } from "@cms/solid";
 import { EmptyState, Section, Skeleton, Tabs } from "@cms/ui";
 import { Component, MousePointerClick } from "@cms/ui/icons";
-import { For, Loading, Match, Show, Switch, createMemo, deep, snapshot, type Accessor, untrack } from "solid-js";
+import { For, Loading, Match, Show, Switch, createMemo, type Accessor, untrack } from "solid-js";
 import { extensionsOf, type EditorContext } from "../extensions";
 import type { FieldContext } from "../fields/FieldInput";
+import { followedBlock, followedFields } from "../fields/followed";
 import { componentLabel } from "../shell/labels";
 import { useEnv } from "../shell/env";
 import { AnchorField } from "./AnchorField";
@@ -52,11 +53,10 @@ export function Inspector(props: {
     issues.filter((issue) => issue.path.startsWith(prefix)).map((issue) => ({ ...issue, path: issue.path.slice(prefix.length) }));
   const blockIssues = createMemo(() => {
     const block = session.selectedBlock();
-    // `deep` subscribes to every nested value; `snapshot` alone reads without tracking.
-    return block ? relative(validateBlocks(env.config, [snapshot(deep(block)) as Block]), `blocks/${block.id}/`) : [];
+    return block ? relative(validateBlocks(env.config, [followedBlock(env.config, block as Block)]), `blocks/${block.id}/`) : [];
   });
   const pageIssues = createMemo(() =>
-    state.doc ? validateEntry(env.config, state.doc.type, { ...(snapshot(deep(state.doc.fields)) as Record<string, unknown>), blocks: [] }) : [],
+    state.doc ? validateEntry(env.config, state.doc.type, { ...followedFields(state.doc.fields as Record<string, unknown>, env.config.types.get(state.doc.type)?.fields ?? {}), blocks: [] }) : [],
   );
   // What field inputs are given, as two objects that last as long as the editor does. Made anew on every edit, they
   // would look like a new config and API to every picker, and each would ask the server again for what it has.

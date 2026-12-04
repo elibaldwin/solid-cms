@@ -152,6 +152,12 @@ const button = component(
   },
 );
 
+// Data given as JSON (WIDE-2): a block whose one field can hold thousands of values.
+const dataSummary = component(
+  deferred(() => import("./src/components/DataSummary")),
+  { name: "DataSummary", label: "Data summary", mode: "static", group: "Content", props: { data: f.json({ label: "Data" }) } },
+);
+
 // A list that is a query, not a set of picked entries: the newest posts, optionally by one author, a page at a time.
 const latestPosts = component(
   deferred(() => import("./src/components/LatestPosts")),
@@ -235,7 +241,7 @@ const download = component(deferred(() => import("./src/components/Download")), 
   group: "Content",
   props: { file: f.file({ accept: "application/pdf,text/csv,image/svg+xml" }), label: f.text() },
 });
-const all = [hero, richText, productCard, stat, statList, section, grid, accordion, productCarousel, tabs, newsletter, disclosure, image, button, latestPosts, productList, pullQuote, siteMenu, figure, rawHtml, download, spotlight, postTeaser];
+const all = [hero, richText, productCard, stat, statList, section, grid, accordion, productCarousel, tabs, newsletter, disclosure, image, button, latestPosts, productList, pullQuote, siteMenu, figure, rawHtml, download, spotlight, postTeaser, dataSummary];
 // The generic building blocks, beside the site's own. The ones whose names this site already uses are left out.
 const starter = starterBlocks();
 const generic = [starter.Box, starter.Stack, starter.Columns, starter.Spacer, starter.Divider, starter.Heading, starter.Text, starter.Video, starter.Embed, starter.Form];

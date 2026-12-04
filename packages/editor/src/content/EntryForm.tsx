@@ -1,7 +1,8 @@
 import { FRAGMENT_TYPE, applyOp, initialValues, regionOfFragment, validateEntry, type Issue, type PropPath } from "@cms/core";
 import { Button, Callout, EmptyState, Skeleton, useToast, type ToastInput } from "@cms/ui";
 import { FileDiff, Trash2 } from "@cms/ui/icons";
-import { For, Loading, Show, createMemo, createSignal, createStore, deep, onSettled, snapshot } from "solid-js";
+import { For, Loading, Show, createMemo, createSignal, createStore, onSettled } from "solid-js";
+import { followedFields } from "../fields/followed";
 import type { LoadedEntry, ScheduledChange, VersionSide } from "../api";
 import { DiffView } from "../diff/lazy";
 import { DiscardDialog, UnpublishDialog } from "./ConfirmDialog";
@@ -147,7 +148,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
   };
   // The same validators the server runs, on what is in the form now.
   const problems = createMemo(() => {
-    const found = validateEntry(env.config, props.type, snapshot(deep(state.data)) as Record<string, unknown>);
+    const found = validateEntry(env.config, props.type, followedFields(state.data as Record<string, unknown>, env.config.types.get(props.type)?.fields ?? {}));
     const shown = props.id || attempted() ? found : found.filter((issue) => touched().has(issue.path.split(/[./]/)[0]!));
     return [...shown, ...state.issues];
   });

@@ -7,7 +7,7 @@ import { ImageInput } from "./ImageInput";
 import { Button, Checkbox, Field, IconButton, Input, LineTextarea, NumberInput, Select, Textarea, useToast } from "@cms/ui";
 import { dynamic } from "@solidjs/web";
 import { GripVertical, Plus, X } from "@cms/ui/icons";
-import { For, Loading, Match, Repeat, Show, Switch, createSignal, flush, lazy, createEffect, untrack } from "solid-js";
+import { For, Loading, Match, Repeat, Show, Switch, createSignal, flush, lazy, createEffect, snapshot, untrack } from "solid-js";
 import type { RichEditor } from "@cms/richtext";
 import type { EditorApi } from "../api";
 import { AssetPicker } from "../content/assets/AssetPicker";
@@ -76,10 +76,11 @@ function JsonInput(props: { value: unknown; onChange: (value: unknown) => void }
       return false;
     }
   };
-  // A value set from elsewhere (an undo, a reload) replaces the text, unless the text already says it. The value is
-  // read whole here, where reads are tracked.
+  // A value set from elsewhere (an undo, a redo, a reload, a restored version) replaces the text, unless the text already
+  // says it. Each of those puts the value in place whole, so it is followed as a whole, from a plain copy: nothing
+  // subscribes to each of the thousands of values a chart's data may hold (WIDE-2).
   createEffect(
-    () => (props.value === undefined ? undefined : JSON.stringify(props.value)),
+    () => (props.value === undefined ? undefined : JSON.stringify(snapshot(props.value))),
     (json) => {
       if (!says(untrack(text), json)) {
         setText(json === undefined ? "" : JSON.stringify(JSON.parse(json), null, 2));
