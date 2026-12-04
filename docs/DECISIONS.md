@@ -238,6 +238,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0230 — The dev server's dependency scan reads what the browser loads](#0230--the-dev-servers-dependency-scan-reads-what-the-browser-loads) | active. 2026-12-04. OPTDEP-1 (v10's M82) |
 | [0231 — A rich text holds text when its plain text does](#0231--a-rich-text-holds-text-when-its-plain-text-does) | active. 2026-12-04. DESC-1 (v10's M83) |
 | [0232 — The usafacts app's behaviour is typed code, and every page loads the client script](#0232--the-usafacts-apps-behaviour-is-typed-code-and-every-page-loads-the-client-script) | active. 2026-12-04. TYPED-1, TYPED-2 (v10's M84) |
+| [0233 — Editing a text in the preview: the page draws what ProseMirror draws, and the preview draws the outlines](#0233--editing-a-text-in-the-preview-the-page-draws-what-prosemirror-draws-and-the-preview-draws-the-outlines) | active. 2026-12-04. PROSE-6, SAME-5, RING-1, RING-2 (v10's M85) |
 
 <!-- /index -->
 
@@ -3178,3 +3179,21 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Consequences:**
   - A page that sent no script fetches 10 more requests and 30.7 kB of script (brotli) on a first visit, and nothing more once the site's script is cached. A page with islands fetches 1.1 to 1.6 kB more, and its HTML is 0.4 to 0.8 kB smaller.
   - Each dropdown and the header add an entry to the page's island data.
+
+## 0233 — Editing a text in the preview: the page draws what ProseMirror draws, and the preview draws the outlines
+
+**Status:** active. 2026-12-04. PROSE-6, SAME-5, RING-1, RING-2 (v10's M85).
+
+- **Context:**
+  - Clicking a text to edit moved it: Builder holds empty headings above some texts, which draw nothing on the page or on live, and ProseMirror draws every textblock whose last inline isn't text with a line in it.
+  - The dashed outline around a text being edited was the site's own focus ring on the edited element, so it took in that element's padding.
+  - A block's outline was its root's box, and the Dropdown list's items reach 20 px past the list's on each side.
+- **Decision:**
+  - The import leaves out a heading with nothing in it, or only an empty styled mark, as PROSE-2 does a paragraph. A heading that holds white space or a line break is kept. Live's text is pre-wrap, so such a heading is a line on live: shown by putting each kind into live's own text on kept copies. PROSE-6 names white space among what is left out; the rule it gives first (left out where it draws nothing on live) is followed instead. It keeps 2 published headings, which draw a line on live.
+  - The page's rich text ends such a textblock with a `<br>`, as ProseMirror does (its trailing break), in `@cms/solid`'s RichText, for every app. An empty heading made in the editor is then a line of its own height on the page, as an empty paragraph is. The usafacts rule that gave an empty paragraph a line is gone.
+  - The preview owns the editing outline. It sets `data-cms-editing` on the text it edits, turns any outline on it off in its own stylesheet, and draws a dashed outline in the editor's blue around the element's content box, on the overlay. A component needs nothing of its own.
+  - A block's outline takes in the boxes of the elements directly inside its root, unless the root clips what it holds or they are placed out of the flow. That mends the Dropdown list and the other blocks whose direct children reach past them, with no change to any page's layout. The page's boxes are left as they are, rather than moving a margin onto the root, because a block's box is compared with live's builder block's (the location picker card's note says so).
+- **Consequences:**
+  - Until cms_usafacts is re-imported, a stored empty heading is drawn as a line.
+  - What a block draws deeper inside it, or out of the flow, can still pass its outline: listed in FINDINGS' "v10 — M85".
+  - The outline reads the boxes of a block's direct children on every frame while it is shown: a few more layout reads for the selected and hovered blocks only.

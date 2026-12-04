@@ -2070,3 +2070,60 @@ A page of each kind, the same each time. HTML as brotli would send it. A visit c
 
 - A page that sent no script (a tag index, Guides and reports, not found) now fetches 10 more files, all of them script, 30.7 kB. Once the site's script is cached, a later page fetches nothing more.
 - A page that had islands fetches 3 more files, 1.7 to 2.0 kB more script, and 1.1 to 1.6 kB more in all: its HTML is 0.4 to 0.8 kB smaller without the inline scripts, with the islands' data added.
+
+## v10 — M85: editing a text in the preview (2026-12-04)
+
+PROSE-6, SAME-5, RING-1, RING-2. DECISIONS 0233 has what was built.
+
+### Empty headings on live
+
+Each of the 132 kept copies of live's pages, replayed at 1280 wide: every heading with no text, its own height and margins, and how far what follows it moves when it is taken out.
+
+- 15 empty headings in rich text, on 9 pages (/claude-connector 4, /mcp 3, and /me, /iskme, /analyst-notes, /crash-course/campaign-funding, /ca, /government-spending, /research-and-initiatives/reports/america-in-facts-2025 one each): each 0 high, margins 0, and nothing moves. None held white space or a line break.
+- One more, on /answers/inflation-calculator, is the calculator's own markup in a column with a gap (it moves what follows by 48 px); it isn't stored text.
+
+What live does with each kind, put into its own text on three kept pages (two articles, /claude-connector), mid-text and at the end:
+
+| Heading | Where headings have no margins (basic pages) | In an article's text (margins 80 / 32 px) |
+|---|---|---|
+| Empty, or an empty styled mark | No room | 0 high; 48 px mid-text by its margins, none at the end |
+| A space, a non-breaking space or a line break | A line: 48 px (h2), 36 px (h3) | A line and its margins: 128 px (h2), 116 px (h3) |
+
+### Counts, on a copy of the full import
+
+Published entries, counted with a strict jsonpath (a lax one, `$.**`, reaches each heading twice: 262 is these 131 twice).
+
+| | Before | After the import's change |
+|---|--:|--:|
+| Headings with nothing in them, on pages | 131 on 76 pages (101 on 52 answers, 18 on 12 basic pages, 10 on 10 articles, 2 on 2 explainers) | 0 |
+| In a fragment drawn on /claude-connector, /mcp and others | 3 | 0 |
+| Holding only a line break | 1 (/research-and-initiatives/reports/america-in-facts) | 0; it is an empty heading, a line, the one left in the count |
+| Holding only white space (kept) | 2 on 2 pages | 2 |
+
+Drawn by a production build over the copy before the change (cms_usafacts_m85b), the 77 pages that hold one draw 140 empty headings: 139 take no room, the same as live's rule above gives them. The other, the last block of /articles/right-to-carry-gun-laws-explained's text, takes 48 px of its own box by its 80 px top margin, where live gives an empty heading at the end of a text none.
+
+### Heights before and after
+
+35 of the 76 pages (every basic page, article and explainer, 10 answers chosen by a hash of their path, and /mcp for the fragment), at 1280 wide with requests to other hosts refused, by the same build, before and after the copy was loaded with the change: 34 are the same height. /articles/right-to-carry-gun-laws-explained is 80 px shorter (5,506 to 5,426), for the heading above. An earlier run that also left out headings holding only white space made /explainers/what-is-the-wic-program 48 px shorter too: its non-breaking space heading draws a line, as on live, so those are kept.
+
+### What the editor gave room that the page didn't
+
+Before 7088ec54, measured by SAME-5's reference test (every element of the text's box before and after the click):
+
+- an empty paragraph (in the reference app; usafacts' own rule already gave one a line), an empty heading, an empty list item and an empty quote: 0 high on the page, a line while edited;
+- a paragraph ending in a line break: one line on the page, two while edited;
+- a code block ending in a newline: the same, one more line while edited.
+
+All are the same now. Tables, images and embedded blocks weren't seen to differ: a table's cell holds inline text in both, and the others aren't textblocks.
+
+### Blocks that draw past their box (RING-2)
+
+From the usafacts stylesheets: an element inside a block given a negative margin, or placed outside it.
+
+- Mended by the outline's rule (the element is directly inside the block's root): the Dropdown list's items (20 px each side), the Table's tabs (XS, 20 px, each side, and base-M up), the Geo related content's tabs (20 px each side), the location picker card's card (dXL each side, from lg), and an Answer card's box in a guide section (L each side, from lg).
+- Not mended (deeper inside, or out of the flow): the Interactive chart wrapper's body and pages (inside its inner box; 20 px each side), the Video series' grid and carousel when drawn inline (XXS each side), the newsletter's fill trigger row (inside its button; 20 px each side from md), the Dot carousel's arrows (placed outside, from lg) and its track (reaching to the page's edge), the Video player CTA's image (base-L above its button), and links' focus room in rich text, tables, sources and the photo banner (base-M; only a focus ring is drawn there).
+- Not past their box: those whose root takes the margin (the Chart wrapper, the Arrow carousel, the Highlight quote, the Quiz, the article cards' carousel), and the Basic header's image and Video series' grid inside a full-width section.
+
+### The Dropdown list's outline
+
+In the usafacts fixture (text-editing.spec), the list's and its items' boxes are the same before and after the block is selected, and the outline encloses each item. Without the rule, 2 of 2 items fell outside it.
