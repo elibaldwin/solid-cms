@@ -1,10 +1,10 @@
 import { isEditing } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { createSignal, Show } from "solid-js";
-import { youtubeThumbnail } from "./player";
-import { publicHref } from "../../shared/links";
-import { Icon } from "../../icons/Icon";
-import { Lightbox } from "../../shared/Dialog";
+import { youtubeThumbnail } from "../player";
+import { publicHref } from "../../../shared/links";
+import { Icon } from "../../../icons/Icon";
+import { Lightbox } from "../../../shared/Dialog";
 
 interface VideoConfig {
   videoId?: string;

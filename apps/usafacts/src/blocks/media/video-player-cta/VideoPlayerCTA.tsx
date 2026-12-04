@@ -1,6 +1,6 @@
 import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
-import { Icon } from "../../icons/Icon";
+import { Icon } from "../../../icons/Icon";
 
 /**
  * The bar that opens a Video Player Modal's video (HOME-1): a still, a video mark and its words, and a close that hides

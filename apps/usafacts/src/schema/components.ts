@@ -1443,7 +1443,7 @@ export const imported = [
       }),
     },
   }),
-  component(deferred(() => import("../components/video/FeaturedVideo")), {
+  component(deferred(() => import("../blocks/media/featured-video/FeaturedVideo")), {
     name: "FeaturedVideo",
     label: "Featured Video",
     mode: "static",
@@ -3644,7 +3644,7 @@ export const imported = [
       }),
     },
   }),
-  component(deferred(() => import("../components/video/VideoPlayerCTA")), {
+  component(deferred(() => import("../blocks/media/video-player-cta/VideoPlayerCTA")), {
     name: "VideoPlayerCTA",
     label: "Video Player CTA",
     mode: "static",

@@ -1,7 +1,7 @@
 import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { createUniqueId, For, Show } from "solid-js";
-import { youtubeThumbnail } from "../video/player";
+import { youtubeThumbnail } from "../../blocks/media/player";
 import { publicHref } from "../../shared/links";
 import { Icon } from "../../icons/Icon";
 

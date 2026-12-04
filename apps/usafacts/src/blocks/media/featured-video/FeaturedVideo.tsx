@@ -2,10 +2,10 @@ import { editable } from "@cms/solid/edit";
 import type { ImageAsset } from "@cms/solid/image";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { Show } from "solid-js";
-import { youtubeId } from "./player";
-import { VideoStill } from "./frame";
-import { publicHref } from "../../shared/links";
-import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
+import { youtubeId } from "../player";
+import { VideoStill } from "../video-frame";
+import { publicHref } from "../../../shared/links";
+import { LayoutGrid } from "../../layout/layout-grid/LayoutGrid";
 
 /**
  * A featured video (HOME-1): its label, the still linking to its page on this site, or else to the video, then its
