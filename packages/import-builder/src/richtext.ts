@@ -105,8 +105,10 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
       if ("token" in outcome) next = add({ type: "textColor", attrs: { token: outcome.token } });
       else if ("legacy" in outcome) next = add({ type: "textColor", attrs: { legacy: outcome.legacy } });
     }
+    // Quill writes a theme's color beside the theme itself; the theme is the highlight (MARK-1).
     const background = css["background-color"] ?? css.background;
-    if (background && styles.highlights) {
+    const themed = Boolean(attr(node, "data-highlight-theme") && options.themes.has(attr(node, "data-highlight-theme")!));
+    if (background && styles.highlights && !themed) {
       const outcome = classifyColor(background, "background", highlights, options.rules);
       if ("token" in outcome) next = add({ type: "highlight", attrs: { token: outcome.token } });
       else if ("legacy" in outcome) next = add({ type: "highlight", attrs: { legacy: outcome.legacy } });

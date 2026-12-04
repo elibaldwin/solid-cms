@@ -160,3 +160,15 @@ test("MAP-4 and RT-1: an imported text's large paragraphs (Quill's Huge) stay la
   expect(saved.content.flatMap(runs).every((run) => run.marks.some((mark) => JSON.stringify(mark) === JSON.stringify(huge)))).toBe(true);
   expect(rich.element.querySelector('[data-token="text.huge"]')?.getAttribute("style")).toContain("var(--text-huge");
 });
+
+test("MARK-1: a highlight is drawn inside the size on the same words, and inside a theme's highlight a plain one draws nothing", () => {
+  const themed: RichHost = { ...host, highlightThemes: { MAGENTA: "highlight.yellow" } };
+  const marks: { type: string; attrs: Record<string, string> }[] = [{ type: "highlight", attrs: { token: "highlight.yellow" } }, { type: "highlightTheme", attrs: { theme: "MAGENTA" } }, { type: "textSize", attrs: { token: "text.lg" } }];
+  const rich = mount({ type: "doc", content: [{ type: "paragraph", content: [text("tides", ...marks)] }] }, themed);
+  const size = rich.element.querySelector('[data-mark="textSize"]')!;
+  const theme = size.querySelector(":scope > mark[data-highlight-theme]") as HTMLElement;
+  const plain = theme.querySelector(':scope > mark[data-mark="highlight"]') as HTMLElement;
+  expect(plain.textContent).toBe("tides");
+  expect(theme.style.getPropertyValue("--cms-under-theme")).toBe("transparent");
+  expect(plain.getAttribute("style")).toBe("background-color: var(--cms-under-theme, var(--highlight-yellow, #fef08a));");
+});

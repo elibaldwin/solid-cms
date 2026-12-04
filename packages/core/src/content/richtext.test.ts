@@ -7,7 +7,7 @@ import { PublishBlockedError, ReferencedError } from "../server";
 import { type InvalidationEvent } from "../cache/invalidation";
 import { block, comp, entriesOf, reaches, setup } from "../test/fixture";
 import { resolveRichText } from "./resolve";
-import { richPlainText } from "./richtext";
+import { drawnMarks, richPlainText } from "./richtext";
 import { PAGE_READ_STEPS } from "../db/instrument";
 
 const author = type("author", { name: f.text({ required: true }) });
@@ -204,4 +204,14 @@ describe("PLAT-4: references inside rich text", () => {
     expect(withEmbed(comp("Box", {}, { children: {} }))).toThrow(/has slots/);
     expect(withEmbed(comp("List", { items: f.query("article", { select: { title: true }, limit: 3 }) }))).toThrow(/query prop/);
   });
+});
+
+test("MARK-1: marks are drawn with a highlight innermost, and a theme's highlight stands in for a plain one beside it", () => {
+  const plain = { type: "highlight", attrs: { token: "highlight.default" } };
+  const theme = { type: "highlightTheme", attrs: { theme: "MAGENTA" } };
+  const size = { type: "textSize", attrs: { token: "text.display-1" } };
+  const bold = { type: "bold" };
+  expect(drawnMarks([plain, theme, size])).toEqual([size, theme]);
+  expect(drawnMarks([plain, bold, size])).toEqual([bold, size, plain]);
+  expect(drawnMarks(undefined)).toBeUndefined();
 });

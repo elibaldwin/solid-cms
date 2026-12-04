@@ -262,21 +262,27 @@ function designMark(name: DesignMark, host: RichHost, drawColors: boolean) {
     },
     renderHTML({ mark }) {
       const attrs = mark.attrs as { token: string | null; legacy: string | null };
-      const css = drawColors || name === "textSize" ? designMarkCss({ type: name, attrs: { ...(attrs.token ? { token: attrs.token } : {}), ...(attrs.legacy ? { legacy: attrs.legacy } : {}) } }) : undefined;
+      const own = drawColors || name === "textSize" ? designMarkCss({ type: name, attrs: { ...(attrs.token ? { token: attrs.token } : {}), ...(attrs.legacy ? { legacy: attrs.legacy } : {}) } }) : undefined;
       const fallback = attrs.token ? host.tokens?.[attrs.token] : undefined;
+      // Inside a theme's highlight a plain one draws nothing: the theme sets the color it falls back to (MARK-1).
+      const drawn = own && fallback !== undefined ? own.replace(/\)$/, `, ${fallback})`) : own;
+      const css = name === "highlight" && drawn ? drawn.replace(/^background-color:(.*)$/, `background-color:var(${UNDER_THEME}, $1)`) : drawn;
       return [
         tag,
         {
           "data-mark": name,
           ...(attrs.token ? { "data-token": attrs.token } : {}),
           ...(attrs.legacy ? { "data-legacy": attrs.legacy, class: "cms-rich-legacy", title: "Not in the design system" } : {}),
-          ...(css ? { style: fallback !== undefined ? css.replace(/\)$/, `, ${fallback})`) : css } : {}),
+          ...(css ? { style: css } : {}),
         },
         0,
       ];
     },
   });
 }
+
+/** What a plain highlight inside a theme's draws with: nothing. */
+const UNDER_THEME = "--cms-under-theme";
 
 /** A semantic highlight (`data-highlight-theme`), drawn with the token the site's config names for it. */
 function highlightThemeMark(host: RichHost, drawColors: boolean) {
@@ -293,7 +299,7 @@ function highlightThemeMark(host: RichHost, drawColors: boolean) {
       const token = host.highlightThemes?.[theme];
       const value = token ? host.tokens?.[token] : undefined;
       const css = drawColors ? designMarkCss({ type: "highlightTheme", attrs: { theme } }) : undefined;
-      return ["mark", { "data-highlight-theme": theme, ...(css ? { style: value !== undefined ? css.replace(/\)$/, `, ${value})`) : css } : {}) }, 0];
+      return ["mark", { "data-highlight-theme": theme, style: `${UNDER_THEME}:transparent;${css ? (value !== undefined ? css.replace(/\)$/, `, ${value})`) : css) : ""}` }, 0];
     },
   });
 }
@@ -440,11 +446,14 @@ function extensions(host: RichHost, drawn: Set<Drawn>, drawColors: boolean, note
     },
   });
   const styles = host.styles ?? {};
-  const designs = (Object.keys(DESIGN_MARKS) as DesignMark[]).filter((name) => styles[DESIGN_MARKS[name].option]).map((name) => designMark(name, host, drawColors));
+  // A mark earlier here is drawn outside a later one: a highlight inside a size takes the text's size, and a theme's
+  // highlight is outside a plain one, which draws nothing inside it (MARK-1).
+  const design = (names: DesignMark[]) => names.filter((name) => styles[DESIGN_MARKS[name].option]).map((name) => designMark(name, host, drawColors));
   const themes = styles.highlights && Object.keys(host.highlightThemes ?? {}).length > 0 ? [highlightThemeMark(host, drawColors)] : [];
+  const designs = [...design(["textSize", "textColor"]), ...themes, ...design(["highlight"])];
   const tables = styles.tables ? tableExtensions() : [];
   const indent = styles.indent ? [Indent] : [];
-  return [StarterKit.configure({ link: false, heading: { levels: [...(styles.headings ?? DEFAULT_HEADINGS)] }, trailingNode: false }), Link, Superscript, Subscript, ...designs, ...themes, ...tables, ...indent, Image, Embed, ...(notes.length > 0 ? [notesExtension(notes)] : [])];
+  return [StarterKit.configure({ link: false, heading: { levels: [...(styles.headings ?? DEFAULT_HEADINGS)] }, trailingNode: false }), Link, Superscript, Subscript, ...designs, ...tables, ...indent, Image, Embed, ...(notes.length > 0 ? [notesExtension(notes)] : [])];
 }
 
 /** ProseMirror writes every attribute, set or not. The stored document has only the ones that say something. */

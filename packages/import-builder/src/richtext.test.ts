@@ -171,3 +171,12 @@ test("PROSE-4: the inline styles the conversion doesn't keep are counted by prop
   );
   expect(dropped.sort()).toEqual(["--* (custom properties)", "line-height", "margin-top", "text-align"]);
 });
+
+test("MARK-1: a highlight theme with the color Quill writes beside it is one highlight, the theme", () => {
+  const { doc } = convert('<p><span class="ql-size-large"><span data-highlight-theme="MAGENTA" style="background-color: #fef08a;">The answer.</span></span> <span style="background-color: #fef08a;">marked</span></p>');
+  const marks = (doc!.content[0]!.content as { text: string; marks?: { type: string }[] }[]).filter((each) => each.marks).map((each) => [each.text, each.marks!.map((mark) => mark.type).sort()]);
+  expect(marks).toEqual([
+    ["The answer.", ["highlightTheme", "textSize"]],
+    ["marked", ["highlight"]],
+  ]);
+});

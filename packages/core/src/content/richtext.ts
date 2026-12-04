@@ -38,6 +38,18 @@ export function designMarkCss(mark: { type: string; attrs?: RichTextMark["attrs"
   return undefined;
 }
 
+/**
+ * The marks on a run of text in the order they are drawn, outermost first (MARK-1): a highlight inside everything else,
+ * so it takes the size of the text it covers, as live nests its highlight inside the size's span. A theme's highlight
+ * replaces a plain one on the same text, as live drops the color Quill writes beside a theme.
+ */
+export function drawnMarks<T extends { type: string }>(marks: readonly T[] | undefined): T[] | undefined {
+  if (!marks) return undefined;
+  const themed = marks.some((mark) => mark.type === "highlightTheme");
+  const rank = (mark: T) => (mark.type === "highlightTheme" ? 1 : mark.type === "highlight" ? 2 : 0);
+  return marks.filter((mark) => !(themed && mark.type === "highlight")).sort((a, b) => rank(a) - rank(b));
+}
+
 /** Every legacy value in a document: where an import kept a color or size that is in no design token (RT-2). */
 export function legacyMarks(doc: RichTextDoc | undefined): { type: DesignMark; value: string; text: string }[] {
   const found: { type: DesignMark; value: string; text: string }[] = [];

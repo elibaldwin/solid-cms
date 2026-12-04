@@ -1,4 +1,4 @@
-import { designMarkCss, safeHref } from "@cms/core/richtext";
+import { designMarkCss, drawnMarks, safeHref } from "@cms/core/richtext";
 import type { JSX } from "@solidjs/web";
 import { createMemo, createUniqueId, For, Match, Show, Switch } from "solid-js";
 import { useEmbed } from "./embeds";
@@ -156,7 +156,7 @@ function Node(props: { node: RichTextNode; sizes?: string; parts?: AnnotationPar
   return (
     <Switch>
       <Match when={is("text")}>
-        <Text node={props.node} depth={0} parts={props.parts} />
+        <Text node={{ ...props.node, marks: drawnMarks(props.node.marks) }} depth={0} parts={props.parts} />
       </Match>
       <Match when={is("paragraph")}>
         <p {...indented()}>{inner()}</p>
