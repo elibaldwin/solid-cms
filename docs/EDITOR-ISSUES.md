@@ -1063,6 +1063,10 @@ The owner, later the same day: "i understand the reasoning for only loading flou
 
 Live does load them all with the page (every frame on its State of the Union home has its height with no scrolling). No requirement asked for the 600 px wait; it is in `FlourishLive.tsx`, `frame.ts` and `ScrollyTelling.tsx`. SLIDE-2 (v10.51): charts are started with the page, with the cost measured first.
 
+The owner, asked whether the cost should be able to stop it: "i'd rather the flourish charts just match live for behavior. they're definitely one of the biggest perf impacts on the live site and I have thoughts about trying to address that but for now I think we leave the behavior as similar as possible"
+
+SLIDE-2 from v10.52: as live's, with the cost written down and stopping nothing.
+
 ## 91. The update status is a row where live's is a column (2026-12-04)
 
 The owner, of `/reports/state-of-the-union/budget` on :4600, with `div.uf-update-status` selected ("Updated Feb. 11, 2026", "Refreshed annually"): "the layout of this update status component doesn't match the live site"
