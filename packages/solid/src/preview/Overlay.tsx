@@ -96,11 +96,13 @@ export function Overlay(props: {
   region?: { rect: () => DOMRect | undefined; label: string; name: string; edit: () => void } | null;
   /** The blocks a comparison outlines, each in its tone (DIFF-2). */
   marks?: readonly Mark[];
+  /** The text being edited in place: outlined around its own box, inside its element's padding (RING-1). */
+  editing?: HTMLElement | null;
 }) {
   // Block boxes move on scroll, resize and edits. Re-reading them every frame is cheap for two boxes, and only done
   // while something is outlined: with nothing selected or hovered, typing forces no layout (ONE-6).
   const [frame, setFrame] = createSignal(0);
-  const outlining = () => !!(props.selected || props.hovered || props.drop || props.boundary || props.region || props.field || props.marks?.length);
+  const outlining = () => !!(props.selected || props.hovered || props.drop || props.boundary || props.region || props.field || props.marks?.length || props.editing);
   createEffect(outlining, (active) => {
     if (!active) return;
     let handle = requestAnimationFrame(function tick() {
@@ -114,10 +116,40 @@ export function Overlay(props: {
   const boundaryRect = () => (frame() >= 0 ? props.boundary?.rect() : undefined);
   const regionRect = () => (frame() >= 0 ? props.region?.rect() : undefined);
   const fieldRect = () => (frame() >= 0 ? props.field?.rect() : undefined);
+  const textRect = () => {
+    const element = frame() >= 0 ? props.editing : undefined;
+    if (!element?.isConnected) return undefined;
+    const box = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    const px = (value: string) => Number.parseFloat(value) || 0;
+    const left = box.left + px(style.borderLeftWidth) + px(style.paddingLeft);
+    const top = box.top + px(style.borderTopWidth) + px(style.paddingTop);
+    const right = box.right - px(style.borderRightWidth) - px(style.paddingRight);
+    const bottom = box.bottom - px(style.borderBottomWidth) - px(style.paddingBottom);
+    return new DOMRect(left, top, Math.max(0, right - left), Math.max(0, bottom - top));
+  };
 
   return (
     <>
       <For each={props.marks ?? []}>{(mark) => <Show when={rectOf(mark.block)}>{(rect) => <Box rect={rect()} label={mark.label} strong mark={mark} />}</Show>}</For>
+      <Show when={textRect()}>
+        {(rect) => (
+          <div
+            data-cms-editing-outline=""
+            style={{
+              position: "fixed",
+              left: `${rect().left}px`,
+              top: `${rect().top}px`,
+              width: `${rect().width}px`,
+              height: `${rect().height}px`,
+              outline: `calc(1px * ${unzoom}) dashed ${blockColor}`,
+              "outline-offset": `calc(1px * ${unzoom})`,
+              "pointer-events": "none",
+              "z-index": TOP,
+            }}
+          />
+        )}
+      </Show>
       <Show when={boundaryRect()}>
         <Box rect={boundaryRect()!} label={props.boundary!.label} strong fragment dashed />
       </Show>

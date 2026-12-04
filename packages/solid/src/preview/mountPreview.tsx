@@ -228,6 +228,13 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   // Read by the document's listeners, which are not reactive scopes.
   let comparing = false;
   const [hovered, setHovered] = createSignal<string | null>(null);
+  // RING-1: the text being edited, outlined by the preview around its own box, not by the site's focus ring.
+  const [editingText, setEditingText] = createSignal<HTMLElement | null>(null);
+  const editingNow = (element: HTMLElement | null) => {
+    editingText()?.removeAttribute("data-cms-editing");
+    element?.setAttribute("data-cms-editing", "");
+    setEditingText(element);
+  };
   /** Whether the pointer is over the fragment in scope: with nothing selected, its boundary shows only then (PROTO-4). */
   const [overScope, setOverScope] = createSignal(false);
   const [parent, setParentSignal] = createSignal<number | null>(null);
@@ -387,7 +394,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   overlayHost.setAttribute("data-cms-overlay", "");
   document.body.append(overlayHost);
   const frameStyles = document.createElement("style");
-  frameStyles.textContent = `:where(${FRAMES}) { pointer-events: none; }`;
+  frameStyles.textContent = `:where(${FRAMES}) { pointer-events: none; } [data-cms-editing] { outline: none !important; }`;
   document.head.append(frameStyles);
   // Keys typed while a frame has the focus stay in it; once the pointer is back on the page, the editor's are the page's.
   document.addEventListener("pointermove", () => {
@@ -455,6 +462,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
         field={fieldMark()}
         boundary={boundaryMark()}
         region={regionMark()}
+        editing={editingText()}
       />
     );
   }, overlayHost);
@@ -556,6 +564,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     if (!rich) return;
     const { block, path, prop, editor, changed } = rich;
     rich = undefined;
+    editingNow(null);
     const value = editor.getDoc();
     editor.destroy();
     setState((draft) => {
@@ -592,6 +601,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     if (library) return mountRich(library, element, target, x, y);
     awaited = element;
     element.setAttribute("contenteditable", "true");
+    editingNow(element);
     element.focus();
     void loadLibrary().then((loaded) => {
       if (awaited !== element) return;
@@ -617,6 +627,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
       },
     });
     rich = { element, block, path, prop: mark, editor, changed: false };
+    editingNow(element);
     // The editor takes the focus a frame later. Taking it now means the very next key is the text's.
     element.focus({ preventScroll: true });
     editor.focus({ x, y });
@@ -631,6 +642,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     if (target.field.kind === "richText") return void startRich(element, target, x, y);
     element.setAttribute("contenteditable", "plaintext-only");
     typing.add(element);
+    editingNow(element);
     element.focus();
     const caret = document.caretRangeFromPoint?.(x, y);
     if (caret && element.contains(caret.startContainer)) {
@@ -653,6 +665,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     const element = marked(event.target);
     if (!element || !typing.delete(element)) return;
     element.removeAttribute("contenteditable");
+    if (editingText() === element) editingNow(null);
     // A click that typed nothing leaves the block exactly as it was.
     const edit = typedIn.delete(element) ? inlineValue(element) : undefined;
     if (!edit) return;
@@ -686,6 +699,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     if (rich && !rich.element.contains(event.target as Node)) endRich();
     if (awaited && !awaited.contains(event.target as Node)) {
       awaited.removeAttribute("contenteditable");
+      if (editingText() === awaited) editingNow(null);
       awaited = undefined;
     }
     // Inside text that is being edited, a press selects text; it doesn't start dragging the block.
