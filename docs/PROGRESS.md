@@ -437,6 +437,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 - STORED-2: not built. M80 (issue 88).
 - ANNOT-1: not built. M80 (issue 89).
 - SLIDE-1: not built. M80 (issue 90).
+- SLIDE-2: not built. M80 (issue 90).
 - STATUS-1: not built. M80 (issue 91).
 - READ-3: not built. Measured under M70: a list's total costs 3 to 6 ms on answer pages and nothing elsewhere, and the order by publishing time at most 1.8 ms a page; below the owner's bar of a meaningful difference, so it waits unless the owner asks for it.
 - **M71 closed (2026-12-03), by the spec's owner.** `verify` at 7b8f5b7: 24 of 24 in 5m24s, through the guard, at most 3,083 MB. The run before it, at e21f448, failed on one job: the reference app's RT-1 and RT-3 (richstyle.spec) read the wrong caret under load, and its retry could never pass because it made its page at the address the first attempt had taken; 7b8f5b7 fixes both, for every spec that makes a page at a fixed address. No migration.
