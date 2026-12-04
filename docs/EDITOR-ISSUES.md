@@ -1146,3 +1146,18 @@ The owner, with the button selected on `/reports/state-of-the-union/immigration`
 - The Interactive chart wrapper tests its description the same way.
 
 DESC-1 (v10.57), as M83.
+
+## 97. Scripts written as strings (2026-12-04)
+
+The owner, reading `apps/usafacts/src/site/SiteHeader.tsx` at `const DISMISS`: "i was just taking a look at the code and noticed these inline scripts. how many instances of inline js are there across all the components implemented for the usafacts site? i'd much prefer these be implemented in solid code thats typecheckable, etc if possible. i'm guessing this instance on the header was in order to prevent the header from loading solid on every page, but frankly I don't think the cost of that is too high. if this file is truly the only place such inline scripts occur then it might be acceptable as a carve-out, but I don't want it as a regular pattern".
+
+Four, in three files:
+
+- `site/SiteHeader.tsx`, `DISMISS`: an open dropdown (the header's "More", a chart's downloads) closes on Escape and on a press outside. On every page, 468 characters.
+- `site/SiteHeader.tsx`, `SLIDE`: the header slides away going down past 80 px and comes back going up. On every page, 487 characters.
+- `shared/motion.ts`, `MOTION_SCRIPT`, sent by the header: holds a dialog's close while it animates, where the browser can't (Safari and Firefox today). On every page, 1,471 characters.
+- `pages/article-page/viz-header.ts`, `VIZ_HEADER_SCRIPT`, sent by the viz banner: the header is grey while a grey viz banner shows. On articles with that banner.
+
+Everything else a page carries in a script tag is data (JSON-LD, the islands' data) or Solid's own start-up; the 35 interactive blocks are islands. The owner's guess is right: a page with no interactive block sends no client script at all (`/guides-and-reports`, a tag's index and the not-found page, of ten looked at), and these strings are how the header still works there. Outside the app, the host package writes one for the head (a reader's light or dark scheme, before first paint), which usafacts' pages don't send, and one for the editor's theme.
+
+TYPED-1 and TYPED-2 (v10.58), as M84.
