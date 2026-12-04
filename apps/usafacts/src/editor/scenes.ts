@@ -9,12 +9,14 @@ const raw = (value: string): Value => ({ raw: value });
 
 function sceneBlocks(name: string) {
   let count = 0;
+  let cards = 0;
   const id = () => `scene-${name}-${++count}`;
-  const box = (styles: Record<string, Value>, children?: Block[]): Block => ({ id: id(), type: "Box", props: {}, styles: { "": styles }, ...(children ? { slots: { children } } : {}) });
+  const box = (styles: Record<string, Value>, children?: Block[], own = id()): Block => ({ id: own, type: "Box", props: {}, styles: { "": styles }, ...(children ? { slots: { children } } : {}) });
   const bar = (width: string, height = "spacing.XS") => box({ width: raw(width), height: token(height), "background-color": token("palette.grey.100"), "border-radius": token("radius.xs") });
   const text = () => box({ display: raw("grid"), gap: token("spacing.base-L") }, [bar("45%", "spacing.S"), bar("100%"), bar("92%"), bar("60%")]);
   const card = () =>
-    box({ display: raw("grid"), gap: token("spacing.XXS"), padding: token("spacing.S"), "border-radius": token("radius.md"), "background-color": token("palette.grey.20") }, [bar("100%", "spacing.dXXL"), text()]);
+    // Each card has an id of its own, so a test can name it: `scene-cards-card-1` and on.
+    box({ display: raw("grid"), gap: token("spacing.XXS"), padding: token("spacing.S"), "border-radius": token("radius.md"), "background-color": token("palette.grey.20") }, [bar("100%", "spacing.dXXL"), text()], `scene-${name}-card-${++cards}`);
   const item = (desktop: string, children: Block[], styles?: Record<string, Value>): Block => ({
     id: id(),
     type: "GridItem",

@@ -303,28 +303,16 @@ test("PROTO-4: in each of the fragment preview's views a click outside the fragm
     await frame.locator("body").click({ position: { x: body!.width - 40, y: 8 } });
   });
   await preview.getByRole("combobox", { name: "Show the fragment" }).selectOption({ label: "Among cards" });
-  // A made-up card around the fragment: a block of the page around it.
-  await expect
-    .poll(() =>
-      frame.locator("body").evaluate(() => {
-        const tile = document.querySelector(".uf-big-number")?.parentElement;
-        if (!tile) return false;
-        const card = [...document.querySelectorAll("div")].find((element) => {
-          if (element.closest("header, footer, [data-cms-overlay]") || element.contains(tile) || tile.contains(element)) return false;
-          return getComputedStyle(element).backgroundColor !== "rgba(0, 0, 0, 0)" && (element as HTMLElement).offsetHeight > 150;
-        });
-        card?.setAttribute("data-test-card", "");
-        return !!card;
-      }),
-    )
-    .toBe(true);
-  const card = frame.locator("[data-test-card]");
+  // A made-up card around the fragment: a block of the page around it, by the id the scene gives it.
+  const card = frame.locator(".c-scene-cards-card-1");
   await expect(card).toBeVisible();
-  await check("among cards", () => card.click({ position: { x: 4, y: 4 } }));
+  // Its top edge at mid-width is the card at any scale; a corner is rounded off.
+  const pressCard = async () => card.click({ position: { x: (await card.boundingBox())!.width / 2, y: 2 } });
+  await check("among cards", pressCard);
   // With a fragment in scope its boundary shows while something in it is selected, and the boundary is gone with the selection.
   await number.click();
   await expect(frame.locator('[data-cms-overlay] [data-cms-overlay-label="fragment"]')).toHaveText("Fragment: Tide tile");
-  await card.click({ position: { x: 4, y: 4 } });
+  await pressCard();
   await away();
   await expect(frame.locator('[data-cms-overlay] [data-cms-overlay-label="fragment"]')).toHaveCount(0);
 });
