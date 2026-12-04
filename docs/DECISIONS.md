@@ -222,6 +222,9 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0214 — A JSON field is followed as a whole](#0214--a-json-field-is-followed-as-a-whole) | active. 2026-12-03. WIDE-2 (v10's M76) |
 | [0215 — A spotlight's chart is an island inside a static card](#0215--a-spotlights-chart-is-an-island-inside-a-static-card) | active. 2026-12-03. SPOT-1 (v10's M77) |
 | [0216 — Marks are drawn in a fixed order, and a theme's highlight stands for a plain one](#0216--marks-are-drawn-in-a-fixed-order-and-a-themes-highlight-stands-for-a-plain-one) | active. 2026-12-03. MARK-1 (v10's M77) |
+| [0217 — A page that fails to draw is never kept](#0217--a-page-that-fails-to-draw-is-never-kept) | active. 2026-12-04. FAIL-1 (v10's M78) |
+| [0218 — A picked chart is one object, read as a chart block's own](#0218--a-picked-chart-is-one-object-read-as-a-chart-blocks-own) | active. 2026-12-04. SPOT-2 (v10's M78) |
+| [0219 — A spotlight can point at an answer](#0219--a-spotlight-can-point-at-an-answer) | active. 2026-12-04. SPOT-3 (v10's M78) |
 
 <!-- /index -->
 
@@ -2913,3 +2916,46 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Consequences:**
   - Stored pairs in cms_usafacts stay until its next re-import and draw one highlight meanwhile.
   - Tested in core's richtext.test, richtext's design.test, import-builder's richtext.test and usafacts' tiles.spec (MARK-1).
+
+## 0217 — A page that fails to draw is never kept
+
+**Status:** active. 2026-12-04. FAIL-1 (v10's M78).
+
+- **Context:**
+  - The host draws a published page whole and caches it. Solid's `renderToStream`, awaited, resolves even when the render fails, with what it had drawn: often nothing.
+  - So a page whose component threw was kept and answered as a 200 of 15 bytes with the page's tags, until something purged it.
+- **Decision:**
+  - The page's render gets an `onError` that notes a failure Solid reports as `handling: "failed"`. A drawing with no `<html>` counts as failed too, since Solid can give up on an async failure without reporting it. A failure while the page is read counts as well.
+  - A failed page is answered with a 500, `no-store`, `x-cms-cache: bypass`, no tags and a one-line page, is put in no cache, and is logged with its address. The next request draws it again.
+  - An error a boundary catches (`handling: "fallback"`) draws the boundary's fallback, and the page is kept as before.
+- **Consequences:**
+  - A CDN in front keeps nothing of a failed page and purges nothing for it.
+  - Tested in the reference app's cache.spec (FAIL-1) on the dev server and the production build, with a block that throws on the server.
+
+## 0218 — A picked chart is one object, read as a chart block's own
+
+**Status:** active. 2026-12-04. SPOT-2 (v10's M78).
+
+- **Context:** the spotlight's chart was a JSON field, so a pick by data address was stored as text, never read on the server, and drew nothing. The featured visualization's was already an object whose address is `f.external`.
+- **Decision:**
+  - Both blocks use one object, `pickedChart`: kind, title, JSON, data address (`f.external("flourish")`), Flourish ids, Datawrapper code and its switches, and `sourceBlockId`, the block it was picked from, which the import stores with every pick.
+  - A chart that can't be drawn says so unscaled across the card's pane, with no "Try again".
+- **Consequences:**
+  - A spotlight's data address is asked of staticweb.usafacts.org once and kept, as an answer page's chart is.
+  - The editor shows the spotlight's chart as the featured visualization's form, not as JSON.
+  - Tested in usafacts' tiles.spec (SPOT-2).
+
+## 0219 — A spotlight can point at an answer
+
+**Status:** active. 2026-12-04. SPOT-3 (v10's M78).
+
+- **Context:**
+  - Four of the 36 spotlight cards spotlight an answer. The export's reference names it, but the field took article pages only, so MAP-7 dropped it.
+  - An answer page has no description. Live's card draws the copy of one that Builder kept with the reference.
+- **Decision:**
+  - The spotlight's `page` is an `f.refAny` over article and answer pages.
+  - The import fills an empty `description` from the reference's copy when the page is an answer (`fillSpotlight`). An article's is read through the reference, as before.
+  - A `fill` gets the Builder options the block's props were made from, so an app can read what no prop keeps.
+- **Consequences:**
+  - The cards need a re-import, which is the spec's owner's to run.
+  - Tested in import-builder's blocks.test, usafacts' spotlight-import.test and tiles.spec (SPOT-3).

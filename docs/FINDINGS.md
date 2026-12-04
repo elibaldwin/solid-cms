@@ -1710,3 +1710,20 @@ Measured the same way on both sides:
 - **Heading:** live's h2 is 16/24 px and ours 20 px/normal; both boxes are 70.4 tall, so nothing drawn differs.
 - **Answer title:** both break in the same place at an equal page width; the difference seen before was the headless gutter.
 - **Cost on /elections:** before, the four cards were pictures. After, at load in a 1280 by 900 window, the first chart (top at 1422, inside the 600 px margin) makes 9 requests to chart hosts; the second 6 more as it nears, the embed and the Datawrapper 1 each. The island's script is about 15 KB gzip in the production build, and the Live API library 25 KB, on demand.
+
+## v10 — M78: the campaign-funding page's first spotlight (2026-12-04)
+
+Measured the same way on both sides, as M77's: live's kept copy of the page replayed offline at 1280 px wide, ours on :4600 at 1295, other hosts replayed from live's recording. Ours is before the re-import (SPOT-3) and before :4600 is restarted with the new schema (SPOT-2); the line's look (SPOT-2) is already in.
+
+| | Live | Ours now |
+|---|--:|--:|
+| Pane | 450.3 × 387 at 749.7, 2318.2 | 450.3 × 387 at 749.7, 2334.2 |
+| Chart | a 352.5 × 256.9 frame at 798.6, 2416.3 (scatter template) | can't be drawn: its address isn't read |
+| The line saying so | | 386.3 wide, 14 px, unscaled, no "Try again" (was scaled to under half, with a "Try again" that couldn't be reached) |
+| Link | the answer's address | none |
+| Title, description | the answer's title (54 characters) and the reference's copy of a description (191) | none |
+| Caption | 80 characters | the same |
+
+- **The 16 px:** the page above the card is 16 px taller here; the card itself is the same.
+- **Where live's words come from:** compared by equality, not quoted. The title is the answer's own, and the description is the copy in the export's reference. The answer entry has no description, and the block's own title, description and caption are empty.
+- **The featured visualization on the page:** live draws its picture (960 × 500), as live's copy of the block holds no chart. Ours holds one and draws it.
