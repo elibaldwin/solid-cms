@@ -33,6 +33,7 @@
     "deps": "cms-guard deps",
     "islands": "cms-guard islands",
     "stylesheet": "cms-guard stylesheet",
+    "client-entry": "cms-guard client-entry",
     "fidelity": "cms-guard fidelity",
     "fidelity:workers": "bun scripts/fidelity/workers-check.ts"
   },

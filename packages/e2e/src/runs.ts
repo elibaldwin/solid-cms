@@ -36,6 +36,8 @@ export const runs: Record<string, Run> = {
   islands: { cmd: ["bun", "scripts/measuring/islands.ts"], cwd: usafacts, usualSeconds: 60 },
   // CSSFILE-5: a production build and the same seven pages, each visited first and after the home page (M74).
   stylesheet: { cmd: ["bun", "scripts/measuring/stylesheet.ts"], cwd: usafacts, usualSeconds: 60 },
+  // TYPED-1: a production build, a sample of 1,013 pages and eleven pages each visited first and after the home page. 77 s and 1.6 GB without the build (M84).
+  "client-entry": { cmd: ["bun", "scripts/measuring/client-entry.ts"], cwd: usafacts, usualSeconds: 120 },
   // Not yet timed under the guard: ten minutes, GUARD-2's ceiling, until it is.
   measure: { cmd: ["sh", "-c", "bun scripts/measuring/measure.ts && bunx playwright test -c playwright.measure.config.ts"], cwd: usafacts, usualSeconds: 300 },
 };
