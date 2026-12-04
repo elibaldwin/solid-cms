@@ -3,7 +3,7 @@ import { f } from "@cms/core";
 import { component, deferred } from "@cms/solid";
 import { rawHtmlHosts } from "../shared/hosts";
 import { islands } from "../islands";
-import { placeholder } from "../placeholder";
+import { placeholder } from "../blocks/placeholders/placeholder";
 import { withIcon } from "./icons";
 import { withOffer } from "./insert";
 import { BANNER_PICTURE, CARD_PICTURE } from "./pictures";

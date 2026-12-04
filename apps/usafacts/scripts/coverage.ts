@@ -7,7 +7,7 @@ import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import config from "../cms.config";
 import { url } from "../cms.db";
-import { placeholders } from "../src/placeholder";
+import { placeholders } from "../src/blocks/placeholders/placeholder";
 import { coverage, type StoredPage } from "./coverage-count";
 
 const app = resolve(import.meta.dir, "..");

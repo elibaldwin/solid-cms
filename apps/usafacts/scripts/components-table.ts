@@ -2,7 +2,7 @@
 // what a simplified or inert one leaves out. Page counts come from the last "bun run coverage" (.data/coverage.json).
 import { join, resolve } from "node:path";
 import config from "../cms.config";
-import { placeholders } from "../src/placeholder";
+import { placeholders } from "../src/blocks/placeholders/placeholder";
 import { fidelityExceptions, states } from "../src/measuring/states";
 
 const app = resolve(import.meta.dir, "..");
