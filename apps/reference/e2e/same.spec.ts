@@ -1,4 +1,4 @@
-import { expect, previewAgainstPage, test } from "@cms/e2e";
+import { expect, openEditor, previewAgainstPage, test } from "@cms/e2e";
 import { pages } from "./pages";
 
 // SAME-3: the page editor's preview draws what the page draws on its own: the same text and the same images loaded.
@@ -22,4 +22,25 @@ test("SAME-3: a query's rich text reaches the preview opened, so the journal's e
   expect(preview.text).toContain("Latest posts");
   expect(preview.text).not.toContain("$rich");
   await expect(page.frameLocator('iframe[title="Preview"]').locator("li > p").first()).toBeVisible();
+});
+
+test("SAME-5: clicking a text to edit moves nothing: an empty paragraph and heading, blank lines, lists, quotes and code stay where the page drew them", async ({ page }) => {
+  const frame = await openEditor(page, "page-same-lab", { fresh: true });
+  const text = frame.locator('main [data-cms-edit="body"]');
+  await expect(text).toContainText("The end.");
+  // Every element of the text but the line breaks, which ProseMirror marks as its own, with its box.
+  const boxes = () =>
+    text.evaluate((root) =>
+      [root, ...root.querySelectorAll("*")]
+        .filter((element) => element.tagName !== "BR" && !element.classList.contains("ProseMirror-separator"))
+        .map((element) => {
+          const box = element.getBoundingClientRect();
+          return `${element.tagName} ${box.left},${box.top} ${box.width}x${box.height}`;
+        }),
+    );
+  const drawn = await boxes();
+  await text.getByText("The end.").click();
+  await expect(text).toHaveAttribute("contenteditable", "true");
+  await expect(text).toHaveClass(/ProseMirror/);
+  expect(await boxes()).toEqual(drawn);
 });

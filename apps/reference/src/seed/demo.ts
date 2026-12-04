@@ -324,6 +324,40 @@ export async function seedDemo(cms: Cms, assets: AssetLibrary): Promise<void> {
     path: "/text-lab",
     blocks: [{ id: "textlabbody", type: "RichText", props: { body: text("Edit me.") } }],
   });
+  // Used only by SAME-5's test, which clicks its text to edit and changes nothing.
+  const said = (words: string) => ({ type: "paragraph", content: [{ type: "text", text: words }] });
+  const item = (...content: object[]) => ({ type: "listItem", content });
+  await put("landingPage", "page-same-lab", {
+    title: "Same lab",
+    path: "/same-lab",
+    blocks: [
+      {
+        id: "samelabbody",
+        type: "RichText",
+        props: {
+          body: {
+            type: "doc",
+            content: [
+              said("Tide tables for the week."),
+              { type: "paragraph" },
+              { type: "heading", attrs: { level: 3 } },
+              said("Low water at six."),
+              { type: "paragraph", content: [{ type: "text", text: "High water at noon." }, { type: "hardBreak" }] },
+              { type: "paragraph", content: [{ type: "text", text: "Ropes" }, { type: "hardBreak" }, { type: "hardBreak" }, { type: "text", text: "Fenders" }] },
+              { type: "bulletList", content: [item(said("Buoys")), item({ type: "paragraph" }), item(said("Cleats"))] },
+              { type: "orderedList", content: [item(said("Cast off")), item(said("Steer"), { type: "bulletList", content: [item(said("To port"))] })] },
+              { type: "blockquote", content: [said("Red sky at night.")] },
+              { type: "blockquote", content: [{ type: "paragraph" }] },
+              { type: "codeBlock", content: [{ type: "text", text: "knots = 12\n" }] },
+              { type: "horizontalRule" },
+              { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Moorings" }] },
+              said("The end."),
+            ],
+          },
+        },
+      },
+    ],
+  });
   // Used only by the asset tests, which change its draft.
   await put("landingPage", "page-asset-lab", {
     title: "Asset lab",

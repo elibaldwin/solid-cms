@@ -252,10 +252,27 @@ function Nodes(props: { content: RichTextNode[] | undefined; sizes?: string; par
   );
 }
 
+/**
+ * SAME-5: as ProseMirror draws a textblock whose last inline isn't text (an empty one, or one that ends in a line break)
+ * with a <br> after it, so it is a line while it is edited, the page draws one too, and clicking it moves nothing.
+ */
+const endsBare = (node: RichTextNode) => {
+  const last = node.content?.at(-1);
+  return !last || last.type !== "text" || (node.type === "codeBlock" && (last.text ?? "").endsWith("\n"));
+};
+
 function Node(props: { node: RichTextNode; sizes?: string; parts?: AnnotationParts }): JSX.Element {
   const embed = useEmbed();
   const is = (type: string, level?: number) => props.node.type === type && (level === undefined || (props.node.attrs?.level ?? 2) === level);
   const inner = () => <Nodes content={props.node.content} sizes={props.sizes} parts={props.parts} />;
+  const line = () => (
+    <>
+      {inner()}
+      <Show when={endsBare(props.node)}>
+        <br />
+      </Show>
+    </>
+  );
   const asset = () => {
     const value = props.node.attrs?.asset;
     return typeof value === "object" && value !== null ? (value as ImageAsset) : undefined;
@@ -276,25 +293,25 @@ function Node(props: { node: RichTextNode; sizes?: string; parts?: AnnotationPar
         <Inlines items={inlineGroups([{ ...props.node, marks: drawnMarks(props.node.marks) }])} sizes={props.sizes} parts={props.parts} />
       </Match>
       <Match when={is("paragraph")}>
-        <p {...indented()}>{inner()}</p>
+        <p {...indented()}>{line()}</p>
       </Match>
       <Match when={is("heading", 1)}>
-        <h1 {...indented()}>{inner()}</h1>
+        <h1 {...indented()}>{line()}</h1>
       </Match>
       <Match when={is("heading", 2)}>
-        <h2 {...indented()}>{inner()}</h2>
+        <h2 {...indented()}>{line()}</h2>
       </Match>
       <Match when={is("heading", 3)}>
-        <h3 {...indented()}>{inner()}</h3>
+        <h3 {...indented()}>{line()}</h3>
       </Match>
       <Match when={is("heading", 5)}>
-        <h5 {...indented()}>{inner()}</h5>
+        <h5 {...indented()}>{line()}</h5>
       </Match>
       <Match when={is("heading", 6)}>
-        <h6 {...indented()}>{inner()}</h6>
+        <h6 {...indented()}>{line()}</h6>
       </Match>
       <Match when={is("heading")}>
-        <h4 {...indented()}>{inner()}</h4>
+        <h4 {...indented()}>{line()}</h4>
       </Match>
       <Match when={is("bulletList")}>
         <ul>{inner()}</ul>
@@ -336,7 +353,7 @@ function Node(props: { node: RichTextNode; sizes?: string; parts?: AnnotationPar
       </Match>
       <Match when={is("codeBlock")}>
         <pre data-language={typeof props.node.attrs?.language === "string" && props.node.attrs.language.trim() ? props.node.attrs.language.trim() : undefined}>
-          <code>{inner()}</code>
+          <code>{line()}</code>
         </pre>
       </Match>
       <Match when={is("horizontalRule")}>

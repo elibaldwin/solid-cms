@@ -34,10 +34,6 @@
 .cms-rich-text > p:has(span[style*="--text-"]) {
   letter-spacing: normal;
 }
-/* An empty paragraph is a blank line, as the live editor's <p><br></p> is. */
-:where(.cms-rich-text, .uf-rich-text) :where(p:empty) {
-  min-height: 1lh;
-}
 /* The browser's bold, as live; with faces up to 600 it is drawn with the semibold one. */
 :where(.cms-rich-text, .uf-rich-text) :where(strong) {
   font-weight: 700;
