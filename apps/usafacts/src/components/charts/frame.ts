@@ -1,10 +1,9 @@
-/** How near the viewport an embed's frame starts, and how long its page has to say its height before it is given up on. */
-const NEAR = "600px 0px";
+/** How long an embed's page has to say its height before it is given up on. */
 const DRAW_MS = 15_000;
 
 /**
- * Starts an embed's frame as it nears the viewport and follows the heights its own page sends. Until then the box keeps
- * the height the content declares. A frame that hasn't loaded in time, or with `answers` one that hasn't said its
+ * Starts an embed's frame with the page, as live's are (SLIDE-2), and follows the heights its own page sends. Until then
+ * the box keeps the height the content declares. A frame that hasn't loaded in time, or with `answers` one that hasn't said its
  * height, is given up on (data-state "failed", LOAD-3): Datawrapper's charts always say it, Flourish's only when their
  * height changes. Called again after a failure, it starts afresh.
  */
@@ -33,22 +32,13 @@ export function startFrame(root: HTMLElement, frame: HTMLIFrameElement, address:
     root.dataset.state = "drawn";
   };
   frame.addEventListener("load", onLoad);
-  const near = new IntersectionObserver(
-    (entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      near.disconnect();
-      root.dataset.state = "loading";
-      failed = setTimeout(() => {
-        root.dataset.state = "failed";
-      }, DRAW_MS);
-      frame.src = address;
-    },
-    { rootMargin: NEAR },
-  );
   addEventListener("message", onMessage);
-  near.observe(root);
+  root.dataset.state = "loading";
+  failed = setTimeout(() => {
+    root.dataset.state = "failed";
+  }, DRAW_MS);
+  frame.src = address;
   return () => {
-    near.disconnect();
     clearTimeout(failed);
     frame.removeEventListener("load", onLoad);
     removeEventListener("message", onMessage);

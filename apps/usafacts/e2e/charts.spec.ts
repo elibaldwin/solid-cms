@@ -119,7 +119,7 @@ test("CHART-4: a chart offers its image and its data to download, and its data a
 });
 
 test.describe("CHART-2, LOAD-1: with the key, a chart is drawn by Flourish's Live API", () => {
-  withFlourish("once it nears the viewport, in the box its content declares", async ({ page }) => {
+  withFlourish("SLIDE-2: with the page, as live's, in the box its content declares, the one further down too", async ({ page }) => {
     // The page as the server sends it with a key (the attribute it writes, added as the page is parsed), and Flourish's
     // hosts answered by stand-ins: the template answers each message from the API, which is how the API learns the chart
     // has drawn.
@@ -151,7 +151,9 @@ test.describe("CHART-2, LOAD-1: with the key, a chart is drawn by Flourish's Liv
     const [first, second] = [page.locator(".uf-flourish").nth(0), page.locator(".uf-flourish").nth(1)];
     // Until it has drawn, the first chart holds the height its content declares for a wide screen, showing a skeleton
     // and not its image (LOAD-1).
-    await expect.poll(() => requests.filter((request) => request.endsWith("/template")).length).toBe(1);
+    // Both start with the page: the second is further down than the viewport, and isn't scrolled to.
+    await expect.poll(() => requests.filter((request) => request.endsWith("/template")).length).toBe(2);
+    await expect(second).toHaveAttribute("data-state", "loading");
     expect((await first.boundingBox())!.height).toBe(1200);
     await expect(first.getByRole("progressbar", { name: "Chart loading" })).toBeVisible();
     await expect(first.getByRole("img")).toHaveCount(0);
@@ -159,17 +161,14 @@ test.describe("CHART-2, LOAD-1: with the key, a chart is drawn by Flourish's Liv
     await expect(first).toHaveAttribute("data-state", "drawn");
     await expect(first.locator("iframe")).toBeVisible();
     await expect(first.getByRole("progressbar")).toBeHidden();
-    // The second is further down than the API looks ahead, so it hasn't started.
-    expect(requests.filter((request) => request.endsWith("/template"))).toHaveLength(1);
-    await expect(second).not.toHaveAttribute("data-state");
-    await second.scrollIntoViewIfNeeded();
     await expect(second).toHaveAttribute("data-state", "drawn");
     expect(requests.filter((request) => request.endsWith("/template"))).toHaveLength(2);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
   });
 });
 
-test.describe("LOAD-2: why charts were left undrawn", () => {
-  withFlourish("a chart reached after its wait would have run out, counted from the page's load, still draws", async ({ page }) => {
+test.describe("LOAD-2, SLIDE-2: why charts were left undrawn", () => {
+  withFlourish("a chart below the screen has drawn, without scrolling, and is still drawn once the wait would have run out", async ({ page }) => {
     await page.clock.install();
     await page.addInitScript(() => {
       new MutationObserver(() => {
@@ -182,11 +181,12 @@ test.describe("LOAD-2: why charts were left undrawn", () => {
     const [first, second] = [page.locator(".uf-flourish").nth(0), page.locator(".uf-flourish").nth(1)];
     // The charts' code has loaded once the first, in view, has drawn.
     await expect(first).toHaveAttribute("data-state", "drawn");
+    await expect(second).toHaveAttribute("data-state", "drawn");
     await page.clock.fastForward("00:30");
     await page.clock.resume();
-    await expect(second).not.toHaveAttribute("data-state");
-    await second.scrollIntoViewIfNeeded();
     await expect(second).toHaveAttribute("data-state", "drawn");
+    await expect(first).toHaveAttribute("data-state", "drawn");
+    expect(await page.evaluate(() => scrollY)).toBe(0);
   });
 });
 
@@ -349,5 +349,70 @@ test("CHART-8: a remote chart's kept data is an asset of this origin: the page d
     expect(hosts).not.toContain("staticweb.usafacts.org");
   } finally {
     await rm(file, { force: true });
+  }
+});
+
+test.describe("SLIDE-1, STATUS-1: a carousel of charts and an update status", () => {
+  const CAROUSEL = "/answers/harbor-tides/carousel";
+  /** Flourish's public embed stood in for: each chart says its height, and the third waits until it is released. */
+  async function framedCharts(page: Page) {
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    const heights: Record<string, number> = { "1111111": 300, "2222222": 340, "3333333": 280 };
+    const origin = new URL(test.info().project.use.baseURL!).host;
+    await page.route("**/*", async (route: Route) => {
+      const url = new URL(route.request().url());
+      if (url.host === origin) return route.continue();
+      const id = url.pathname.match(/visualisation\/(\d+)/)?.[1];
+      if (!id) return route.fulfill({ contentType: "image/png", body: PIXEL });
+      if (id === "3333333") await held;
+      const said = JSON.stringify(JSON.stringify({ sender: "Flourish", method: "resize", height: heights[id] }));
+      return route.fulfill({ contentType: "text/html", body: `<!doctype html><script>parent.postMessage(${said}, "*")</script>` });
+    });
+    return release;
+  }
+
+  test("SLIDE-1: a slide whose chart is still waiting adds no height, and the carousel stays at its height as the rest draw and as it pages", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const release = await framedCharts(page);
+    await page.goto(CAROUSEL);
+    const track = page.locator(".uf-carousel-track");
+    const boxes = track.locator(".uf-chart-box");
+    await expect(boxes.nth(0)).toHaveAttribute("data-state", "drawn");
+    await expect(boxes.nth(1)).toHaveAttribute("data-state", "drawn");
+    // Started with the page, though its slide is beside the screen (SLIDE-2), and still waiting at its declared height.
+    await expect(boxes.nth(2)).toHaveAttribute("data-state", "loading");
+    const height = () => track.evaluate((element) => Math.round(element.getBoundingClientRect().height));
+    await expect.poll(() => boxes.nth(1).evaluate((element) => Math.round(element.getBoundingClientRect().height))).toBe(340);
+    // The waiting slide's own content, at the skeleton's height, is taller than the row.
+    const waiting = await track.locator("> *").nth(2).locator("> *").first().evaluate((element) => Math.round(element.getBoundingClientRect().height));
+    const before = await height();
+    expect(await boxes.nth(2).evaluate((element) => Math.round(element.getBoundingClientRect().height))).toBeGreaterThan(340);
+    expect(before).toBeLessThan(waiting);
+    release();
+    await expect(boxes.nth(2)).toHaveAttribute("data-state", "drawn");
+    await page.waitForTimeout(200);
+    expect(await height()).toBe(before);
+    await track.evaluate((element) => element.scrollTo({ left: element.scrollWidth }));
+    await page.waitForTimeout(300);
+    expect(await height()).toBe(before);
+  });
+
+  for (const width of [1280, 390]) {
+    test(`STATUS-1: on a page with no banner the update status is a ${width === 1280 ? "column from lg up" : "row below lg"}, from the left, at ${width}`, async ({ page }) => {
+      await framedCharts(page);
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(CAROUSEL);
+      const status = page.locator(".uf-update-status");
+      const [box, circle, date] = await Promise.all([status.boundingBox(), status.locator("svg").first().boundingBox(), status.locator("time").boundingBox()]);
+      if (width === 1280) {
+        expect(circle!.y + circle!.height).toBeLessThanOrEqual(date!.y);
+        expect(Math.round(date!.x)).toBe(Math.round(box!.x));
+      } else {
+        expect(circle!.x + circle!.width).toBeLessThanOrEqual(date!.x);
+        expect(circle!.y).toBeLessThan(date!.y + date!.height);
+      }
+      expect(date!.height).toBeLessThan(30);
+    });
   }
 });

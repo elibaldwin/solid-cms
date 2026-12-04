@@ -7,15 +7,14 @@ import { ChartLoad } from "../charts/ChartLoad";
 import { toCsv, useChart } from "./chart";
 import { chartHref, chartJson, chartRows, liveState, skeletonHeights, type FlourishJson, type SkeletonHeight } from "./flourish";
 
-/** How near the viewport a chart is when it starts, and how long it has to draw before its fallback stays. */
-const NEAR = "600px 0px";
+/** How long a chart has to draw before its fallback stays. */
 const DRAW_MS = 15_000;
 /** The largest CSV offered from a chart's own data, which travels in the page as its link. */
 const CSV_CHARS = 100_000;
 
 /**
- * A Flourish chart, drawn with Flourish's Live API as an island (CHART-2) when the key is set: it starts when it nears
- * the viewport, in a box of the height the content declares, which shows a skeleton until the chart has drawn (LOAD-1)
+ * A Flourish chart, drawn with Flourish's Live API as an island (CHART-2) when the key is set: it starts with the page, as
+ * live's do (SLIDE-2), in a box of the height the content declares, which shows a skeleton until the chart has drawn (LOAD-1)
  * and a line with a way to try again if it can't be (LOAD-3). A reader without script gets the wrapper's image, else a
  * plain table of the chart's data (LOAD-4).
  */
@@ -26,7 +25,7 @@ export default function FlourishLive(props: {
   id?: unknown;
   skeletonHeight?: SkeletonHeight;
   /** A chart that is part of a card: no download menu and no data table, and its picture shown until it has drawn. */
-  card?: { image?: string; alt?: string; simplified?: boolean; near?: boolean };
+  card?: { image?: string; alt?: string; simplified?: boolean };
 }) {
   const chart = useChart();
   // The key is read on the server, and handed to the page with the chart that needs it, or to the editor's preview (LOAD-6).
@@ -77,9 +76,9 @@ export default function FlourishLive(props: {
       attempt();
       // A plain copy: in the editor's preview the content is reactive, and Flourish posts it to its frame (LOAD-6).
       const source = json() ?? href() ?? visualisation();
-      return { source: typeof source === "object" ? (JSON.parse(JSON.stringify(source)) as FlourishJson) : source, card: Boolean(props.card) && !props.card?.near, simplified: props.card?.simplified };
+      return { source: typeof source === "object" ? (JSON.parse(JSON.stringify(source)) as FlourishJson) : source, simplified: props.card?.simplified };
     },
-    ({ source, card, simplified }) => {
+    ({ source, simplified }) => {
       if (!root || !box) return;
       const figure = root;
       const container = box;
@@ -121,27 +120,10 @@ export default function FlourishLive(props: {
         const title = figure.closest("figure")?.querySelector(".uf-chart-title")?.textContent;
         if (title) live.iframe?.setAttribute("title", title);
       };
-      // A carousel's chart starts with the card, as live's does: its slides beside the screen draw too. So does one
-      // tried again, which is in view. A chart scaled into a card waits until it nears the viewport, as live's does.
-      if (card || figure.dataset.state === "failed") {
-        start().catch(fail);
-        return () => {
-          stopped = true;
-          clearTimeout(failed);
-        };
-      }
-      const near = new IntersectionObserver(
-        (entries) => {
-          if (!entries.some((entry) => entry.isIntersecting)) return;
-          near.disconnect();
-          start().catch(fail);
-        },
-        { rootMargin: NEAR },
-      );
-      near.observe(figure);
+      // Every chart starts with the page, as live's do, wherever it is (SLIDE-2).
+      start().catch(fail);
       return () => {
         stopped = true;
-        near.disconnect();
         clearTimeout(failed);
       };
     },

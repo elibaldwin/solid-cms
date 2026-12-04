@@ -7,7 +7,7 @@ import { datawrapperFrames } from "../../hosts";
 
 /**
  * A Datawrapper chart (CHART-5): its id is read out of the stored embed code, which itself never runs, and the chart's
- * own page is framed from Datawrapper's host as it nears the viewport, taking the height the chart says it needs. Until
+ * own page is framed from Datawrapper's host with the page (SLIDE-2), taking the height the chart says it needs. Until
  * then its box holds the height the code gives, else live's defaults, with a skeleton in it (LOAD-1); one that doesn't
  * answer says so (LOAD-3); without script, the image the code names (LOAD-4).
  */

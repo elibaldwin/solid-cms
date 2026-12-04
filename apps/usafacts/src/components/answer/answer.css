@@ -204,11 +204,18 @@
   }
 }
 
-/* The update status: an icon in a circle, the date, how often it is refreshed. */
+/* The update status: an icon in a circle, the date, how often it is refreshed. As live's, a row below lg and a column
+   from the left from lg up, wherever it is (STATUS-1). */
 .uf-update-status {
   display: flex;
   align-items: center;
   gap: var(--spacing-XXS);
+}
+@media (--breakpoint-lg) {
+  .uf-update-status {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 .uf-update-icon {
   flex: none;
@@ -249,12 +256,6 @@
 }
 .uf-updated-date .uf-update-icon::after {
   inset: var(--spacing-base-L);
-}
-@media (--breakpoint-lg) {
-  .uf-answer:has(> .uf-banner) .uf-status:nth-child(1 of .uf-status) .uf-update-status {
-    flex-direction: column;
-    align-items: flex-start;
-  }
 }
 
 .uf-spacer[data-size="Base-S"] { padding-top: var(--spacing-base-S); }

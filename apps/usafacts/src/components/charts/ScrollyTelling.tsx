@@ -10,9 +10,6 @@ interface Step {
   flourishId?: string;
 }
 
-/** How near the viewport the charts start loading. */
-const NEAR = "600px 0px";
-
 /** The chart each step shows, by its place in the list of charts: its own, else the one before it. */
 export function chartsOf(steps: readonly Step[]): { ids: string[]; at: number[] } {
   const ids: string[] = [];
@@ -32,8 +29,8 @@ export function chartsOf(steps: readonly Step[]): { ids: string[]; at: number[] 
 /**
  * A story told in steps (CHART-7): the steps scroll by on one side while a chart stays in view on the other, and each
  * step brings its chart forward as it crosses the middle of the screen. On a phone the steps pass over the chart. The
- * charts are Flourish visualisations through Flourish's public embed (CHART-6), each loaded as its step comes near, so
- * moving between them doesn't reload one. An island: the script follows the scrolling.
+ * charts are Flourish visualisations through Flourish's public embed (CHART-6), the first step's with the page (SLIDE-2) and
+ * each other as its step comes near, so moving between them doesn't reload one. An island: the script follows the scrolling.
  */
 export default function ScrollyTelling(props: { steps?: Step[]; id?: string; class?: string }) {
   const steps = () => props.steps ?? [];
@@ -48,21 +45,10 @@ export default function ScrollyTelling(props: { steps?: Step[]; id?: string; cla
     const element = root;
     if (!element) return;
     setReady(true);
-    let near = false;
     const want = (step: number) => {
-      if (!near) return;
       const at = Number(element.querySelector<HTMLElement>(`[data-step="${step}"]`)?.dataset.chart ?? 0);
       setWanted((before) => (before.has(at) && before.has(at + 1) ? before : new Set([...before, at, at + 1])));
     };
-    const approach = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        approach.disconnect();
-        near = true;
-        want(Number(element.dataset.active ?? 0));
-      },
-      { rootMargin: NEAR },
-    );
     const middle = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -74,10 +60,9 @@ export default function ScrollyTelling(props: { steps?: Step[]; id?: string; cla
       },
       { rootMargin: "-50% 0px -50% 0px" },
     );
-    approach.observe(element);
+    want(Number(element.dataset.active ?? 0));
     for (const step of element.querySelectorAll(".uf-scrolly-step")) middle.observe(step);
     return () => {
-      approach.disconnect();
       middle.disconnect();
     };
   });

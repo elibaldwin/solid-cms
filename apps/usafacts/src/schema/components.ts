@@ -1579,7 +1579,7 @@ export const imported = [
       ),
       lazyLoad: f.boolean({
         label: "Wait until it scrolls into view",
-        help: "Not used here: every chart starts as it nears the screen.",
+        help: "Not used here: every chart starts with the page, as on the live site.",
         default: false,
       }),
     },
@@ -1614,7 +1614,7 @@ export const imported = [
       ),
       lazyLoad: f.boolean({
         label: "Wait until it scrolls into view",
-        help: "Not used here: every chart starts as it nears the screen.",
+        help: "Not used here: every chart starts with the page, as on the live site.",
         default: false,
       }),
     },
