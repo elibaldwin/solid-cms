@@ -974,3 +974,17 @@ Neither is built.
 
 - A preference can be lost if the tab closes in the moment after it is set. The editor stores a preference (a saved search, a list's columns and widths, the theme) without waiting for the server's answer, with an ordinary request. Moving inside the editor is safe: the request carries on and the value is already in memory. Closing or reloading the tab before the answer can cut the request off. Found because a test did exactly that (reference's FILTER-6, hardened in 8a83e6a). The build session's suggestion: mark the request to outlive the page (`keepalive`), or send what is waiting when the page is hidden.
 - At 1280 wide, live's answer title breaks its first line one word later than ours ("in" stays on the first line on live). Seen by the build session while measuring PICK-3 against the kept copy; it is the title's width or font, not the picker. Not measured further.
+
+## 84. The elections page: empty spotlight cards, and a heading's highlight (2026-12-04)
+
+The owner, of `/elections` on :4600, with a spotlight card (`span.uf-spotlight-chart`) and the words "midterm elections" in a heading selected: "a few of these \"spotlight chart\" cards on this page are empty. also the highlight on the heading does not match the live site"
+
+Measured against the kept copy of live's page, replayed offline, at 1280.
+
+- The cards. `SpotlightArticle` draws a picture only: the block's own image, or the still picture a Datawrapper chart's code names. A picked Flourish chart draws nothing. On this page three of the four cards pick a Flourish chart and are empty; across the site 21 of 36 are (16 by id, 5 embeds), and 14 Datawrapper picks show the still picture. Live draws the picked chart live in each, scaled to fit under the caption, with the pointer off it. `FeaturedVisualization` already does this (IMP-9, `ScaledChart`), and its note says "as live's spotlight chart"; the spotlight itself was never given it.
+- The highlight. The stored run carries three marks in this order: highlight, theme highlight (magenta), text size. Ours nests them in that order, so the two `mark` elements are outside the size's span and sit at the heading's own 20 px: a 24 px band under 64 px words. Live has the size outside and the highlight inside, so its band is the full 75 px line.
+- Found beside them: the page's title breaks after "Midterm" where live keeps "Midterm elections" on the first line. Live's title column is 822 px, ours 790 at the same page width. Likely the same as issue 83's second note.
+- A trap in measuring: ours is 15 px narrower than live in a headless browser, because `scrollbar-gutter: stable` is still reserved there. A reader's browser gives both the same width.
+
+Section 3.34 (v10.46): SPOT-1, MARK-1, WRAP-1, as M77.
+
