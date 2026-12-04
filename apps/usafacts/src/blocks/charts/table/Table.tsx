@@ -1,8 +1,8 @@
 import { isEditing } from "@cms/solid/edit";
-import { Icon } from "../../icons/Icon";
+import { Icon } from "../../../icons/Icon";
 import { createMemo, createSignal, createUniqueId, For, Show, snapshot } from "solid-js";
-import Sources, { uniqueSources } from "./Sources";
-import { publicHref } from "../../shared/links";
+import Sources, { uniqueSources } from "../Sources";
+import { publicHref } from "../../../shared/links";
 
 type Cell = string | number;
 interface Row {

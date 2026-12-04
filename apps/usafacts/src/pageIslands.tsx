@@ -1,7 +1,7 @@
 import { PageIsland, shared } from "@cms/solid";
 import type { JSX } from "@solidjs/web";
 import { createMemo, createUniqueId } from "solid-js";
-import type { PickedChart } from "./components/cards/featured";
+import type { PickedChart } from "./blocks/charts/featured";
 import { PAGE_VIDEO_BANNER, pageVideoBanner } from "./pages/basic-page/videoBanner";
 import type { PickMissing } from "./components/answer/Picker";
 import type { PlaceBlock } from "./components/answer/places";

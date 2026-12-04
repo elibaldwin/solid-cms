@@ -1,12 +1,12 @@
 import { previewValue } from "@cms/solid/edit";
 import { Image } from "@cms/solid/image";
-import { DownloadMenu } from "./DownloadMenu";
+import { DownloadMenu } from "../DownloadMenu";
 import { isServer } from "@solidjs/web";
 import { For, NoHydration, Show, createEffect, createMemo, createSignal, snapshot } from "solid-js";
-import { ChartLoad } from "../charts/ChartLoad";
-import { whenShown } from "../charts/frame";
-import { toCsv, useChart } from "./chart";
-import { chartHref, chartJson, chartRows, liveState, skeletonHeights, type FlourishJson, type SkeletonHeight } from "./flourish";
+import { ChartLoad } from "../ChartLoad";
+import { whenShown } from "../frame";
+import { toCsv, useChart } from "../chart";
+import { chartHref, chartJson, chartRows, liveState, skeletonHeights, type FlourishJson, type SkeletonHeight } from "../flourish";
 
 /** How long a chart has to draw before its fallback stays. */
 const DRAW_MS = 15_000;

@@ -4,10 +4,10 @@ import "./shared/links";
 
 /** The interactive components, by registered name, each loaded on demand. The client entry imports this, not the config. */
 export const islands = {
-  FlourishLive: lazy(() => import("./components/answer/FlourishLive")),
-  Datawrapper: lazy(() => import("./components/charts/Datawrapper")),
-  Flourish: lazy(() => import("./components/charts/Flourish")),
-  "Flourish Embed": lazy(() => import("./components/charts/FlourishEmbed")),
+  FlourishLive: lazy(() => import("./blocks/charts/flourish-live/FlourishLive")),
+  Datawrapper: lazy(() => import("./blocks/charts/datawrapper/Datawrapper")),
+  Flourish: lazy(() => import("./blocks/charts/flourish/Flourish")),
+  "Flourish Embed": lazy(() => import("./blocks/charts/flourish-embed/FlourishEmbed")),
   JumpToButton: lazy(() => import("./components/article/JumpToButton")),
   AnalyticsVideo: lazy(() => import("./components/video/AnalyticsVideo")),
   ArticleNewsletterAsk: lazy(() => import("./components/newsletter/ArticleNewsletterAsk")),
@@ -29,16 +29,16 @@ export const islands = {
   VideoPlayerModal: lazy(() => import("./components/video/VideoPlayerModal")),
   VideoBanner: lazy(() => import("./components/video/VideoBanner")),
   ContentModal: lazy(() => import("./blocks/layout/sheet/ContentModal")),
-  ScrollyTelling: lazy(() => import("./components/charts/ScrollyTelling")),
+  ScrollyTelling: lazy(() => import("./blocks/charts/scrolly-telling/ScrollyTelling")),
   SwooshyHeader: lazy(() => import("./blocks/headers/swooshy-header/SwooshyHeader")),
   ContactForm: lazy(() => import("./components/forms/ContactForm")),
   ContactFormArticle: lazy(() => import("./components/forms/ContactFormArticle")),
   Counter: lazy(() => import("./components/parts/Counter")),
   Archive: lazy(() => import("./components/parts/Archive")),
-  FeaturedVisualization: lazy(() => import("./components/cards/FeaturedVisualization")),
+  FeaturedVisualization: lazy(() => import("./blocks/charts/featured-visualization/FeaturedVisualization")),
   // A spotlight card's picked chart, the one part of the card that runs (SPOT-1).
-  ScaledChart: lazy(() => import("./components/charts/ScaledChart")),
-  InteractiveChartWrapper: lazy(() => import("./components/charts/InteractiveChartWrapper")),
+  ScaledChart: lazy(() => import("./blocks/charts/ScaledChart")),
+  InteractiveChartWrapper: lazy(() => import("./blocks/charts/interactive-chart-wrapper/InteractiveChartWrapper")),
   // The pickers' sheet, drawn by the answer and explainer titles and the location card (ISLAND-3).
   Picker: lazy(() => import("./components/answer/Picker")),
 };

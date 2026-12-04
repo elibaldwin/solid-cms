@@ -1,7 +1,7 @@
 import { createEffect, createSignal } from "solid-js";
 import { Image } from "@cms/solid/image";
-import { useChart } from "../answer/chart";
-import { skeletonHeights, type SkeletonHeight } from "../answer/flourish";
+import { useChart } from "./chart";
+import { skeletonHeights, type SkeletonHeight } from "./flourish";
 import { ChartLoad } from "./ChartLoad";
 import { flourishAddress } from "./embeds";
 import { flourishHeight, startFrame } from "./frame";

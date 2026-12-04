@@ -1,9 +1,9 @@
 import { createEffect, createSignal } from "solid-js";
-import { skeletonHeights } from "../answer/flourish";
-import { ChartLoad } from "./ChartLoad";
-import { datawrapperAddress, readDatawrapper } from "./embeds";
-import { datawrapperHeight, startFrame } from "./frame";
-import { datawrapperFrames } from "../../shared/hosts";
+import { skeletonHeights } from "../flourish";
+import { ChartLoad } from "../ChartLoad";
+import { datawrapperAddress, readDatawrapper } from "../embeds";
+import { datawrapperHeight, startFrame } from "../frame";
+import { datawrapperFrames } from "../../../shared/hosts";
 
 /**
  * A Datawrapper chart (CHART-5): its id is read out of the stored embed code, which itself never runs, and the chart's

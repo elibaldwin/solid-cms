@@ -1,5 +1,5 @@
 import { Show } from "solid-js";
-import FlourishLive from "../answer/FlourishLive";
+import FlourishLive from "../../blocks/charts/flourish-live/FlourishLive";
 import { Arrow } from "../newsletter/newsletter";
 import { Icon } from "../../icons/Icon";
 import { Bulb } from "./Callout";

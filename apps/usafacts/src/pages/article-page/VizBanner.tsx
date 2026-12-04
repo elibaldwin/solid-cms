@@ -1,8 +1,8 @@
 import { editable } from "@cms/solid/edit";
 import { Show } from "solid-js";
-import type { SkeletonHeight } from "../../components/answer/flourish";
-import Sources, { uniqueSources } from "../../components/answer/Sources";
-import FlourishFrame from "../../components/charts/FlourishFrame";
+import type { SkeletonHeight } from "../../blocks/charts/flourish";
+import Sources, { uniqueSources } from "../../blocks/charts/Sources";
+import FlourishFrame from "../../blocks/charts/FlourishFrame";
 import { part } from "../../measuring/fidelity";
 import { VIZ_HEADER_SCRIPT } from "./viz-header";
 import { GridItem } from "../../blocks/layout/grid-item/GridItem";

@@ -2,7 +2,7 @@ import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { Show } from "solid-js";
 import { ChartIsland } from "../../pageIslands";
-import { isDrawable, type PickedChart } from "./featured";
+import { isDrawable, type PickedChart } from "../../blocks/charts/featured";
 import { Arrow } from "../newsletter/newsletter";
 import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 

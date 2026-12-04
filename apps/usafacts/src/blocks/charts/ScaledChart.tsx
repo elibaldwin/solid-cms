@@ -1,9 +1,9 @@
 import type { JSX } from "@solidjs/web";
 import { Show, createSignal, onSettled } from "solid-js";
-import Datawrapper from "./Datawrapper";
-import FlourishEmbed from "./FlourishEmbed";
-import FlourishLive from "../answer/FlourishLive";
-import type { PickedChart } from "../cards/featured";
+import Datawrapper from "./datawrapper/Datawrapper";
+import FlourishEmbed from "./flourish-embed/FlourishEmbed";
+import FlourishLive from "./flourish-live/FlourishLive";
+import type { PickedChart } from "./featured";
 
 /** The width a chart lays out at before it is scaled into its card: wide enough for its landscape form. */
 const DESIGN_WIDTH = 768;

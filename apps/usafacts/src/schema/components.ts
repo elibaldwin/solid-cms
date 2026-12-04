@@ -713,7 +713,7 @@ export const imported = [
       }),
     },
   }),
-  component(deferred(() => import("../components/answer/BigNumber")), {
+  component(deferred(() => import("../blocks/charts/big-number/BigNumber")), {
     name: "BigNumber",
     label: "Big Number",
     mode: "static",
@@ -725,7 +725,7 @@ export const imported = [
       sentence: f.text({ required: true }),
     },
   }),
-  component(deferred(() => import("../components/answer/BigNumberGroup")), {
+  component(deferred(() => import("../blocks/charts/big-number-group/BigNumberGroup")), {
     name: "BigNumberGroup",
     label: "Big Number Group",
     mode: "static",
@@ -1014,7 +1014,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(deferred(() => import("../components/answer/ChartWrapper")), {
+  component(deferred(() => import("../blocks/charts/chart-wrapper/ChartWrapper")), {
     name: "Chart wrapper",
     label: "Chart Wrapper",
     mode: "static",
@@ -3380,7 +3380,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(deferred(() => import("../components/answer/Table")), {
+  component(deferred(() => import("../blocks/charts/table/Table")), {
     name: "Table",
     mode: "static",
     group: "Charts",

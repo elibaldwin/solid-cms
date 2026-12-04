@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { extractExternal, fieldsOf, fixedOf, isImageField, itemOf, type AnyField, type FieldMap } from "@cms/core";
 import config from "../cms.config";
 import importConfig from "../import.config";
-import { featuredTarget, isDrawable } from "../src/components/cards/featured";
+import { featuredTarget, isDrawable } from "../src/blocks/charts/featured";
 import { highlightWords } from "../src/components/cards/highlight";
 
 /** Every field of every type and component, nested ones too, by its owner and dotted path. */
