@@ -925,3 +925,11 @@ Put to the owner: (A) one file with a cached address, sent once; (B) inline only
 The owner: "ok yeah the single cached file (A) sounds pretty good to me. hashed file names sound fine".
 
 Section 3.31 (v10.40), CSSFILE-1 to CSSFILE-5, as M74. D is not in it: the owner hasn't asked for it. A fixed name is worth another look when deploys stop purging everything (issue 74).
+
+## 79. Fan-in warnings in the answer page's preview (2026-12-03)
+
+Seen at every look since before M70 and listed as unassigned. The owner, after M74: "can you tell me more about the fan in warnings?"
+
+Measured on :4600: only the answer page's preview raises them (eight, 22,325 to 27,393 values each; the article's, the explainer's and sign-up's raise none), all from the title's picker (`TitlePicker.tsx:114` and below it). The list is derived in the prop that passes it down, so each small computation that reads it derives it again from the question's 5,600 places and subscribes to all four fields of each. The preview's headline is drawn after 1,203 ms and the frame holds 72 MB, against 347 to 496 ms and 42 to 54 MB for the other three; how much of that is the fan-in isn't known. The worst before M73 (38,979, from the inline picker script) went with that script. Typing shouldn't be slowed, since other entries' places don't change while a page is edited; not measured.
+
+Offered as a short fix. The owner: "go ahead and do it now". Section 3.32 (v10.41), WIDE-1, as M75.
