@@ -5,13 +5,13 @@ import Spacer from "../../blocks/layout/spacer/Spacer";
 import PageSources from "../shared/PageSources";
 import { ShellContext, type PageLink, type Shell } from "./shell";
 import { settings } from "./settings";
-import AgencyPickerTitle from "../../components/explainer/AgencyPickerTitle";
-import AnyPickerTitle from "../../components/explainer/AnyPickerTitle";
+import AgencyPickerTitle from "../../blocks/navigation/agency-picker-title/AgencyPickerTitle";
+import AnyPickerTitle from "../../blocks/navigation/any-picker-title/AnyPickerTitle";
 import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
-import GeoPickerTitle from "../../components/answer/GeoPickerTitle";
+import GeoPickerTitle from "../../blocks/navigation/location-picker-title/GeoPickerTitle";
 import TitleBanner, { type PageBanner } from "../shared/TitleBanner";
 import { assetOf } from "../../shared/asset";
-import RelatedCards, { relatedCards } from "../../components/related/RelatedCards";
+import RelatedCards, { relatedCards } from "../../blocks/navigation/related-pages/RelatedCards";
 import { part } from "../../measuring/fidelity";
 
 type Datasets = { dataset?: { lastRetrieved?: string } }[] | undefined;

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { decodePlaces, rankPlaces } from "../src/components/answer/match";
-import { placeBlock, placeKinds, placeSections, type Place, type PlaceBlock } from "../src/components/answer/places";
+import { decodePlaces, rankPlaces } from "../src/blocks/navigation/picker/match";
+import { placeBlock, placeKinds, placeSections, type Place, type PlaceBlock } from "../src/blocks/navigation/picker/places";
 
 // Invented places, as a question's sibling pages are read.
 const Q = "/answers/how-deep-is-the-snow";

@@ -5,7 +5,7 @@ import { For, Show } from "solid-js";
 import { Arrow } from "../../forms/newsletter";
 import { publicHref } from "../../../shared/links";
 import { imageOf } from "../../../shared/anchor";
-import { SearchCardButton } from "../../../components/search/SearchCard";
+import { SearchCardButton } from "../../navigation/search-card/SearchCard";
 import { LayoutGrid } from "../../layout/layout-grid/LayoutGrid";
 
 interface Card {

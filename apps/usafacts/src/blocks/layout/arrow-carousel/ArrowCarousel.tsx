@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
-import Button from "../../../components/button/Button";
+import Button from "../../navigation/button/Button";
 import { ArrowButton, useTrack } from "../track";
 
 interface Cta {

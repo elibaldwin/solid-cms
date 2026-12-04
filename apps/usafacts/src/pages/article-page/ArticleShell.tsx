@@ -2,7 +2,7 @@ import type { RichTextValue } from "@cms/solid/richtext";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import PageSources from "../shared/PageSources";
-import RelatedCards, { relatedCards } from "../../components/related/RelatedCards";
+import RelatedCards, { relatedCards } from "../../blocks/navigation/related-pages/RelatedCards";
 import { assetOf } from "../../shared/asset";
 import { ArticleContext } from "./context";
 import PageBanner, { type Crumb } from "./PageBanner";

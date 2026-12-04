@@ -1,5 +1,5 @@
 import { Icon } from "../icons/Icon";
-import { SEARCH_DIALOG } from "../components/search/SearchCard";
+import { SEARCH_DIALOG } from "../blocks/navigation/search-card/SearchCard";
 import { Trending } from "./Trending";
 import { GridItem } from "../blocks/layout/grid-item/GridItem";
 import { LayoutGrid } from "../blocks/layout/layout-grid/LayoutGrid";

@@ -3,7 +3,7 @@ import { part } from "../../measuring/fidelity";
 import { Icon } from "../../icons/Icon";
 import { publicHref } from "../../shared/links";
 import { BreadcrumbLd, currentPath } from "../../head/ld";
-import { PageCards, shown } from "../../components/related/cards";
+import { PageCards, shown } from "../../blocks/navigation/page-cards";
 import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 
 interface Category {

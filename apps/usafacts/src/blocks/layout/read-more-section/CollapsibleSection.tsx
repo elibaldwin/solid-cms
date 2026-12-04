@@ -1,6 +1,6 @@
 import { editable, isEditing, useSelected } from "@cms/solid/edit";
 import type { JSX } from "@solidjs/web";
-import { lookOf } from "../../../components/button/look";
+import { lookOf } from "../../navigation/button/look";
 import { Icon } from "../../../icons/Icon";
 
 /**

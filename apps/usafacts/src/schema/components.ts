@@ -112,7 +112,7 @@ export const imported = [
     group: "Navigation",
     props: {},
   }),
-  component(deferred(() => import("../components/explainer/AgencyPickerTitle")), {
+  component(deferred(() => import("../blocks/navigation/agency-picker-title/AgencyPickerTitle")), {
     name: "AgencyPickerTitle",
     label: "Agency Picker Title",
     mode: "static",
@@ -171,7 +171,7 @@ export const imported = [
       }),
     },
   }),
-  component(deferred(() => import("../components/article/AnchorScrollButton")), {
+  component(deferred(() => import("../blocks/navigation/jump-to-section-button/AnchorScrollButton")), {
     name: "AnchorScrollButton",
     label: "Jump to Section Button",
     mode: "static",
@@ -242,7 +242,7 @@ export const imported = [
       ),
     },
   }),
-  component(deferred(() => import("../components/explainer/AnyPickerTitle")), {
+  component(deferred(() => import("../blocks/navigation/any-picker-title/AnyPickerTitle")), {
     name: "AnyPickerTitle",
     label: "Any Picker Title",
     mode: "static",
@@ -284,7 +284,7 @@ export const imported = [
       ),
     },
     // The cards are static HTML the island is given, and its data holds none (ISLAND-5).
-    statics: { draw: deferred(() => import("../components/parts/ArchiveCards")), props: ["cards"] },
+    statics: { draw: deferred(() => import("../blocks/navigation/archive/ArchiveCards")), props: ["cards"] },
   }),
   component(islands.ArrowCarousel, {
     name: "ArrowCarousel",
@@ -387,7 +387,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(deferred(() => import("../components/listing/ArticleListing")), {
+  component(deferred(() => import("../blocks/navigation/article-listing/ArticleListing")), {
     name: "ArticleListing",
     label: "Article Listing",
     mode: "static",
@@ -447,7 +447,7 @@ export const imported = [
       }),
     },
   }),
-  component(deferred(() => import("../components/listing/AssetList")), {
+  component(deferred(() => import("../blocks/navigation/asset-list/AssetList")), {
     name: "AssetList",
     label: "Asset List",
     mode: "static",
@@ -746,7 +746,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(deferred(() => import("../components/basic/Breadcrumb")), {
+  component(deferred(() => import("../blocks/navigation/breadcrumb/Breadcrumb")), {
     name: "Breadcrumb",
     mode: "static",
     group: "Navigation",
@@ -790,7 +790,7 @@ export const imported = [
     props: {},
     slots: { children: {} },
   }),
-  component(deferred(() => import("../components/button/Button")), {
+  component(deferred(() => import("../blocks/navigation/button/Button")), {
     name: "Button",
     mode: "static",
     group: "Navigation",
@@ -1792,7 +1792,7 @@ export const imported = [
       }),
     },
   }),
-  component(deferred(() => import("../components/answer/GeoPickerCard")), {
+  component(deferred(() => import("../blocks/navigation/location-picker-card/GeoPickerCard")), {
     name: "GeoPickerCard",
     label: "Location Picker Card",
     mode: "static",
@@ -1802,7 +1802,7 @@ export const imported = [
       top: f.pageQuery("top"),
     },
   }),
-  component(deferred(() => import("../components/answer/GeoPickerTitle")), {
+  component(deferred(() => import("../blocks/navigation/location-picker-title/GeoPickerTitle")), {
     name: "GeoPickerTitle",
     label: "Location Picker Title",
     mode: "static",
@@ -1822,7 +1822,7 @@ export const imported = [
       top: f.pageQuery("top"),
     },
   }),
-  component(deferred(() => import("../components/related/GeoRelevantRelatedContent")), {
+  component(deferred(() => import("../blocks/navigation/geo-relevant-related-content/GeoRelevantRelatedContent")), {
     name: "GeoRelevantRelatedContent",
     label: "Geo Relevant Related Content",
     mode: "static",
@@ -2582,7 +2582,7 @@ export const imported = [
     props: {},
     slots: { children: {} },
   }),
-  component(deferred(() => import("../components/related/ManualRelatedCards")), {
+  component(deferred(() => import("../blocks/navigation/manual-related-cards/ManualRelatedCards")), {
     name: "ManualRelatedCards",
     label: "Manual Related Cards",
     mode: "static",
@@ -2839,7 +2839,7 @@ export const imported = [
       image: f.image(),
     },
   }),
-  component(deferred(() => import("../components/related/RecentArticles")), {
+  component(deferred(() => import("../blocks/navigation/recent-articles/RecentArticles")), {
     name: "RecentArticles",
     label: "Recent Articles",
     mode: "static",
@@ -2864,7 +2864,7 @@ export const imported = [
       }),
     },
   }),
-  component(deferred(() => import("../components/related/RecentlyAskedQuestions")), {
+  component(deferred(() => import("../blocks/navigation/recently-asked-questions/RecentlyAskedQuestions")), {
     name: "RecentlyAskedQuestions",
     label: "Recently Asked Questions",
     mode: "static",
@@ -2890,7 +2890,7 @@ export const imported = [
       }),
     },
   }),
-  component(deferred(() => import("../components/related/RelatedPages")), {
+  component(deferred(() => import("../blocks/navigation/related-pages/RelatedPages")), {
     name: "RelatedPages",
     label: "Related Pages",
     mode: "static",
@@ -2964,7 +2964,7 @@ export const imported = [
       }),
     },
   }),
-  component(deferred(() => import("../components/related/RelatedPagesBrandArticles")), {
+  component(deferred(() => import("../blocks/navigation/related-pages-brand-articles/RelatedPagesBrandArticles")), {
     name: "RelatedPagesBrandArticles",
     label: "Related Pages Brand Articles",
     mode: "static",
@@ -3017,7 +3017,7 @@ export const imported = [
       featured: f.query("article-page", { select: { title: true, path: true, ...CARD_PICTURE, ...BANNER_PICTURE, publishedTimestamp: true, description: true }, where: { path: { in: { prop: "featuredUrl" } } }, limit: 1 }),
     },
   }),
-  component(deferred(() => import("../components/related/RelatedPagesByCategory")), {
+  component(deferred(() => import("../blocks/navigation/related-pages-by-category/RelatedPagesByCategory")), {
     name: "RelatedPagesByCategory",
     label: "Related Pages by Category",
     mode: "static",
@@ -3168,7 +3168,7 @@ export const imported = [
       ),
     },
   }),
-  component(deferred(() => import("../components/search/SearchCard")), {
+  component(deferred(() => import("../blocks/navigation/search-card/SearchCard")), {
     name: "SearchCard",
     label: "Search Card",
     mode: "static",
@@ -3275,7 +3275,7 @@ export const imported = [
       }),
     },
   }),
-  component(deferred(() => import("../components/parts/StickyButton")), {
+  component(deferred(() => import("../blocks/navigation/sticky-button/StickyButton")), {
     name: "StickyButton",
     label: "Sticky Button",
     mode: "static",

@@ -7,7 +7,7 @@ import { Panel } from "../shared/Panel";
 import { MOTION_SCRIPT } from "../shared/motion";
 import { part } from "../measuring/fidelity";
 import { InertSignUp } from "../blocks/forms/newsletter";
-import { SEARCH_DIALOG } from "../components/search/SearchCard";
+import { SEARCH_DIALOG } from "../blocks/navigation/search-card/SearchCard";
 import { SearchDialog } from "./SearchDialog";
 import { exampleTerms } from "./Trending";
 

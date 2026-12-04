@@ -1,7 +1,7 @@
 import { editable } from "@cms/solid/edit";
 import { createMemo, Show } from "solid-js";
 import { part } from "../../measuring/fidelity";
-import { PageCards, shown } from "../../components/related/cards";
+import { PageCards, shown } from "../../blocks/navigation/page-cards";
 import { publicHref } from "../../shared/links";
 import { BreadcrumbLd, currentPath } from "../../head/ld";
 import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";

@@ -2,7 +2,7 @@ import { createMemo, For, Show } from "solid-js";
 import { part } from "../../measuring/fidelity";
 import { Icon } from "../../icons/Icon";
 import BasicCard from "../../blocks/cards/basic-card/BasicCard";
-import { PageCards, shown } from "../../components/related/cards";
+import { PageCards, shown } from "../../blocks/navigation/page-cards";
 import { Trending, exampleTerms, searchHref } from "../../site/Trending";
 import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 

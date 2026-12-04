@@ -3,8 +3,8 @@ import type { JSX } from "@solidjs/web";
 import { createMemo, createUniqueId } from "solid-js";
 import type { PickedChart } from "./blocks/charts/featured";
 import { PAGE_VIDEO_BANNER, pageVideoBanner } from "./pages/basic-page/videoBanner";
-import type { PickMissing } from "./components/answer/Picker";
-import type { PlaceBlock } from "./components/answer/places";
+import type { PickMissing } from "./blocks/navigation/picker/Picker";
+import type { PlaceBlock } from "./blocks/navigation/picker/places";
 import { islands } from "./islands";
 
 const BANNER_FIELDS = ["title", "videoUrl", "videoThumbnail", "description", "byline", "episodeNumber", "currentPage", "currentPageUrl", "breadcrumbPages", "jumpLinkText", "jumpLinkAnchorId", "pageTrail"];

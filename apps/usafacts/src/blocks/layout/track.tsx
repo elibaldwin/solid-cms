@@ -1,5 +1,5 @@
 import { createSignal, onSettled } from "solid-js";
-import { lookOf } from "../../components/button/look";
+import { lookOf } from "../navigation/button/look";
 import { Icon } from "../../icons/Icon";
 
 /** Whether the reader asked for less motion: then nothing moves by itself, and scrolling jumps. */

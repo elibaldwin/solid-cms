@@ -8,7 +8,7 @@ export const islands = {
   Datawrapper: lazy(() => import("./blocks/charts/datawrapper/Datawrapper")),
   Flourish: lazy(() => import("./blocks/charts/flourish/Flourish")),
   "Flourish Embed": lazy(() => import("./blocks/charts/flourish-embed/FlourishEmbed")),
-  JumpToButton: lazy(() => import("./components/article/JumpToButton")),
+  JumpToButton: lazy(() => import("./blocks/navigation/jump-to-button/JumpToButton")),
   AnalyticsVideo: lazy(() => import("./blocks/media/video/AnalyticsVideo")),
   ArticleNewsletterAsk: lazy(() => import("./blocks/forms/article-answer-newsletter-ask/ArticleNewsletterAsk")),
   BasicInlineNewsletter: lazy(() => import("./blocks/forms/basic-inline-newsletter/BasicInlineNewsletter")),
@@ -34,11 +34,11 @@ export const islands = {
   ContactForm: lazy(() => import("./blocks/forms/contact-form/ContactForm")),
   ContactFormArticle: lazy(() => import("./blocks/forms/contact-form-article/ContactFormArticle")),
   Counter: lazy(() => import("./blocks/forms/counter/Counter")),
-  Archive: lazy(() => import("./components/parts/Archive")),
+  Archive: lazy(() => import("./blocks/navigation/archive/Archive")),
   FeaturedVisualization: lazy(() => import("./blocks/charts/featured-visualization/FeaturedVisualization")),
   // A spotlight card's picked chart, the one part of the card that runs (SPOT-1).
   ScaledChart: lazy(() => import("./blocks/charts/ScaledChart")),
   InteractiveChartWrapper: lazy(() => import("./blocks/charts/interactive-chart-wrapper/InteractiveChartWrapper")),
   // The pickers' sheet, drawn by the answer and explainer titles and the location card (ISLAND-3).
-  Picker: lazy(() => import("./components/answer/Picker")),
+  Picker: lazy(() => import("./blocks/navigation/picker/Picker")),
 };

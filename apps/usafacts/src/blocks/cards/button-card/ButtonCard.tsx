@@ -3,8 +3,8 @@ import { Image, type ImageAsset } from "@cms/solid/image";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
-import Button from "../../../components/button/Button";
-import { ButtonIcon, buttonIcon, lookOf } from "../../../components/button/look";
+import Button from "../../navigation/button/Button";
+import { ButtonIcon, buttonIcon, lookOf } from "../../navigation/button/look";
 import { publicHref } from "../../../shared/links";
 
 interface CardButton {
