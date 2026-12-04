@@ -2,6 +2,7 @@ import { editable } from "@cms/solid/edit";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { flourishAddress } from "./embeds";
+import { whenShown } from "./frame";
 import { LayoutGrid } from "../layout/LayoutGrid";
 
 interface Step {
@@ -45,7 +46,9 @@ export default function ScrollyTelling(props: { steps?: Step[]; id?: string; cla
     const element = root;
     if (!element) return;
     setReady(true);
+    let shown = false;
     const want = (step: number) => {
+      if (!shown) return;
       const at = Number(element.querySelector<HTMLElement>(`[data-step="${step}"]`)?.dataset.chart ?? 0);
       setWanted((before) => (before.has(at) && before.has(at + 1) ? before : new Set([...before, at, at + 1])));
     };
@@ -60,9 +63,14 @@ export default function ScrollyTelling(props: { steps?: Step[]; id?: string; cla
       },
       { rootMargin: "-50% 0px -50% 0px" },
     );
-    want(Number(element.dataset.active ?? 0));
+    // The first step's charts start with the page, once the story is drawn (SLIDE-3).
+    const unwatch = whenShown(element, () => {
+      shown = true;
+      want(Number(element.dataset.active ?? 0));
+    });
     for (const step of element.querySelectorAll(".uf-scrolly-step")) middle.observe(step);
     return () => {
+      unwatch();
       middle.disconnect();
     };
   });

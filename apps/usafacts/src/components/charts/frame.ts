@@ -2,7 +2,7 @@
 const DRAW_MS = 15_000;
 
 /**
- * Starts an embed's frame with the page, as live's are (SLIDE-2), and follows the heights its own page sends. Until then
+ * Starts an embed's frame with the page, as live's are (SLIDE-2), once its box is drawn (SLIDE-3), and follows the heights its own page sends. Until then
  * the box keeps the height the content declares. A frame that hasn't loaded in time, or with `answers` one that hasn't said its
  * height, is given up on (data-state "failed", LOAD-3): Datawrapper's charts always say it, Flourish's only when their
  * height changes. Called again after a failure, it starts afresh.
@@ -33,16 +33,38 @@ export function startFrame(root: HTMLElement, frame: HTMLIFrameElement, address:
   };
   frame.addEventListener("load", onLoad);
   addEventListener("message", onMessage);
-  root.dataset.state = "loading";
-  failed = setTimeout(() => {
-    root.dataset.state = "failed";
-  }, DRAW_MS);
-  frame.src = address;
+  const unwatch = whenShown(root, () => {
+    root.dataset.state = "loading";
+    failed = setTimeout(() => {
+      root.dataset.state = "failed";
+    }, DRAW_MS);
+    frame.src = address;
+  });
   return () => {
+    unwatch();
     clearTimeout(failed);
     frame.removeEventListener("load", onLoad);
     removeEventListener("message", onMessage);
   };
+}
+
+/**
+ * Runs `start` once the element is drawn: at once when it is, else when what hides it (a closed dialog or sheet, a
+ * closed fold, anything display: none) first shows it, so a chart starts at its own size (SLIDE-3).
+ */
+export function whenShown(element: HTMLElement, start: () => void): () => void {
+  const shown = () => element.getClientRects().length > 0;
+  if (shown()) {
+    start();
+    return () => {};
+  }
+  const watch = new ResizeObserver(() => {
+    if (!shown()) return;
+    watch.disconnect();
+    start();
+  });
+  watch.observe(element);
+  return () => watch.disconnect();
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;

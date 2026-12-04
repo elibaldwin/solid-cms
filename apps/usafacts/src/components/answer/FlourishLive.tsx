@@ -4,6 +4,7 @@ import { DownloadMenu } from "./DownloadMenu";
 import { isServer } from "@solidjs/web";
 import { For, NoHydration, Show, createEffect, createMemo, createSignal, snapshot } from "solid-js";
 import { ChartLoad } from "../charts/ChartLoad";
+import { whenShown } from "../charts/frame";
 import { toCsv, useChart } from "./chart";
 import { chartHref, chartJson, chartRows, liveState, skeletonHeights, type FlourishJson, type SkeletonHeight } from "./flourish";
 
@@ -120,10 +121,11 @@ export default function FlourishLive(props: {
         const title = figure.closest("figure")?.querySelector(".uf-chart-title")?.textContent;
         if (title) live.iframe?.setAttribute("title", title);
       };
-      // Every chart starts with the page, as live's do, wherever it is (SLIDE-2).
-      start().catch(fail);
+      // Every chart starts with the page, as live's do, wherever it is (SLIDE-2), once its box is drawn (SLIDE-3).
+      const unwatch = whenShown(figure, () => void start().catch(fail));
       return () => {
         stopped = true;
+        unwatch();
         clearTimeout(failed);
       };
     },

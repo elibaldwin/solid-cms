@@ -10,8 +10,17 @@ function hydrateIsland(islands: IslandMap, island: IslandData): void {
     return;
   }
   const renderId = islandRenderId(island.id);
-  const container = document.querySelector(`[_hk^="${CSS.escape(renderId)}"]`)?.parentElement;
-  if (!container) return;
+  const keyed = `[_hk^="${CSS.escape(renderId)}"]`;
+  // A component can draw a block's content twice (a chart, and the same chart in its description's dialog): each copy is
+  // hydrated in its own container, as gathering a render's keys looks only inside the element hydrated.
+  const containers = new Set<HTMLElement>();
+  for (const node of document.querySelectorAll(keyed)) {
+    if (node.parentElement && !node.parentElement.closest(keyed)) containers.add(node.parentElement);
+  }
+  for (const container of containers) hydrateCopy(impl, island, renderId, container);
+}
+
+function hydrateCopy(impl: Component<Record<string, unknown>>, island: IslandData, renderId: string, container: HTMLElement): void {
   const slots: Record<string, unknown> = {};
   for (const [name, count] of Object.entries(island.slots)) {
     // Static children stay as server HTML: NoHydration yields nothing while hydrating, so their nodes are left alone.

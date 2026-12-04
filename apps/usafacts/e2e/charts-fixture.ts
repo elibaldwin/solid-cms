@@ -67,7 +67,7 @@ await put("answer-page", 6, {
     { id: "large", type: "Answer Card", props: { answerPage: id(5), size: "large" } },
   ],
 });
-// SLIDE-1, STATUS-1: a carousel of three charts, each framed from Flourish's public embed, and an update status on a
+// SLIDE-1, STATUS-1, SLIDE-3: a carousel of three charts, each framed from Flourish's public embed, and an update status on a
 // page with no banner.
 const framed = (n: number, flourish: string) => ({ id: `slide-${n}`, type: "Chart wrapper", props: { title: `Tides, part ${n}` }, slots: { children: [{ id: `frame-${n}`, type: "Flourish", props: { idInput: Number(flourish) } }] } });
 await put("answer-page", 7, {
@@ -78,6 +78,8 @@ await put("answer-page", 7, {
   blocks: [
     { id: "status", type: "DataUpdateStatus", props: { dataUpdateStatusKey: "UPDATING_WEEKLY", dateUpdated: "2026-03-02T12:00:00Z" } },
     { id: "slides", type: "DotCarousel", props: {}, slots: { children: [framed(1, "1111111"), framed(2, "2222222"), framed(3, "3333333")] } },
+    // SLIDE-3: a chart with a description, which its dialog shows again under its title.
+    { ...framed(4, "4444444"), props: { title: "Tides, described", chartText: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "The tide rises twice a day." }] }] } } },
   ],
 });
 await db.close();

@@ -358,7 +358,7 @@ test.describe("SLIDE-1, STATUS-1: a carousel of charts and an update status", ()
   async function framedCharts(page: Page) {
     let release = () => {};
     const held = new Promise<void>((done) => (release = done));
-    const heights: Record<string, number> = { "1111111": 300, "2222222": 340, "3333333": 280 };
+    const heights: Record<string, number> = { "1111111": 300, "2222222": 340, "3333333": 280, "4444444": 320 };
     const origin = new URL(test.info().project.use.baseURL!).host;
     await page.route("**/*", async (route: Route) => {
       const url = new URL(route.request().url());
@@ -415,4 +415,34 @@ test.describe("SLIDE-1, STATUS-1: a carousel of charts and an update status", ()
       expect(date!.height).toBeLessThan(30);
     });
   }
+
+  test("SLIDE-3: a chart in a closed dialog isn't started until the dialog opens, then starts at its size, on the page and in the preview", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await framedCharts(page);
+    const asked: string[] = [];
+    page.on("request", (request) => { if (request.url().includes("4444444")) asked.push(request.url()); });
+    await page.goto(CAROUSEL);
+    const shown = page.locator(".uf-chart-block", { hasText: "Tides, described" }).locator(".uf-chart-body .uf-chart-box");
+    const described = page.locator("dialog.uf-described .uf-chart-box");
+    await expect(shown).toHaveAttribute("data-state", "drawn");
+    await expect(described).toHaveAttribute("data-state", "waiting");
+    expect(await described.locator("iframe").getAttribute("src")).toBeNull();
+    expect(asked).toHaveLength(1);
+    await page.getByRole("button", { name: "This chart described" }).click();
+    await expect(described).toHaveAttribute("data-state", "drawn");
+    expect((await described.boundingBox())!.width).toBeGreaterThan(200);
+    expect(asked).toHaveLength(2);
+
+    const errors: string[] = [];
+    page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+    const frame = await openEditor(page, `h${"7".padStart(31, "0")}`, { fresh: true });
+    const inPreview = frame.locator("dialog.uf-described .uf-chart-box");
+    await expect(frame.locator(".uf-chart-body .uf-chart-box").last()).toHaveAttribute("data-state", "drawn");
+    await expect(inPreview).toHaveAttribute("data-state", "waiting");
+    expect(await inPreview.locator("iframe").getAttribute("src")).toBeNull();
+    await frame.locator("dialog.uf-described").evaluate((dialog: HTMLDialogElement) => dialog.showModal());
+    await expect(inPreview).toHaveAttribute("data-state", "drawn");
+    expect((await inPreview.boundingBox())!.width).toBeGreaterThan(200);
+    expect(errors).toEqual([]);
+  });
 });
