@@ -15,6 +15,8 @@ interface RichTextNode {
   content?: RichTextNode[];
   text?: string;
   marks?: { type: string; attrs?: { href?: string; ref?: string; token?: string; legacy?: string; theme?: string; note?: string } }[];
+  /** Notes placed on words of this text, inside its marks: where each starts and how long its words are (ANNOT-1). */
+  notes?: { id: string; at: number; length: number }[];
 }
 
 /** A note on words in the text: the first place they appear opens it. */
@@ -42,8 +44,14 @@ export function annotate(content: RichTextNode[], annotations: readonly RichText
       list.flatMap((node) => {
         if (done) return [node];
         if (node.type === "text" && node.text?.includes(target) && !node.marks?.some((mark) => mark.type === "annotation")) {
+          const free = (at: number) => !(node.notes ?? []).some((note) => at < note.at + note.length && note.at < at + target.length);
+          let at = node.text.indexOf(target);
+          while (at >= 0 && !free(at)) at = node.text.indexOf(target, at + 1);
+          if (at < 0) return [node];
           done = true;
-          const at = node.text.indexOf(target);
+          // ANNOT-1: inside the text's marks, so a highlight or a size around the words stays one piece. A link can't
+          // hold the note's button (NEST-1), so in a link the note is around the words, and cuts the link.
+          if (!node.marks?.some((mark) => mark.type === "link")) return [{ ...node, notes: [...(node.notes ?? []), { id, at, length: target.length }].sort((a, b) => a.at - b.at) }];
           const piece = (text: string, marks = node.marks) => (text === "" ? [] : [{ ...node, text, ...(marks ? { marks } : {}) }]);
           return [...piece(node.text.slice(0, at)), ...piece(target, [{ type: "annotation", attrs: { note: id } }, ...(node.marks ?? [])]), ...piece(node.text.slice(at + target.length))];
         }
@@ -55,83 +63,191 @@ export function annotate(content: RichTextNode[], annotations: readonly RichText
   return { content: nodes, placed };
 }
 
-function Text(props: { node: RichTextNode; depth: number; skip?: number; parts?: AnnotationParts }): JSX.Element {
-  const mark = () => (props.depth === props.skip ? { type: "skipped" } : props.node.marks?.[props.depth]);
-  const rest = () => <Text node={props.node} depth={props.depth + 1} skip={props.skip} parts={props.parts} />;
-  // A link's text color is the link's own, as Quill writes it (<a style="color: …">): the link changes color on hover
-  // and focus itself, and draws its underline in it.
-  const linkColor = () => {
-    const at = props.node.marks?.findIndex((each, index) => index > props.depth && each.type === "textColor") ?? -1;
-    return at >= 0 && designMarkCss(props.node.marks![at]!) ? at : -1;
+/** A note's words where they stand: pressing them presses the note's button, through the label. */
+function Note(props: { id: string; parts?: AnnotationParts; children: JSX.Element }): JSX.Element {
+  return (
+    <label class="cms-annotation" for={`${props.id}-open`}>
+      <span class="cms-annotation-text">{props.children}</span>
+      <button type="button" id={`${props.id}-open`} class="cms-annotation-open" popovertarget={props.id} aria-haspopup="dialog">
+        {props.parts?.trigger?.()}
+      </button>
+    </label>
+  );
+}
+
+/** A text's words with its notes in them, inside all of its marks (ANNOT-1). */
+function Noted(props: { node: RichTextNode; parts?: AnnotationParts }): JSX.Element {
+  const pieces = () => {
+    const text = props.node.text ?? "";
+    const out: { text: string; note?: string }[] = [];
+    let from = 0;
+    for (const note of props.node.notes ?? []) {
+      if (note.at > from) out.push({ text: text.slice(from, note.at) });
+      out.push({ text: text.slice(note.at, note.at + note.length), note: note.id });
+      from = note.at + note.length;
+    }
+    if (from < text.length) out.push({ text: text.slice(from) });
+    return out;
   };
+  return (
+    <For each={pieces()}>
+      {(piece) => (
+        <Show when={piece.note} fallback={piece.text}>
+          <Note id={piece.note!} parts={props.parts}>
+            {piece.text}
+          </Note>
+        </Show>
+      )}
+    </For>
+  );
+}
+
+type Mark = NonNullable<RichTextNode["marks"]>[number];
+type Inline = { node: RichTextNode } | { mark: Mark; color?: Mark; children: Inline[] };
+const sameMark = (a: Mark, b: Mark) => a.type === b.type && JSON.stringify(a.attrs ?? {}) === JSON.stringify(b.attrs ?? {});
+const carries = (node: RichTextNode, mark: Mark) => node.type === "text" && (node.marks?.some((each) => sameMark(each, mark)) ?? false);
+const linked = (node: RichTextNode) => node.marks?.some((mark) => mark.type === "link") ?? false;
+const noted = (node: RichTextNode) => node.marks?.some((mark) => mark.type === "annotation") ?? false;
+
+/**
+ * Inline content as nested marks, each opened once over the longest run of neighbours that carry it, as live's HTML
+ * has it: a highlight or a size around a link, a note or a change of weight stays one piece (ANNOT-1). A note's own mark
+ * comes first, so it is never inside a link (NEST-1); a color never wraps a link, which draws its color on itself.
+ */
+export function inlineGroups(nodes: readonly RichTextNode[]): Inline[] {
+  const out: Inline[] = [];
+  let at = 0;
+  while (at < nodes.length) {
+    const node = nodes[at]!;
+    const marks = (node.type === "text" ? (node.marks ?? []) : []).filter((mark) => !(mark.type === "textColor" && linked(node)));
+    if (marks.length === 0) {
+      out.push({ node });
+      at += 1;
+      continue;
+    }
+    const note = marks.find((mark) => mark.type === "annotation");
+    let best = note ?? marks[0]!;
+    let end = at + 1;
+    if (!note) {
+      for (const mark of marks) {
+        let next = at + 1;
+        while (next < nodes.length && carries(nodes[next]!, mark) && !(mark.type === "textColor" && linked(nodes[next]!)) && !(mark.type === "link" && noted(nodes[next]!))) next += 1;
+        if (next > end) [best, end] = [mark, next];
+      }
+    }
+    const run = nodes.slice(at, end).map((each) => ({ ...each, marks: each.marks!.filter((mark) => !sameMark(mark, best)) }));
+    let color: Mark | undefined;
+    if (best.type === "link") {
+      color = run[0]!.marks.find((mark) => mark.type === "textColor" && designMarkCss(mark));
+      if (color && run.every((each) => carries(each, color!))) for (const each of run) each.marks = each.marks.filter((mark) => !sameMark(mark, color!));
+      else color = undefined;
+    }
+    out.push({ mark: best, color, children: inlineGroups(run) });
+    at = end;
+  }
+  return out;
+}
+
+/** One mark's element around what it holds. */
+function Marked(props: { mark: Mark; color?: Mark; parts?: AnnotationParts; children: JSX.Element }): JSX.Element {
   // A link to a page that can't be read, or to somewhere unsafe, is shown as plain text.
   const href = () => {
-    const to = mark()?.attrs?.href;
+    const to = props.mark.attrs?.href;
     if (!to || !safeHref(to)) return undefined;
     return ruledHref(to);
   };
   return (
-    <Switch fallback={rest()}>
-      <Match when={!mark()}>{props.node.text}</Match>
+    <Switch fallback={props.children}>
       {/* The words stay in the line, wrapping as text does; pressing them presses the note's button, through the label. */}
-      <Match when={mark()?.type === "annotation" && mark()?.attrs?.note}>
-        <label class="cms-annotation" for={`${mark()!.attrs!.note}-open`}>
-          <span class="cms-annotation-text">{rest()}</span>
-          <button type="button" id={`${mark()!.attrs!.note}-open`} class="cms-annotation-open" popovertarget={mark()!.attrs!.note} aria-haspopup="dialog">
-            {props.parts?.trigger?.()}
-          </button>
-        </label>
+      <Match when={props.mark.type === "annotation" && props.mark.attrs?.note}>
+        <Note id={props.mark.attrs!.note!} parts={props.parts}>
+          {props.children}
+        </Note>
       </Match>
-      <Match when={mark()?.type === "bold"}>
-        <strong>{rest()}</strong>
+      <Match when={props.mark.type === "bold"}>
+        <strong>{props.children}</strong>
       </Match>
-      <Match when={mark()?.type === "italic"}>
-        <em>{rest()}</em>
+      <Match when={props.mark.type === "italic"}>
+        <em>{props.children}</em>
       </Match>
-      <Match when={mark()?.type === "code"}>
-        <code>{rest()}</code>
+      <Match when={props.mark.type === "code"}>
+        <code>{props.children}</code>
       </Match>
-      <Match when={mark()?.type === "strike"}>
-        <s>{rest()}</s>
+      <Match when={props.mark.type === "strike"}>
+        <s>{props.children}</s>
       </Match>
-      <Match when={mark()?.type === "link" && href() && linkColor() >= 0}>
-        <a href={href()} style={designMarkCss(props.node.marks![linkColor()]!)} data-legacy={props.node.marks![linkColor()]!.attrs?.legacy ? "" : undefined}>
-          <Text node={props.node} depth={props.depth + 1} skip={linkColor()} parts={props.parts} />
+      {/* A link's text color is the link's own, as Quill writes it (<a style="color: …">): the link changes color on hover
+          and focus itself, and draws its underline in it. */}
+      <Match when={props.mark.type === "link" && href() && props.color}>
+        <a href={href()} style={designMarkCss(props.color!)} data-legacy={props.color!.attrs?.legacy ? "" : undefined}>
+          {props.children}
         </a>
       </Match>
-      <Match when={mark()?.type === "link" && href()}>
-        <a href={href()}>{rest()}</a>
+      <Match when={props.mark.type === "link" && href()}>
+        <a href={href()}>{props.children}</a>
       </Match>
-      <Match when={mark()?.type === "underline"}>
-        <u>{rest()}</u>
+      <Match when={props.mark.type === "underline"}>
+        <u>{props.children}</u>
       </Match>
-      <Match when={mark()?.type === "superscript"}>
-        <sup>{rest()}</sup>
+      <Match when={props.mark.type === "superscript"}>
+        <sup>{props.children}</sup>
       </Match>
-      <Match when={mark()?.type === "subscript"}>
-        <sub>{rest()}</sub>
+      <Match when={props.mark.type === "subscript"}>
+        <sub>{props.children}</sub>
       </Match>
       {/* Colors, highlights and sizes come from the design tokens' custom properties. An imported value outside them is kept, and marked as legacy. */}
-      <Match when={(mark()?.type === "highlight" || mark()?.type === "highlightTheme") && designMarkCss(mark()!)}>
-        <mark style={designMarkCss(mark()!)} data-legacy={mark()?.attrs?.legacy ? "" : undefined} data-highlight-theme={mark()?.attrs?.theme}>
-          {rest()}
+      <Match when={(props.mark.type === "highlight" || props.mark.type === "highlightTheme") && designMarkCss(props.mark)}>
+        <mark style={designMarkCss(props.mark)} data-legacy={props.mark.attrs?.legacy ? "" : undefined} data-highlight-theme={props.mark.attrs?.theme}>
+          {props.children}
         </mark>
       </Match>
-      <Match when={designMarkCss(mark()!)}>
-        <span style={designMarkCss(mark()!)} data-legacy={mark()?.attrs?.legacy ? "" : undefined}>
-          {rest()}
+      <Match when={designMarkCss(props.mark)}>
+        <span style={designMarkCss(props.mark)} data-legacy={props.mark.attrs?.legacy ? "" : undefined}>
+          {props.children}
         </span>
       </Match>
     </Switch>
   );
 }
 
-function Nodes(props: { content: RichTextNode[] | undefined; sizes?: string; parts?: AnnotationParts }): JSX.Element {
+function Inlines(props: { items: Inline[]; sizes?: string; parts?: AnnotationParts }): JSX.Element {
   // By position, so text that changes while it is edited updates the elements that are there.
   return (
-    <For each={props.content ?? []} keyed={false}>
-      {(node) => <Node node={node()} sizes={props.sizes} parts={props.parts} />}
+    <For each={props.items} keyed={false}>
+      {(item) => <InlineItem item={item()} sizes={props.sizes} parts={props.parts} />}
     </For>
+  );
+}
+
+function InlineItem(props: { item: Inline; sizes?: string; parts?: AnnotationParts }): JSX.Element {
+  const group = () => ("mark" in props.item ? props.item : undefined);
+  const node = () => ("node" in props.item ? props.item.node : undefined);
+  return (
+    <Show
+      when={group()}
+      fallback={
+        <Show when={node()?.type === "text"} fallback={<Node node={node()!} sizes={props.sizes} parts={props.parts} />}>
+          <Show when={node()!.notes?.length} fallback={node()!.text}>
+            <Noted node={node()!} parts={props.parts} />
+          </Show>
+        </Show>
+      }
+    >
+      <Marked mark={group()!.mark} color={group()!.color} parts={props.parts}>
+        <Inlines items={group()!.children} sizes={props.sizes} parts={props.parts} />
+      </Marked>
+    </Show>
+  );
+}
+
+function Nodes(props: { content: RichTextNode[] | undefined; sizes?: string; parts?: AnnotationParts }): JSX.Element {
+  const inline = createMemo(() => (props.content ?? []).some((node) => node.type === "text"));
+  const items = createMemo(() => (inline() ? inlineGroups((props.content ?? []).map((node) => (node.type === "text" ? { ...node, marks: drawnMarks(node.marks) } : node))) : []));
+  // By position, so text that changes while it is edited updates the elements that are there.
+  return (
+    <Show when={inline()} fallback={<For each={props.content ?? []} keyed={false}>{(node) => <Node node={node()} sizes={props.sizes} parts={props.parts} />}</For>}>
+      <Inlines items={items()} sizes={props.sizes} parts={props.parts} />
+    </Show>
   );
 }
 
@@ -156,7 +272,7 @@ function Node(props: { node: RichTextNode; sizes?: string; parts?: AnnotationPar
   return (
     <Switch>
       <Match when={is("text")}>
-        <Text node={{ ...props.node, marks: drawnMarks(props.node.marks) }} depth={0} parts={props.parts} />
+        <Inlines items={inlineGroups([{ ...props.node, marks: drawnMarks(props.node.marks) }])} sizes={props.sizes} parts={props.parts} />
       </Match>
       <Match when={is("paragraph")}>
         <p {...indented()}>{inner()}</p>

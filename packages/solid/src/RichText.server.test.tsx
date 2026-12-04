@@ -56,3 +56,34 @@ test("an annotation marks the first place its words appear, and its note follows
   expect(html).toContain("<p>Schools that take part.</p>");
   expect(html).not.toContain("-annotation-1");
 });
+
+test("ANNOT-1: a note inside a highlight leaves the highlight one piece around it; two notes in one text both go inside; in a link the note stays outside it", () => {
+  const note = { content: [{ type: "paragraph", content: [{ type: "text", text: "A note." }] }] };
+  const marks = [{ type: "bold" }, { type: "highlight", attrs: { token: "palette.yellow.100" } }];
+  const html = renderToString(() => (
+    <div>
+      <RichText
+        doc={{ content: [{ type: "paragraph", content: [{ type: "text", text: "Tides rose in six coves and four bays.", marks }, { type: "text", text: "See the charts.", marks: [{ type: "link", attrs: { href: "/charts" } }] }] }] }}
+        annotations={[{ target: "six coves", content: note }, { target: "four bays", content: note }, { target: "charts", content: note }]}
+      />
+    </div>
+  )).replace(/<!--.*?-->/g, "");
+  expect(html.match(/<mark/g)).toHaveLength(1);
+  expect(html).toMatch(/<strong><mark[^>]*>Tides rose in <label class="cms-annotation"[^>]*><span class="cms-annotation-text">six coves<\/span><button[^>]*><\/button><\/label> and <label class="cms-annotation"[^>]*><span class="cms-annotation-text">four bays<\/span><button[^>]*><\/button><\/label>\.<\/mark><\/strong>/);
+  expect(html).toMatch(/<a href="\/charts">See the <\/a><label class="cms-annotation"[^>]*><span class="cms-annotation-text"><a href="\/charts">charts<\/a><\/span>/);
+});
+
+test("ANNOT-1: a highlight around a link and a note is one piece, as live's, with the link and the note inside it", () => {
+  const note = { content: [{ type: "paragraph", content: [{ type: "text", text: "A note." }] }] };
+  const marks = [{ type: "bold" }, { type: "highlight", attrs: { token: "palette.yellow.100" } }];
+  const html = renderToString(() => (
+    <div>
+      <RichText
+        doc={{ content: [{ type: "paragraph", content: [{ type: "text", text: "Six ", marks }, { type: "text", text: "ports", marks: [{ type: "link", attrs: { href: "/ports" } }, ...marks] }, { type: "text", text: " closed in six coves.", marks }, { type: "text", text: " After." }] }] }}
+        annotations={[{ target: "six coves", content: note }]}
+      />
+    </div>
+  )).replace(/<!--.*?-->/g, "");
+  expect(html.match(/<mark/g)).toHaveLength(1);
+  expect(html).toMatch(/<p><strong><mark[^>]*>Six <a href="\/ports">ports<\/a> closed in <label class="cms-annotation"[^>]*><span class="cms-annotation-text">six coves<\/span><button[^>]*><\/button><\/label>\.<\/mark><\/strong> After\.<\/p>/);
+});
