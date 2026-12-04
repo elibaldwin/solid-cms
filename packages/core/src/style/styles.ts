@@ -122,6 +122,34 @@ export function tokensCss(config: Config): string {
 
 type Target = { selector: string; styles: BlockStyles };
 
+const isUnset = (value: StyleValue | undefined) => value !== undefined && "raw" in value && value.raw.trim().toLowerCase() === "unset";
+
+/**
+ * A stored `unset` from a breakpoint up ends a narrower stored value there, so the component's own value applies from
+ * that width, as on a site whose widths run from wide to narrow (STORED-1): the narrower value is written for its range
+ * only, and the `unset` isn't written. An `unset` with nothing narrower to end is left as it is. States aren't touched.
+ */
+function endedByUnset(styles: BlockStyles, breakpoints: readonly { name: string; minWidth: string }[]) {
+  const until: { condition: string; property: string; value: StyleValue; below: string }[] = [];
+  const rank = (condition: string) => (condition === "" ? -1 : breakpoints.findIndex((each) => each.name === condition));
+  const plain = Object.keys(styles).filter((condition) => !parseCondition(condition).state && (condition === "" || rank(condition) >= 0)).sort((a, b) => rank(a) - rank(b));
+  const out: BlockStyles = Object.fromEntries(Object.entries(styles).map(([condition, map]) => [condition, { ...map }]));
+  for (const [index, condition] of plain.entries()) {
+    for (const [property, value] of Object.entries(styles[condition]!)) {
+      if (!isUnset(value)) continue;
+      const ended = plain.slice(0, index).filter((narrower) => property in out[narrower]! && !isUnset(out[narrower]![property]));
+      if (ended.length === 0) continue;
+      const below = breakpoints[rank(condition)]!.minWidth;
+      for (const narrower of ended) {
+        until.push({ condition: narrower, property, value: out[narrower]![property]!, below });
+        delete out[narrower]![property];
+      }
+      delete out[condition]![property];
+    }
+  }
+  return { styles: out, until };
+}
+
 /**
  * Static CSS for a list of style targets: base rules, then states, then breakpoints from narrow to wide.
  * Last come the rules that hide a target for one breakpoint's range only (from its threshold up to the next one's).
@@ -136,7 +164,16 @@ function compileTargets(config: Config, targets: readonly Target[]): string {
   const rules: string[] = [];
   const queued: { rank: number; media: string[]; rule: string }[] = [];
   const hidden: string[] = [];
-  for (const { selector, styles } of targets) {
+  for (const target of targets) {
+    const { selector } = target;
+    const { styles, until } = endedByUnset(target.styles, breakpoints);
+    for (const { condition, property, value, below } of until) {
+      const { breakpoint } = parseCondition(condition);
+      const at = breakpoints.findIndex((candidate) => candidate.name === breakpoint);
+      const media = [...(at >= 0 ? [`(min-width:${breakpoints[at]!.minWidth})`] : []), `(width<${below})`];
+      const body = declarations({ [property]: value });
+      if (body) queued.push({ rank: order(condition), media, rule: `${selector}{${body}}` });
+    }
     for (const [condition, map] of Object.entries(styles)) {
       const { breakpoint, state } = parseCondition(condition);
       const at = breakpoints.findIndex((candidate) => candidate.name === breakpoint);

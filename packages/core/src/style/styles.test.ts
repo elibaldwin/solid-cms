@@ -416,3 +416,25 @@ test("SMALL-19: a style a save would refuse is named with its reason, and never 
   expect(css).toContain("color:red");
   expect(css).not.toContain("display:none");
 });
+
+test("STORED-1: a stored unset from a breakpoint up ends the narrower value there, so the component's own value applies", () => {
+  const block: Block = {
+    id: "a",
+    type: "Box",
+    props: {},
+    styles: {
+      "": { "padding-bottom": { raw: "1.25rem" }, "flex-direction": { raw: "column" }, color: { raw: "red" } },
+      md: { "padding-bottom": { raw: "unset" } },
+      lg: { "flex-direction": { raw: "unset" }, "margin-top": { raw: "unset" } },
+    },
+  };
+  expect(blocksCss(make(), [block])).toBe(
+    [
+      "@media (width<768px){.c-a{padding-bottom:1.25rem}}",
+      "@media (width<1024px){.c-a{flex-direction:column}}",
+      ".c-a{color:red}",
+      "@media (min-width:1024px){.c-a{margin-top:unset}}",
+    ].join(""),
+  );
+  expect(block.styles![""]!["padding-bottom"]).toEqual({ raw: "1.25rem" });
+});

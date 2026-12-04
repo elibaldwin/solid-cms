@@ -68,7 +68,8 @@ export function liveWrapperStyles(block: Block): Block["styles"] {
   const kind = directions.size === 0 ? "row" : directions.size === 1 && directions.has("column") ? "column" : undefined;
   if (!kind) return styles;
   if (kind === "column" && (!COLUMN_MEASURED.has(block.type) || conditions.some((map) => map["align-items"] && rawOf(map["align-items"]) !== "stretch"))) return styles;
-  const wrapperBox = (property: string) => WRAPPER_BOX.test(property) && !(kind === "column" && property === "align-items");
+  // A column's child fills the wrapper, so what the wrapper would draw (padding, a background) draws the same on the root.
+  const wrapperBox = (property: string) => kind === "row" && WRAPPER_BOX.test(property);
   if (conditions.some((map) => Object.entries(map).some(([property, value]) => wrapperBox(property) && !DRAWS_NOTHING.test(rawOf(value) ?? "")))) return styles;
   const at = (want: (display: string | undefined) => boolean) => Object.entries(styles).filter(([, map]) => want(displayOf(map))).map(([condition]) => WIDTH_ORDER[condition]!);
   const hides = Math.min(...at((display) => display === "none")) < Math.max(...at((display) => display !== undefined && display.endsWith("flex")));
@@ -92,7 +93,7 @@ export function liveWrapperStyles(block: Block): Block["styles"] {
 }
 
 /**
- * What live draws on the full-width wrapper and not on the component: a block that stores one is left as it is, as
+ * What live draws on the full-width wrapper and not on the component: a row that stores one is left as it is, as
  * shrinking its root would shrink these too (a top border drawn 838 px where live's runs 1120).
  */
 const WRAPPER_BOX = /^(padding|border|background|box-shadow|outline|width|min-width|align-items|align-content|justify-content|justify-items)/;

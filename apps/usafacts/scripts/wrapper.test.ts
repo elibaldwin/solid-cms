@@ -22,8 +22,6 @@ test("MATCH-4: a stored column that stretches on a component live wraps fills th
   expect(liveWrapperStyles(block("Columns", column))).toEqual({ "": { "margin-top": raw("20px") } });
   const centred = { "": { display: raw("flex"), "flex-direction": raw("column"), "align-items": raw("center") } };
   expect(liveWrapperStyles(block("Columns", centred))).toBe(centred);
-  const padded = { "": { display: raw("flex"), "flex-direction": raw("column"), "padding-top": raw("20px") } };
-  expect(liveWrapperStyles(block("Columns", padded))).toBe(padded);
   expect(liveWrapperStyles(block("RichText", column))).toBe(column);
 });
 
@@ -60,4 +58,17 @@ test("CSS-1: View all styles shows a block's styles as stored, and as this site 
   const callout: Block = { id: "co", type: "Callout", props: {}, styles: { "": { padding: { raw: "32px" } } } };
   expect(blockStylesCss(config, callout).own).toBe(".c-co{padding:32px}");
   expect(blockStylesCss(config, callout, { emitted: true }).own).toBe("");
+});
+
+test("STORED-1: a stored column on columns live wraps leaves the columns their own row, and keeps the padding, background and corners the wrapper drew", () => {
+  const styles = {
+    "": { display: raw("flex"), "flex-direction": raw("column"), "padding-top": raw("1rem"), "padding-bottom": raw("1.25rem"), "background-color": { token: "palette.grey.20" }, "border-radius": raw("12px") },
+    md: { "padding-bottom": raw("1rem") },
+  };
+  expect(liveWrapperStyles(block("Columns", styles))).toEqual({
+    "": { "padding-top": raw("1rem"), "padding-bottom": raw("1.25rem"), "background-color": { token: "palette.grey.20" }, "border-radius": raw("12px") },
+    md: { "padding-bottom": raw("1rem") },
+  });
+  const row = { "": { display: raw("flex"), "padding-top": raw("20px") } };
+  expect(liveWrapperStyles(block("RichText", row))).toBe(row);
 });
