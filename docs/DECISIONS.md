@@ -220,6 +220,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0212 — The site's stylesheet is one file at an address with its hash](#0212--the-sites-stylesheet-is-one-file-at-an-address-with-its-hash) | active. 2026-12-03. CSSFILE-1 to CSSFILE-4 (v10's M74) |
 | [0213 — A large value is derived once, from a plain copy](#0213--a-large-value-is-derived-once-from-a-plain-copy) | active. 2026-12-03. WIDE-1 (v10's M75) |
 | [0214 — A JSON field is followed as a whole](#0214--a-json-field-is-followed-as-a-whole) | active. 2026-12-03. WIDE-2 (v10's M76) |
+| [0215 — A spotlight's chart is an island inside a static card](#0215--a-spotlights-chart-is-an-island-inside-a-static-card) | active. 2026-12-03. SPOT-1 (v10's M77) |
+| [0216 — Marks are drawn in a fixed order, and a theme's highlight stands for a plain one](#0216--marks-are-drawn-in-a-fixed-order-and-a-themes-highlight-stands-for-a-plain-one) | active. 2026-12-03. MARK-1 (v10's M77) |
 
 <!-- /index -->
 
@@ -2878,3 +2880,36 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - A field kind that holds JSON-like data but isn't `json` is still followed by `deep`.
   - Tested in the reference app's json-field.spec (WIDE-2).
 
+## 0215 — A spotlight's chart is an island inside a static card
+
+**Status:** active. 2026-12-03. SPOT-1 (v10's M77).
+
+- **Context:**
+  - A spotlight card drew only a picture: a Flourish chart, by id or embed, drew nothing, and a Datawrapper chart its still image. On /elections three of four cards were empty.
+  - Live draws the picked chart in every card, scaled into the pane at a fixed height, with pointer events off. A chart wins over the card's picture.
+  - The card is otherwise static: a link with words.
+- **Decision:**
+  - The chart is `ScaledChart` (the featured visualization's piece, IMP-9) at the pane's fixed height, made an island on its own with `PageIsland` (`ChartIsland` in `pageIslands.tsx`). The card around it stays server-drawn, with no script.
+  - A Flourish chart by id is drawn with the Live API, from `base_visualisation_id`, as live draws it. It waits until it is within 600 px of the viewport, as the other charts do.
+  - The card's grid is a span inside the link, so a block's own `display`, which lands on the link, can't undo it.
+- **Consequences:**
+  - /elections gains four charts. At load in a 1280 by 900 window the first is near enough to start; the others wait.
+  - The island's own script is about 15 KB gzip; the Live API library (25 KB gzip) comes from this site's host only when a chart by id nears.
+  - The featured visualization's chart by id is now drawn with the Live API too.
+  - Tested in usafacts' tiles.spec (SPOT-1).
+
+## 0216 — Marks are drawn in a fixed order, and a theme's highlight stands for a plain one
+
+**Status:** active. 2026-12-03. MARK-1 (v10's M77).
+
+- **Context:**
+  - The stored run's marks were highlight, highlightTheme, textSize, and they were nested in that order, so the highlight band was the line's height and not the text's.
+  - Live nests the highlight inside the size span, and keeps only the theme's color.
+  - Quill writes a theme's own color inline beside `data-highlight-theme`; the import made a mark of each.
+- **Decision:**
+  - The page draws a run's marks in a fixed order (`drawnMarks` in `@cms/core/richtext`): the theme's highlight and then a plain one innermost, the rest as stored. A run with a theme drops a plain highlight.
+  - The rich text field nests marks by its schema's order: size and color, then the theme, then the plain highlight. Inside a theme a plain highlight draws no color (`--cms-under-theme`), since the field keeps the marks as stored.
+  - The import takes a theme alone and leaves out the color beside it.
+- **Consequences:**
+  - Stored pairs in cms_usafacts stay until its next re-import and draw one highlight meanwhile.
+  - Tested in core's richtext.test, richtext's design.test, import-builder's richtext.test and usafacts' tiles.spec (MARK-1).

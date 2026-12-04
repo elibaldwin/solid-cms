@@ -1681,3 +1681,32 @@ PICK-3, measured the same way on both sides:
 - **What the owner saw:** the text was already on one baseline. The last word's underline, drawn inside its flex box, sat 1.6 px above the first word's, and the underline stopped for 8 px between the words and before the chevron.
 - **After:** within 0.1 px of live's in every row.
 
+## v10 — M77: the elections page's spotlights, highlights and title (2026-12-03)
+
+Measured the same way on both sides:
+- **Live:** the kept copies of live's elections and crash course pages, replayed offline from their recordings, nothing asked of usafacts.org.
+- **Ours:** the same pages on :4600, every other host replayed from live's recording.
+- **How:** a headless Chrome. Live at 1280 px wide, ours at 1295, so both pages are 1280 wide inside the scrollbar's gutter.
+- **Units:** px, page coordinates.
+
+| | Live | Ours before | Ours after |
+|---|--:|--:|--:|
+| Spotlight pane (elections) | 450.3 × 387 | 450.3 × 387 | 450.3 × 387 |
+| Chart by id, first card | 386 × 167.9 at 781.8, 1476.8 | nothing | the same as live |
+| Chart by id, second card | 294.2 × 257 at 827.8, 1894.7 | nothing | the same as live |
+| Flourish embed | 371.3 × 278 at 789.2, 3664.1 | nothing | the same as live |
+| Datawrapper | empty in the replay | still picture | 252.7 × 257 at 848.5, 3233.1 |
+| Chart by id (crash course) | 114.4 × 257 at 917.6 | nothing | the same as live |
+| Flourish embed (crash course) | 371.3 × 278 | nothing | the same as live |
+| Spotlight pane width (crash course) | 450.3 | 401 | 450.3 |
+| Heading's highlight band | 528.1 × 75 at 522.2, 1098.3 | 528.4 × 24 at 1139.3, two marks | 528.4 × 75 at 522.4, 1098.3, one |
+| Second highlight | 183.1 × 75 at 591.5, 2888.7 | | 183.2 × 75 at 591.8, 2888.7 |
+| Third highlight, width at x, y | 197.1 at 323.8, 4351.1 | | 197.2 at 323.9, 4351.1 |
+| Fourth highlight, width at x, y | 298.8 at 314.2, 5599.4 | | 299 at 314.3, 5599.4 |
+| Basic header's title column | 822 | 790 | 822 |
+| Answer title, Rhode Island | 704 | 704 | 704 |
+
+- **Highlight:** padding 0 4 px, rgb(255, 179, 215), inside the 64 px size span, on both sides.
+- **Heading:** live's h2 is 16/24 px and ours 20 px/normal; both boxes are 70.4 tall, so nothing drawn differs.
+- **Answer title:** both break in the same place at an equal page width; the difference seen before was the headless gutter.
+- **Cost on /elections:** before, the four cards were pictures. After, at load in a 1280 by 900 window, the first chart (top at 1422, inside the 600 px margin) makes 9 requests to chart hosts; the second 6 more as it nears, the embed and the Datawrapper 1 each. The island's script is about 15 KB gzip in the production build, and the Live API library 25 KB, on demand.
