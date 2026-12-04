@@ -1,13 +1,6 @@
 import { expect, test } from "bun:test";
-import { PLACE_MATCH, placeBlock, placeKinds, placeSections, type Place } from "../src/components/answer/places";
-import { withoutRepeats } from "../src/finish";
-
-// The search as the page runs it: the same source the picker's script carries, evaluated as the page evaluates it.
-// oxlint-disable-next-line typescript/no-implied-eval -- the page's own script is what is under test.
-const { rankPlaces, decodePlaces } = new Function(`${PLACE_MATCH}; return { rankPlaces, decodePlaces };`)() as {
-  rankPlaces: (places: unknown[], query: string) => { label: string; href: string }[];
-  decodePlaces: (block: unknown) => { label: string; href: string; sub: string }[];
-};
+import { decodePlaces, rankPlaces } from "../src/components/answer/match";
+import { placeBlock, placeKinds, placeSections, type Place, type PlaceBlock } from "../src/components/answer/places";
 
 // Invented places, as a question's sibling pages are read.
 const Q = "/answers/how-deep-is-the-snow";
@@ -39,7 +32,7 @@ const siblings = {
 };
 const top = { items: siblings.items.filter((each) => /los-angeles-county|cook-county/.test(each.path!)) };
 const block = placeBlock(siblings)!;
-const places = decodePlaces(JSON.parse(JSON.stringify(block)));
+const places = decodePlaces(JSON.parse(JSON.stringify(block)) as PlaceBlock);
 const labels = (query: string) => rankPlaces(places, query).map((each) => each.label);
 
 test("PLACES-2: the picker's search finds a place by its names, subtitle and other names, forgiving case, accents and a near miss, names first and a word's start above its middle", () => {
@@ -98,7 +91,3 @@ test("PLACES-1: the first list holds, for each kind in the live order, its top p
   expect(placeKinds(siblings)).toBe("state, county, or metro area");
 });
 
-test("PLACES-6: a page carries the question's places and the picker's script once, however many pickers draw them", () => {
-  const page = '<body><script data-once="a">1</script><p>x</p><script type="application/json" data-once="a">1</script><script data-once="b">2</script></body>';
-  expect(withoutRepeats(page)).toBe('<body><script data-once="a">1</script><p>x</p><script data-once="b">2</script></body>');
-});

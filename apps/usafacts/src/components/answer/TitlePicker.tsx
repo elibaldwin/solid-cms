@@ -1,8 +1,12 @@
+import { PageIsland, shared } from "@cms/solid";
 import type { JSX } from "@solidjs/web";
 import { createUniqueId, For, Show } from "solid-js";
 import { Icon } from "../../icons/Icon";
-import { PICKER_SCRIPT, scriptJson, type PlaceBlock } from "./places";
-import { Panel } from "../modal/Panel";
+import { islands } from "../../islands";
+import type { PickMissing } from "./Picker";
+import type { PlaceBlock } from "./places";
+
+export type { PickMissing } from "./Picker";
 
 /** A choice in a picker's list: the name its row shows, its page, and a line under the name. */
 export interface PickItem {
@@ -16,11 +20,6 @@ export interface PickGroup {
   items: PickItem[];
   total?: number;
   open?: boolean;
-}
-/** What the panel says when nothing matches: its first words, set apart, and the rest. */
-export interface PickMissing {
-  lead: string;
-  rest: string;
 }
 
 /** The stored title around its picked part, the span the site marks `page-selector`, as text. */
@@ -82,69 +81,38 @@ export function PickerPanel(props: { groups: readonly PickGroup[]; label: string
   );
 }
 
-const hashOf = (text: string) => {
-  let hash = 0;
-  for (let at = 0; at < text.length; at++) hash = (Math.imul(hash, 31) + text.charCodeAt(at)) | 0;
-  return (hash >>> 0).toString(36);
-};
+const DEFAULT_MISSING: PickMissing = { lead: "Sorry, nothing in this list matches", rest: ". Try another name." };
 
 /**
- * The live picker's dialog (picker-search-modal.tsx): the left panel, its close ring, back and search, and the list.
- * The title's picker and the location card open the same one. With script, typing in its field (PLACES-2) draws a row
- * for each match, from the question's places (`places`) or, in a short list, from its own rows; without script the
- * field isn't offered (PLACES-4). A page carries the places and the script once.
+ * The live picker's dialog (picker-search-modal.tsx), which the title's picker and the location card open: the Picker
+ * island (ISLAND-3), its first list drawn here as its static children, and the question's places given to it as a
+ * value the page holds once, however many pickers draw them (ISLAND-2).
  */
 export function PickerSheet(props: { id: string; groups: readonly PickGroup[]; label: string; current?: string; hint?: string; places?: PlaceBlock; missing?: PickMissing; motion?: "seo" }): JSX.Element {
-  const data = () => (props.places ? scriptJson(props.places) : undefined);
-  const dataId = () => (data() ? `uf-places-${hashOf(data()!)}` : undefined);
-  const missing = () => props.missing ?? { lead: "Sorry, nothing in this list matches", rest: ". Try another name." };
+  const values = {
+    get id() {
+      return props.id;
+    },
+    get label() {
+      return props.label;
+    },
+    get hint() {
+      return props.hint || searchHint(props.groups);
+    },
+    get places() {
+      return props.places ? shared("places", props.places) : undefined;
+    },
+    get missing() {
+      return props.missing ?? DEFAULT_MISSING;
+    },
+    get motion() {
+      return props.motion;
+    },
+  };
   return (
-    <Panel id={props.id} side="left" class="uf-picker-sheet" headClass="uf-picker-head" label={props.label} data-places={dataId()} data-motion={props.motion}>
-      <div class="uf-picker-top">
-        <button type="button" class="uf-picker-back" command="close" commandfor={props.id} aria-label="Back">
-          <Icon name="arrow-left-22" />
-        </button>
-        <label class="uf-picker-search" data-script-only hidden>
-          <Icon name="search-22" />
-          <input class="body-md" type="text" size={1} placeholder={props.hint || searchHint(props.groups)} aria-label="Search" autocomplete="off" />
-        </label>
-      </div>
-      <div class="uf-modal-main">
-        <div class="uf-modal-body uf-picker-body">
-          <PickerPanel groups={props.groups} label={props.label} current={props.current} />
-          <div class="uf-picker-results" hidden>
-            <nav class="uf-picker-panel body-md" aria-label="Matches">
-              <ul />
-            </nav>
-            <p class="uf-picker-overflow body-sm" data-rest=" more match. Type more of the name to narrow the list." hidden />
-            <p class="uf-picker-none body-sm" hidden>
-              <Icon name="globe-16" />
-              <span>
-                <span class="uf-picker-note-lead">{missing().lead}</span>
-                {missing().rest}
-              </span>
-            </p>
-          </div>
-          <ul class="uf-picker-model" hidden>
-            <li>
-              <a href={props.groups[0]?.items[0]?.path ?? "/"}>
-                <span class="uf-picker-name">
-                  <span class="uf-picker-label" />
-                  <span class="uf-picker-sub body-sm" />
-                </span>
-                <Icon name="arrow-right-16" class="uf-picker-go" />
-              </a>
-            </li>
-          </ul>
-        </div>
-      </div>
-      <Show when={data()}>
-        {/* oxlint-disable-next-line solid/no-innerhtml -- JSON with <, > and & escaped. */}
-        <script type="application/json" id={dataId()} data-once={dataId()} innerHTML={data()} />
-      </Show>
-      {/* oxlint-disable-next-line solid/no-innerhtml -- the app's own script. */}
-      <script data-once="uf-picker-script" innerHTML={PICKER_SCRIPT} />
-    </Panel>
+    <PageIsland id={props.id} type="Picker" impl={islands.Picker as never} props={values}>
+      <PickerPanel groups={props.groups} label={props.label} current={props.current} />
+    </PageIsland>
   );
 }
 

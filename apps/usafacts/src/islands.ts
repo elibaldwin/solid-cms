@@ -37,4 +37,6 @@ export const islands = {
   Archive: lazy(() => import("./components/parts/Archive")),
   FeaturedVisualization: lazy(() => import("./components/cards/FeaturedVisualization")),
   InteractiveChartWrapper: lazy(() => import("./components/charts/InteractiveChartWrapper")),
+  // The pickers' sheet, drawn by the answer and explainer titles and the location card (ISLAND-3).
+  Picker: lazy(() => import("./components/answer/Picker")),
 };

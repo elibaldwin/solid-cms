@@ -24,7 +24,8 @@ const pages: { name: string; path: string | undefined }[] = [
   { name: "Home", path: "/" },
   { name: "An answer (Rhode Island, unemployment)", path: await first(`select path from ${answers} where stage = 'published' and path like '%unemployment%' and path like '%/rhode-island' order by length(path), path limit 1`) },
   { name: "An answer of the largest question", path: await first(`select path from ${answers} where stage = 'published' and question = (select question from ${answers} where stage = 'published' group by question order by count(*) desc limit 1) order by path limit 1`) },
-  { name: "An answer with a picker and no island", path: await first(`select path from ${answers} p where stage = 'published' and title_html like '%page-selector%' and not blocks @? '$.** ? (@.type == "FlourishLive" || @.type == "InlineNewsletter" || @.type == "InlineNewsletterCollapsed" || @.type == "AnalyticsVideo" || @.type == "Quiz" || @.type == "ArticleNewsletterAsk" || @.type == "Flourish" || @.type == "Datawrapper" || @.type == "Fragment" || @.type == "AutoplayCarousel" || @.type == "Answer Card" || @.type == "Flourish Embed")' and (select count(*) > 1 from ${answers} q where q.stage = 'published' and q.question = p.question) order by path limit 1`) },
+  // One of the 1,496 answers with a picker and, before M73, no island (ISLAND-4's count).
+  { name: "An answer that had no island (Adair County, IA, subsidized housing)", path: "/answers/how-many-people-live-in-subsidized-housing/county/adair-county-ia" },
   { name: "An explainer with a picker", path: await first(`select path from "cms_t_explanser-page" where stage = 'published' and title_picker = 'agency' and title_html like '%page-selector%' order by path limit 1`) },
   { name: "Sign-up", path: "/signup" },
   { name: "A tag index", path: await first(`select path from "cms_t_tag-index-page" where stage = 'published' order by path limit 1`) },
