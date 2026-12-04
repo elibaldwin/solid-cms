@@ -914,6 +914,8 @@ Found at the look at M71's end, not by the owner. On `/signup` the archives for 
 
 Now SAME-4, in M73, which changes the archives anyway (ISLAND-5).
 
+Settled in M73 (SAME-4, closed 2026-12-03): the seven archives are in the same state on the page and in the preview.
+
 ## 78. The stylesheet sent with every page (2026-12-03)
 
 From the page-weight look of issue 75: every page carries the site's whole stylesheet inline (259 kB, about 40 kB compressed, 46 source files, none over 26 kB), and with no client routing each page a reader opens sends it again. Asked what was next, then: "what are your thoughts on the different possible approaches for reducing css size? let's discuss".
