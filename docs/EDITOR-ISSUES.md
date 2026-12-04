@@ -1078,3 +1078,16 @@ Read from the page in the owner's browser pane at 1918 wide.
 - Ours has the column only for the first status of an answer page with a banner (answer.css). The block is on 7 basic pages and 31,739 answer pages.
 
 Section 3.40 (v10.50): STATUS-1, with M80.
+
+## 92. A table's two-word name underlined under its first word only (2026-12-04)
+
+The owner, of `/answers/how-long-do-people-wait-for-subsidized-housing/state/kentucky` on :4600, with the link "New York" in `th.uf-table-name` selected and a capture of rows 4 to 6 ("New Jersey", "New York", "Connecticut"): "these links to sibling pages within tables seem to render incorrectly when the state name is more than one word"
+
+Read from the page in the owner's browser pane, and from live's kept copy of the same answer for Wyoming, replayed.
+
+- `Table.tsx` draws a name as its first words, a no-break space, and its last word in `span.uf-table-last`, which is `inline-flex` (table.css), as live's table does. The link's underline doesn't pass into an `inline-flex` box, so the last word has none: the span computes `text-decoration-line: none`.
+- Live's span is `inline-flex` too and carries an underline of its own (it computes `underline`), so the whole name is underlined.
+- A name of one word is right on both sides: the word is outside the span, which is empty. The link's box is the same on both sides (New York 70 by 28.2, New Hampshire 111.2 by 28.2).
+- 13 of the 52 names in this table have two words or more.
+
+Section 3.41 (v10.53): TLINK-1, with M80.
