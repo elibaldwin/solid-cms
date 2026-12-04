@@ -222,18 +222,23 @@ const table = (type: string) => quote(`cms_t_${type.replace(/[A-Z]/g, (letter) =
   const probe = join(app, "src/schema/components.ts");
   const uri = `file://${probe}`;
   const text = await Bun.file(probe).text();
-  const position = (offset: number) => {
-    const before = text.slice(0, offset).split("\n");
+  // The list names each component; their fields are in each block's folder, and the placeholders' in one file.
+  const fieldsProbe = join(app, "src/blocks/placeholders/placeholders.ts");
+  const fieldsUri = `file://${fieldsProbe}`;
+  const fieldsText = await Bun.file(fieldsProbe).text();
+  const position = (offset: number, source = text) => {
+    const before = source.slice(0, offset).split("\n");
     return { line: before.length - 1, character: before.at(-1)!.length };
   };
   await request("initialize", { processId: process.pid, rootUri: `file://${app}`, capabilities: {} });
   send({ method: "initialized", params: {} });
   send({ method: "textDocument/didOpen", params: { textDocument: { uri, languageId: "typescript", version: 1, text } } });
-  const completionAt = position(text.lastIndexOf("f.text(") + 2);
+  send({ method: "textDocument/didOpen", params: { textDocument: { uri: fieldsUri, languageId: "typescript", version: 1, text: fieldsText } } });
+  const completionAt = position(fieldsText.lastIndexOf("f.text(") + 2, fieldsText);
   const hoverAt = position(text.indexOf("export const components") + 15);
   const first = await time(() => request("textDocument/hover", { textDocument: { uri }, position: hoverAt }));
   const completions: number[] = [];
-  for (let run = 0; run < 5; run++) completions.push((await time(() => request("textDocument/completion", { textDocument: { uri }, position: completionAt }))).ms);
+  for (let run = 0; run < 5; run++) completions.push((await time(() => request("textDocument/completion", { textDocument: { uri: fieldsUri }, position: completionAt }))).ms);
   const hover: number[] = [];
   for (let run = 0; run < 5; run++) hover.push((await time(() => request("textDocument/hover", { textDocument: { uri }, position: hoverAt }))).ms);
   server.kill();
