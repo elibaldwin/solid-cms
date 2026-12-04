@@ -5,7 +5,7 @@ import AnalyticsVideo from "./AnalyticsVideo";
 import { publicHref } from "../../shared/links";
 import { BreadcrumbLd } from "../../head/ld";
 import { Icon } from "../../icons/Icon";
-import { LayoutGrid } from "../layout/LayoutGrid";
+import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 
 interface Crumb {
   title?: string;

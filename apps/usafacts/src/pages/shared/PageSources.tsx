@@ -6,8 +6,8 @@ import { Panel } from "../../shared/Panel";
 import { htmlDoc } from "../../shared/html-doc";
 import { publicHref, withScheme } from "../../shared/links";
 import { part } from "../../measuring/fidelity";
-import { GridItem } from "../../components/layout/GridItem";
-import { LayoutGrid } from "../../components/layout/LayoutGrid";
+import { GridItem } from "../../blocks/layout/grid-item/GridItem";
+import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 
 /** An article's own sources, as it stores them: no references (SHELL-4). */
 interface InlineSource {

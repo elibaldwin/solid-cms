@@ -61,7 +61,7 @@ export const builtInBlocks = [starter.Box, starter.Columns, starter.Image, richT
 
 /** The site's own components, from Builder: placeholders that show their props, until each has a view of its own. */
 export const imported = [
-  component(deferred(() => import("../components/answer/ABTestWrapper")), {
+  component(deferred(() => import("../blocks/layout/a-b-test-wrapper/ABTestWrapper")), {
     name: "ABTestWrapper",
     label: "A/B Test Wrapper",
     mode: "static",
@@ -76,7 +76,7 @@ export const imported = [
     },
     slots: { control: {}, variant: {} },
   }),
-  component(deferred(() => import("../components/answer/AccordionList")), {
+  component(deferred(() => import("../blocks/layout/dropdown-list/AccordionList")), {
     name: "Accordion List",
     label: "Dropdown List",
     mode: "static",
@@ -992,7 +992,7 @@ export const imported = [
       button: f.boolean({ default: true }),
     },
   }),
-  component(deferred(() => import("../components/cards/CardLockup")), {
+  component(deferred(() => import("../blocks/layout/card-lockup/CardLockup")), {
     name: "CardLockup",
     mode: "static",
     group: "Layout",
@@ -1113,7 +1113,7 @@ export const imported = [
       ),
     },
   }),
-  component(deferred(() => import("../components/answer/CollapsibleSection")), {
+  component(deferred(() => import("../blocks/layout/read-more-section/CollapsibleSection")), {
     name: "CollapsibleSection",
     label: "Read More Section",
     mode: "static",
@@ -1385,7 +1385,7 @@ export const imported = [
       submitButtonText: f.text({ default: "Submit" }),
     },
   }),
-  component(deferred(() => import("../components/answer/Divider")), {
+  component(deferred(() => import("../blocks/layout/horizontal-divider/Divider")), {
     name: "Divider",
     label: "Horizontal Divider",
     mode: "static",
@@ -1882,7 +1882,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(deferred(() => import("../components/layout/GridItem")), {
+  component(deferred(() => import("../blocks/layout/grid-item/GridItem")), {
     name: "GridItem",
     label: "Grid Item",
     mode: "static",
@@ -1934,7 +1934,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(deferred(() => import("../components/answer/Group")), {
+  component(deferred(() => import("../blocks/layout/group/Group")), {
     name: "Group",
     mode: "static",
     group: "Layout",
@@ -1955,7 +1955,7 @@ export const imported = [
       answerPage: f.ref("answer-page", { select: { title: true, path: true } }),
     },
   }),
-  component(deferred(() => import("../components/guide/GuideSectionWrapper")), {
+  component(deferred(() => import("../blocks/layout/guide-section/GuideSectionWrapper")), {
     name: "GuideSectionWrapper",
     label: "Guide Section",
     mode: "static",
@@ -1966,7 +1966,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(deferred(() => import("../components/guide/GuideTileGrid")), {
+  component(deferred(() => import("../blocks/layout/guide-tile-grid/GuideTileGrid")), {
     name: "GuideTileGrid",
     label: "Guide Tile Grid",
     mode: "static",
@@ -2494,7 +2494,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(deferred(() => import("../components/layout/LayoutGrid")), {
+  component(deferred(() => import("../blocks/layout/layout-grid/LayoutGrid")), {
     name: "LayoutGrid",
     label: "Layout Grid",
     mode: "static",
@@ -2574,7 +2574,7 @@ export const imported = [
       items: f.array(f.object({ text: f.text(), url: f.text({ label: "URL" }) })),
     },
   }),
-  component(deferred(() => import("../components/basic/LogoContainer")), {
+  component(deferred(() => import("../blocks/layout/logo-container/LogoContainer")), {
     name: "LogoContainer",
     label: "Logo Container",
     mode: "static",
@@ -2717,7 +2717,7 @@ export const imported = [
       }),
     },
   }),
-  component(deferred(() => import("../components/modal/PeakabooCollapse")), {
+  component(deferred(() => import("../blocks/layout/peakaboo-collapse/PeakabooCollapse")), {
     name: "PeakabooCollapse",
     label: "Peakaboo collapse",
     mode: "static",
@@ -3239,7 +3239,7 @@ export const imported = [
       }),
     },
   }),
-  component(deferred(() => import("../components/answer/Spacer")), {
+  component(deferred(() => import("../blocks/layout/spacer/Spacer")), {
     name: "Spacer",
     mode: "static",
     group: "Layout",
@@ -3349,7 +3349,7 @@ export const imported = [
       }),
     },
   }),
-  component(deferred(() => import("../components/parts/SymbolSkeleton")), {
+  component(deferred(() => import("../blocks/layout/symbol-skeleton/SymbolSkeleton")), {
     name: "SymbolSkeleton",
     label: "Symbol Skeleton",
     mode: "static",
@@ -3836,7 +3836,7 @@ export const imported = [
       seeAllText: f.text({ label: "See all button text", default: "See all videos" }),
     },
   }),
-  component(deferred(() => import("../components/basic/WaveyContainer")), {
+  component(deferred(() => import("../blocks/layout/wavey-container/WaveyContainer")), {
     name: "WaveyContainer",
     label: "Wavey Container",
     mode: "static",
@@ -3870,7 +3870,7 @@ export const imported = [
       initialValue: f.number(),
     },
   }),
-  component(deferred(() => import("../components/answer/Divider")), {
+  component(deferred(() => import("../blocks/layout/horizontal-divider/Divider")), {
     name: "DividerBlock",
     mode: "static",
     group: "Not registered",
@@ -3896,7 +3896,7 @@ export const imported = [
       text: f.text(),
     },
   }),
-  component(deferred(() => import("../components/article/MissingSymbol")), {
+  component(deferred(() => import("../blocks/layout/missing-symbol/MissingSymbol")), {
     name: "Missing symbol",
     mode: "static",
     group: "Builder",

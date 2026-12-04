@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { ArrowButton, useTrack } from "./track";
+import { ArrowButton, useTrack } from "../track";
 
 /**
  * Slides in a row (HOME-3), centred on the grid's middle columns from lg up, faded at either edge, with an arrow over

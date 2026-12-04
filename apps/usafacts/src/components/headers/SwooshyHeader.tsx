@@ -2,7 +2,7 @@ import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { Show } from "solid-js";
 import { SignUp } from "../newsletter/newsletter";
-import { LayoutGrid } from "../layout/LayoutGrid";
+import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 
 /**
  * A sign-up page's header: its icon, a large magenta title and its line, centred from md up, and the sign-up form under

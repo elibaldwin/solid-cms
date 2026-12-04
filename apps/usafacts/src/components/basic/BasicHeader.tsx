@@ -1,7 +1,7 @@
 import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { Show } from "solid-js";
-import { LayoutGrid } from "../layout/LayoutGrid";
+import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 
 /** A topic page's header (HOME-1): its title in magenta, what the page covers, and its icon beside them, on grey. */
 export default function BasicHeader(props: { title?: string; description?: string; image?: ImageAsset; id?: string; class?: string }) {

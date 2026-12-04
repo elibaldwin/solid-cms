@@ -1,6 +1,6 @@
 import { editable } from "@cms/solid/edit";
 import { createSignal, For, Show } from "solid-js";
-import { LayoutGrid } from "../layout/LayoutGrid";
+import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 
 export interface ContactProps {
   headline?: string;

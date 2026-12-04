@@ -1,7 +1,7 @@
 import { For, Show, createEffect, createSignal, onSettled, untrack } from "solid-js";
-import { ArrowButton } from "../layout/track";
+import { ArrowButton } from "../../blocks/layout/track";
 import { publicHref } from "../../shared/links";
-import { LayoutGrid } from "../layout/LayoutGrid";
+import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 
 interface Item {
   answerPage?: unknown;

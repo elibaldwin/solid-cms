@@ -5,7 +5,7 @@ import { Show } from "solid-js";
 import { youtubeId } from "./player";
 import { VideoStill } from "./frame";
 import { publicHref } from "../../shared/links";
-import { LayoutGrid } from "../layout/LayoutGrid";
+import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 
 /**
  * A featured video (HOME-1): its label, the still linking to its page on this site, or else to the video, then its

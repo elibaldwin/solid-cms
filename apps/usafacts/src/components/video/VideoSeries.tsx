@@ -2,11 +2,11 @@ import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
-import ArrowCarousel from "../layout/ArrowCarousel";
+import ArrowCarousel from "../../blocks/layout/arrow-carousel/ArrowCarousel";
 import { VideoStill } from "./frame";
 import { formatDate, SHORT } from "../../shared/dates";
 import { publicHref } from "../../shared/links";
-import { LayoutGrid } from "../layout/LayoutGrid";
+import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 
 interface Video {
   title?: string;

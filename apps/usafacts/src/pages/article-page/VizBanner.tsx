@@ -5,8 +5,8 @@ import Sources, { uniqueSources } from "../../components/answer/Sources";
 import FlourishFrame from "../../components/charts/FlourishFrame";
 import { part } from "../../measuring/fidelity";
 import { VIZ_HEADER_SCRIPT } from "./viz-header";
-import { GridItem } from "../../components/layout/GridItem";
-import { LayoutGrid } from "../../components/layout/LayoutGrid";
+import { GridItem } from "../../blocks/layout/grid-item/GridItem";
+import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 
 export interface VizBannerFields {
   header?: { backgroundColor?: string; bottomDivider?: { showOnMobileTablet?: boolean; showOnDesktop?: boolean; desktopWidth?: string }; bottomPadding?: { mobile?: string; desktopAndTablet?: string } };

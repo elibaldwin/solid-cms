@@ -1,8 +1,8 @@
 import { Icon } from "../icons/Icon";
 import { SEARCH_DIALOG } from "../components/search/SearchCard";
 import { Trending } from "./Trending";
-import { GridItem } from "../components/layout/GridItem";
-import { LayoutGrid } from "../components/layout/LayoutGrid";
+import { GridItem } from "../blocks/layout/grid-item/GridItem";
+import { LayoutGrid } from "../blocks/layout/layout-grid/LayoutGrid";
 import { CloseButton, FloatModal } from "../shared/Dialog";
 
 /**

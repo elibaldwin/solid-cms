@@ -1,7 +1,7 @@
 import { editable, isEditing, useSelected } from "@cms/solid/edit";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, createUniqueId, For, Show } from "solid-js";
-import { Panel } from "../../shared/Panel";
+import { Panel } from "../../../shared/Panel";
 
 interface JumpLink {
   text?: string;

@@ -8,8 +8,8 @@ import { publicHref } from "../../shared/links";
 import { BreadcrumbLd } from "../../head/ld";
 import { Icon } from "../../icons/Icon";
 import { part } from "../../measuring/fidelity";
-import { GridItem } from "../../components/layout/GridItem";
-import { LayoutGrid } from "../../components/layout/LayoutGrid";
+import { GridItem } from "../../blocks/layout/grid-item/GridItem";
+import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 
 interface Block {
   id: string;

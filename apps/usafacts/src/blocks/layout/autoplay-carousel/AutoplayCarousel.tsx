@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { For, createEffect, createSignal } from "solid-js";
-import { ArrowButton, useTrack } from "./track";
+import { ArrowButton, useTrack } from "../track";
 
 /**
  * One slide at a time (HOME-3), moving on by itself every few seconds and back to the first after the last. It stops

@@ -4,7 +4,7 @@ import { Icon } from "../../icons/Icon";
 import BasicCard from "../../components/cards/BasicCard";
 import { PageCards, shown } from "../../components/related/cards";
 import { Trending, exampleTerms, searchHref } from "../../site/Trending";
-import { LayoutGrid } from "../../components/layout/LayoutGrid";
+import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 
 interface Listed {
   total?: number;

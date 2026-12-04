@@ -5,8 +5,8 @@ import { Icon } from "../icons/Icon";
 import { socialIconName } from "../icons/set";
 import { part } from "../measuring/fidelity";
 import { InertSignUp } from "../components/newsletter/newsletter";
-import { GridItem } from "../components/layout/GridItem";
-import { LayoutGrid } from "../components/layout/LayoutGrid";
+import { GridItem } from "../blocks/layout/grid-item/GridItem";
+import { LayoutGrid } from "../blocks/layout/layout-grid/LayoutGrid";
 import { thisYear } from "../shared/dates";
 
 export interface SiteFooterProps {

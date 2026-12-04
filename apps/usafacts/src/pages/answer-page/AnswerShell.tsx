@@ -1,13 +1,13 @@
 import type { JSX } from "@solidjs/web";
 import { createMemo, Match, Show, Switch } from "solid-js";
 import AppearsIn from "./AppearsIn";
-import Spacer from "../../components/answer/Spacer";
+import Spacer from "../../blocks/layout/spacer/Spacer";
 import PageSources from "../shared/PageSources";
 import { ShellContext, type PageLink, type Shell } from "./shell";
 import { settings } from "./settings";
 import AgencyPickerTitle from "../../components/explainer/AgencyPickerTitle";
 import AnyPickerTitle from "../../components/explainer/AnyPickerTitle";
-import { LayoutGrid } from "../../components/layout/LayoutGrid";
+import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 import GeoPickerTitle from "../../components/answer/GeoPickerTitle";
 import TitleBanner, { type PageBanner } from "../shared/TitleBanner";
 import { assetOf } from "../../shared/asset";

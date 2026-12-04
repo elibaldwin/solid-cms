@@ -4,7 +4,7 @@ import { Icon } from "../../icons/Icon";
 import { publicHref } from "../../shared/links";
 import { BreadcrumbLd, currentPath } from "../../head/ld";
 import { PageCards, shown } from "../../components/related/cards";
-import { LayoutGrid } from "../../components/layout/LayoutGrid";
+import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 
 interface Category {
   name?: string;

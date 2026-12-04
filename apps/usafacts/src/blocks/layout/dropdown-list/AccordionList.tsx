@@ -1,7 +1,7 @@
 import { editable, isEditing } from "@cms/solid/edit";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { For, Show } from "solid-js";
-import { Icon } from "../../icons/Icon";
+import { Icon } from "../../../icons/Icon";
 
 interface Item {
   title?: string;

@@ -3,7 +3,7 @@ import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { flourishAddress } from "./embeds";
 import { whenShown } from "./frame";
-import { LayoutGrid } from "../layout/LayoutGrid";
+import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 
 interface Step {
   title?: string;

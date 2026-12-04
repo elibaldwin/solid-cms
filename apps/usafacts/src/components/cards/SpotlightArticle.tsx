@@ -4,7 +4,7 @@ import { Show } from "solid-js";
 import { ChartIsland } from "../../pageIslands";
 import { isDrawable, type PickedChart } from "./featured";
 import { Arrow } from "../newsletter/newsletter";
-import { LayoutGrid } from "../layout/LayoutGrid";
+import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 
 interface Page {
   title?: string;

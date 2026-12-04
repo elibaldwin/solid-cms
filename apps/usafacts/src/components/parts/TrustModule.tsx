@@ -3,7 +3,7 @@ import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { For, Show } from "solid-js";
 import { publicHref } from "../../shared/links";
 import { Icon } from "../../icons/Icon";
-import { LayoutGrid } from "../layout/LayoutGrid";
+import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 
 interface Card {
   title?: string;

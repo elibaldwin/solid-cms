@@ -2,8 +2,8 @@ import { editable, isEditing, useSelected } from "@cms/solid/edit";
 import type { JSX } from "@solidjs/web";
 import { Show, createSignal } from "solid-js";
 import { Icon } from "../../icons/Icon";
-import { ArrowButton, useTrack } from "../layout/track";
-import { LayoutGrid } from "../layout/LayoutGrid";
+import { ArrowButton, useTrack } from "../../blocks/layout/track";
+import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 
 type Track = ReturnType<typeof useTrack>;
 

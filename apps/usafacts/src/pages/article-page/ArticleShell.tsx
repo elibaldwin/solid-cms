@@ -9,8 +9,8 @@ import PageBanner, { type Crumb } from "./PageBanner";
 import PublishedDate from "./PublishedDate";
 import VizBanner, { type VizBannerFields } from "./VizBanner";
 import { part } from "../../measuring/fidelity";
-import { GridItem } from "../../components/layout/GridItem";
-import { LayoutGrid } from "../../components/layout/LayoutGrid";
+import { GridItem } from "../../blocks/layout/grid-item/GridItem";
+import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 
 interface Category {
   name?: string;

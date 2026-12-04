@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { For } from "solid-js";
-import { ArrowButton, useTrack } from "./track";
-import { LayoutGrid } from "./LayoutGrid";
+import { ArrowButton, useTrack } from "../track";
+import { LayoutGrid } from "../layout-grid/LayoutGrid";
 
 /** A grid line range as CSS takes it, or the live default. */
 const span = (value: string | undefined) => (value && /^[\s\w/-]{1,24}$/.test(value) ? value.trim() : "3 / 11");

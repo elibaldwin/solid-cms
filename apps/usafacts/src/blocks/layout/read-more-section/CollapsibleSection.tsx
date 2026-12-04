@@ -1,7 +1,7 @@
 import { editable, isEditing, useSelected } from "@cms/solid/edit";
 import type { JSX } from "@solidjs/web";
-import { lookOf } from "../button/look";
-import { Icon } from "../../icons/Icon";
+import { lookOf } from "../../../components/button/look";
+import { Icon } from "../../../icons/Icon";
 
 /**
  * Blocks hidden until the reader asks for them, the toggle under them saying which way it goes: a disclosure element,

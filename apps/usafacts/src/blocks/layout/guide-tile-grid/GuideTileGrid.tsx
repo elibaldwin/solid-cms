@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
-import { GridItem } from "../layout/GridItem";
-import { LayoutGrid } from "../layout/LayoutGrid";
+import { GridItem } from "../grid-item/GridItem";
+import { LayoutGrid } from "../layout-grid/LayoutGrid";
 
 /**
  * Guide tiles on the layout grid, as live's: one column on a phone, two from md and three from lg, each tile spanning

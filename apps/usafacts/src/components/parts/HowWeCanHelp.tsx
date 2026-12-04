@@ -6,7 +6,7 @@ import { Arrow } from "../newsletter/newsletter";
 import { publicHref } from "../../shared/links";
 import { imageOf } from "../../shared/anchor";
 import { SearchCardButton } from "../search/SearchCard";
-import { LayoutGrid } from "../layout/LayoutGrid";
+import { LayoutGrid } from "../../blocks/layout/layout-grid/LayoutGrid";
 
 interface Card {
   kind?: string;
