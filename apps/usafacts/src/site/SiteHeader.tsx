@@ -9,6 +9,7 @@ import { part } from "../measuring/fidelity";
 import { InertSignUp } from "../blocks/forms/newsletter";
 import { SEARCH_DIALOG } from "../blocks/navigation/search-card/SearchCard";
 import { SearchDialog } from "./SearchDialog";
+import { DropdownIsland } from "../shared/DropdownIsland";
 import { exampleTerms } from "./Trending";
 
 export interface SiteHeaderProps {
@@ -44,25 +45,6 @@ function AskTheData(props: { id: string }) {
     </>
   );
 }
-
-/**
- * MATCH-8: an open dropdown ("More", a chart's downloads) closes as the live ones do, on Escape (focus back on what
- * opened it) and on a press outside it. A details element does neither by itself. Written with no "<" or "&", which a text child would escape.
- */
-const DISMISS = `(function () {
-  function open() { return document.querySelector("details[data-dismiss][open]"); }
-  document.addEventListener("keydown", function (event) {
-    var more = open();
-    if (event.key !== "Escape" || !more) return;
-    more.open = false;
-    more.querySelector("summary").focus();
-  });
-  document.addEventListener("click", function (event) {
-    var more = open();
-    if (!more || more.contains(event.target)) return;
-    more.open = false;
-  });
-})();`;
 
 /**
  * MATCH-8, appendix B's "Header on scroll" (header-scroll-observer.tsx): scrolling down past 80 px slides the header
@@ -106,7 +88,7 @@ export default function SiteHeader(props: SiteHeaderProps) {
               )}
             </For>
           </ul>
-          <details class="uf-nav-more" data-dismiss="">
+          <DropdownIsland class="uf-nav-more">
             <summary>
               More
               <Icon name="arrow-down-inline" />
@@ -133,8 +115,7 @@ export default function SiteHeader(props: SiteHeaderProps) {
                 <AskTheData id="uf-ask-note" />
               </li>
             </ul>
-          </details>
-          <script>{DISMISS}</script>
+          </DropdownIsland>
           <script>{SLIDE}</script>
           {/* oxlint-disable-next-line solid/no-innerhtml -- the app's own script (ANIM-3). */}
           <script innerHTML={MOTION_SCRIPT} />

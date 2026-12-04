@@ -62,7 +62,7 @@ const PURE = ["@cms/solid/edit", "@cms/solid/image", "@cms/solid/richtext"];
 // site's header and footer (ORG-1). The three files that hand a block or a page's field to the CMS's islands are wiring,
 // as they were when they sat at src's root.
 const COMPONENT_SOURCE = ["*/src/components/**/*.tsx", "usafacts/src/{blocks,pages,site,shared}/**/*.tsx"];
-const ISLAND_WIRING = new Set(["usafacts/src/blocks/charts/ChartIsland.tsx", "usafacts/src/blocks/navigation/picker/PickerIsland.tsx", "usafacts/src/pages/basic-page/PageVideoBanner.tsx"]);
+const ISLAND_WIRING = new Set(["usafacts/src/blocks/charts/ChartIsland.tsx", "usafacts/src/blocks/navigation/picker/PickerIsland.tsx", "usafacts/src/pages/basic-page/PageVideoBanner.tsx", "usafacts/src/shared/DropdownIsland.tsx"]);
 
 test("RENDER-1 (TEST-4): no app's component source imports anything from the CMS but the editing, image and rich text helpers", () => {
   const files = COMPONENT_SOURCE.flatMap((glob) => [...new Glob(glob).scanSync({ cwd: apps })]).filter((path) => !path.endsWith(".test.tsx") && !ISLAND_WIRING.has(path));

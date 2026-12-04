@@ -41,4 +41,6 @@ export const islands = {
   InteractiveChartWrapper: lazy(() => import("./blocks/charts/interactive-chart-wrapper/InteractiveChartWrapper")),
   // The pickers' sheet, drawn by the answer and explainer titles and the location card (ISLAND-3).
   Picker: lazy(() => import("./blocks/navigation/picker/Picker")),
+  // A dropdown in otherwise static markup, which closes on Escape and on a press outside (MATCH-8, TYPED-1).
+  Dropdown: lazy(() => import("./shared/Dropdown")),
 };

@@ -201,7 +201,7 @@ test.describe("LOAD-3: a chart that can't be drawn", () => {
     await standInFlourish(page);
     // The first time, Flourish's template loads and never answers.
     let quiet = true;
-    await page.route("**/template*", (route: Route) =>
+    await page.route((url) => url.pathname.endsWith("/template"), (route: Route) =>
       quiet ? route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Quiet</title>" }) : route.fallback(),
     );
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -321,14 +321,15 @@ test.describe("LOAD-7: the preview against the page counts charts", () => {
   });
 });
 
-test("COMP-2: a page with no chart loads no script", async ({ page }) => {
+test("COMP-2, TYPED-1: a page with no chart loads no chart's code, only the client script every page loads", async ({ page }) => {
   const scripts: string[] = [];
   page.on("request", (request) => {
-    if (request.resourceType() === "script") scripts.push(request.url());
+    if (request.resourceType() === "script") scripts.push(new URL(request.url()).pathname);
   });
   await page.goto("/answers/harbor-tides/depth");
   await expect(page.locator(".uf-big-number")).toBeVisible();
-  expect(scripts).toEqual([]);
+  await expect.poll(() => scripts.some((path) => /client-entry|cms-entry|entry-client/.test(path) || path.includes("/assets/"))).toBe(true);
+  expect(scripts.filter((path) => /flourish|datawrapper|chart/i.test(path))).toEqual([]);
 });
 
 test("CHART-8: a remote chart's kept data is an asset of this origin: the page doesn't carry it, and this origin serves the kept copy without asking the remote host", async ({ page, request }) => {
@@ -358,6 +359,35 @@ test("CHART-8: the run's servers read a remote chart's data from a stand-in, int
   // The pages above were drawn before CHART-8 kept the fixture's remote chart, so the server read it, from the stand-in.
   const asked = (await readFile(process.env.CMS_REMOTE_STANDIN!, "utf8")).split("\n").filter(Boolean);
   expect(asked).toContain("https://staticweb.usafacts.org/flourish/invented-neap-tides.json");
+});
+
+test("TYPED-1, MATCH-8: a chart's downloads and a chart wrapper's close on Escape, focus back on their button, and on a press outside, on the page and in the preview", async ({ page }) => {
+  await otherHosts(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const check = async (root: Page | Frame, menu: ReturnType<Page["locator"]>) => {
+    const summary = menu.locator("summary");
+    await summary.scrollIntoViewIfNeeded();
+    await summary.click();
+    await expect(menu).toHaveAttribute("open", "");
+    await page.keyboard.press("Escape");
+    await expect(menu).not.toHaveAttribute("open");
+    await expect(summary).toBeFocused();
+    await summary.click();
+    await expect(menu).toHaveAttribute("open", "");
+    await root.locator("h1").first().click();
+    await expect(menu).not.toHaveAttribute("open");
+  };
+  // A chart's own, inside its island, and a wrapper's, an island of its own.
+  const own = (root: Page | Frame) => root.locator("details.uf-chart-download:not([data-from])").first();
+  const wrapper = (root: Page | Frame) => root.locator(".uf-chart-block", { hasText: "Chart, downloads" }).locator('details.uf-chart-download[data-from="wrapper"]');
+  await page.goto(PATH);
+  await check(page, own(page));
+  const preview = await openEditor(page, `h${"3".padStart(31, "0")}`, { fresh: true });
+  await check(preview, own(preview));
+  await page.goto("/answers/harbor-tides/described");
+  await check(page, wrapper(page));
+  const described = await openEditor(page, `h${"8".padStart(31, "0")}`, { fresh: true });
+  await check(described, wrapper(described));
 });
 
 test.describe("SLIDE-1, STATUS-1: a carousel of charts and an update status", () => {

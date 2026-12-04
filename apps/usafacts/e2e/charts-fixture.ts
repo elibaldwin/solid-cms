@@ -93,9 +93,13 @@ await put("answer-page", 8, {
   path: "/answers/harbor-tides/described",
   question: id(2),
   category: id(1),
-  blocks: Object.entries(descriptions).flatMap(([name, chartText]) => [
+  blocks: [
+    // TYPED-1: a wrapper with downloads of its own, its chart not a Flourish one.
+    { id: "cw-downloads", type: "Chart wrapper", props: { title: "Chart, downloads", image: { url: "https://cdn.usafacts.org/invented/tide-downloads.png" } } },
+    ...Object.entries(descriptions).flatMap(([name, chartText]) => [
     { id: `cw-${name}`, type: "Chart wrapper", props: { title: `Chart, ${name}`, chartText, chartExplanationTriggerText: `How do the tides turn, ${name}?` }, slots: { children: [{ id: `cw-frame-${name}`, type: "Flourish", props: { idInput: 4444444 } }] } },
     { id: `icw-${name}`, type: "InteractiveChartWrapper", props: { title: `Interactive, ${name}`, flourishIds: [{ id: "4444444" }], chartText } },
-  ]),
+    ]),
+  ],
 });
 await db.close();
