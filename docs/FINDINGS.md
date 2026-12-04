@@ -1878,3 +1878,88 @@ The cost, on first load without scrolling: offline at 1295, other hosts answered
   - YouTube asks for nothing before play (QUIET-3).
   - The scrolling story's later steps start as their steps come near.
   - Images load lazily.
+
+## v10 — M81: the app laid out by page and by block (2026-12-04)
+
+The reorganization (ORG-1 to ORG-5) and the proof that splitting the stylesheet changed nothing (CSSMOVE-1, CSSMOVE-2). The sample is 30 pages as :4600 served them at 15a5448a, before anything moved: their HTML and the sheet, kept in `apps/usafacts/.data/m81-before` and not in git. DECISIONS 0226 to 0229 have what was built.
+
+### What a browser downloads (ORG-2)
+
+A production build over a copy of the full import (`cms_usafacts_m81`), at 15a5448a and at 3212e929: `bun run islands` and the client manifest.
+
+| | Before | After |
+|---|--:|--:|
+| The client entry: files, raw / gzip bytes | 7, 85,059 / 32,205 | 7, 85,473 / 32,373 |
+| All client script, raw / gzip bytes | 555,824 / 232,812 | 556,238 / 232,980 |
+| Islands, chunks | 35, 224 | 35, 224 |
+| Client chunks holding a field's help (3 markers) | 0 | 0 |
+
+- The entry grew by 414 bytes (168 gzip), and that is exactly the 35 islands' module paths: in their new folders they are 414 characters longer in all. No module, field or line of code was added. Each page's own script on load grew by the same 168 bytes, in the same number of files.
+- The seven pages' HTML is the same length as before, and their island data and the data held once beside it are unchanged.
+- The home page hydrated 206 elements before and 207 after. The tree before the move, built again in a worktree, also hydrates 207 today, so the difference doesn't come from the move.
+
+### CSSMOVE-1 (a): the cut
+
+| | |
+|---|--:|
+| Stylesheets that held more than one component's rules | 21 |
+| Pieces they were cut into | 154 |
+| The joined sheet, before and after the cut | the same, byte for byte (367,096 characters, 2,413 rules) |
+
+### CSSMOVE-1 (b): the join
+
+Each component's pieces are now one sheet, and css.ts joins the sheets by group. The order check compares the sheet as served before the join with the sheet after it. Two rules were split before the join, and the check confirmed each split changed no order: the answer grid's padding now sets only `padding-block`, because the layout's own `padding-inline` already won wherever both applied, and two selector lists in the guide page's sheet became one rule per selector.
+
+How many pairs the check named, as it learned more about which selectors can style one element. The blocks and the pages are ordered by where their first rule stood in the old sheet; ordering them by path instead gave more pairs at each step (547 against 202 at the fourth).
+
+| What the check reads | Pairs named |
+|---|--:|
+| The property, the specificity and the media (the spec's test), and the class sets seen together on one element in the 30 samples | 1,055 |
+| … and each selector's matches in the samples | 611 |
+| … and each matched element's tag and classes | 359 |
+| … and the classes on its ancestors | 202 |
+| … and its parent for a child combinator, and two rules that set the same value don't depend on their order; the peer's order of groups with motion and the icons last | 107 |
+| … with the dialog after the blocks | 104 |
+
+At the commit: 2,415 rules, each found once, none lost or added; 2,233 moved; 72,654 pairs that changed order set a property in common; 104 could conflict, and each is listed with its reason. The check takes 314 ms.
+
+| Why a named pair can't conflict | Pairs |
+|---|--:|
+| The page is drawn in code (search, a topic listing, a tag index) and never holds that block | 72 |
+| The chart's description holds rich text only, never a block | 13 |
+| A child of the article's body is a block's outer element; the other rule styles an element inside its block | 8 |
+| The byline is in the article's header, which holds no block | 7 |
+| Each needs a different element to have focus | 2 |
+| A carousel's controls come after its track (Carousel) or before it (Arrow Carousel), never both | 1 |
+| The agency list on the sources isn't a dropdown list | 1 |
+
+### CSSMOVE-2: whose a rule is
+
+`bun run css-owners` reads the classes each component's views write and lists every rule in the 93 block sheets that isn't the block's.
+
+| How the check read "the block's own" | Selectors listed |
+|---|--:|
+| A selector names any class that isn't the block's | 140 |
+| … but a class several components write is shared, and one no view writes comes from a package the block draws (rich text, notes) | 61 |
+| … and a rule is the sheet's of the component its selector starts from | 31 |
+
+30 of the 31 moved to the sheet of the block or page type they start from or name; one stays, with its reason. The order check on that move: 2,418 rules, none lost or added (the step list split in place in the sheet before), 1,307 pairs that changed order set a property in common, and 1 could conflict, listed with its reason (a quiz question never holds a page card's title).
+
+### CSSMOVE-1 (c): every element's computed style
+
+Each kept page was drawn twice in headless Chromium, once with the sheet before M81 and once with the sheet at 2789f82a. JavaScript was off and every request refused, so both drew with the same fallback faces. Every animation was paused at its start before reading.
+
+| | |
+|---|--:|
+| Pages, widths | 30, at 1280 and 390 |
+| Elements read | 45,952 a width (91,904) |
+| Read on each | every computed property of the element, of its ::before and ::after when they're drawn, and of its ::marker on a list item |
+| Differences | 0 |
+| Its cost on 3 pages first | 158 s and 350 MB, reading every pseudo-element whole; 19 s and 285 MB reading only those drawn, both widths at once |
+| All 30 pages | 145 s, at most 583 MB |
+
+Without pausing, one element differed: the headline rotation's ring, whose 3-second animation was read at different moments. The old sheet against itself differed in the same way. States such as :hover and :focus aren't drawn here; the order check covers their rules.
+
+### The sample's HTML (ORG-5)
+
+The 30 pages' HTML, ids that differ by run aside, was the same as before at every commit that moved a file. The first request after a module changes can stream its async parts at another moment, so the comparison runs after one warm-up request.

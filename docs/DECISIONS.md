@@ -231,6 +231,10 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0223 — Charts start with the page](#0223--charts-start-with-the-page) | active. 2026-12-04. SLIDE-2 (v10's M80); replaces the 600 px wait |
 | [0224 — A carousel's waiting slide adds no height](#0224--a-carousels-waiting-slide-adds-no-height) | active. 2026-12-04. SLIDE-1 (v10's M80) |
 | [0225 — A mark is drawn once over the run of text it covers](#0225--a-mark-is-drawn-once-over-the-run-of-text-it-covers) | active. 2026-12-04. ANNOT-1 (v10's M80) |
+| [0226 — A chart starts once its box is drawn](#0226--a-chart-starts-once-its-box-is-drawn) | active. 2026-12-04. SLIDE-3 (v10's M81, issue 93) |
+| [0227 — The app is laid out by page type and by block](#0227--the-app-is-laid-out-by-page-type-and-by-block) | active. 2026-12-04. ORG-1 to ORG-5 (v10's M81) |
+| [0228 — The stylesheet is joined by group, and an order check proves a move](#0228--the-stylesheet-is-joined-by-group-and-an-order-check-proves-a-move) | active. 2026-12-04. CSSMOVE-1 (v10's M81) |
+| [0229 — A rule belongs to the component its selector starts from](#0229--a-rule-belongs-to-the-component-its-selector-starts-from) | active. 2026-12-04. CSSMOVE-2 (v10's M81) |
 
 <!-- /index -->
 
@@ -3060,3 +3064,67 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - The defense page's note matches live exactly at 1280 and 390, on the page and in the preview.
   - 10 notes on 3 pages are inside a highlight and 206 inside another mark; 3 notes on 3 articles are inside a link and still cut it.
   - Tested in solid's RichText.server.test (ANNOT-1).
+
+## 0226 — A chart starts once its box is drawn
+
+**Status:** active. 2026-12-04. SLIDE-3 (v10's M81, issue 93).
+
+- **Context:**
+  - Since SLIDE-2, charts start with the page. A chart inside a closed dialog, sheet or fold has no box then, so Flourish's page started at no size and logged errors; in the preview it showed.
+  - The chart wrapper draws its chart twice, once in the page and once in its description's dialog. Hydration found only the first copy, so the copy in the dialog never started.
+- **Decision:**
+  - A Flourish chart, a framed embed (Datawrapper too) and the scrolling story start through `whenShown` (`blocks/charts/frame.ts`): at once when the element has a box, otherwise when a ResizeObserver first sees it drawn.
+  - An island whose keys appear in more than one place is hydrated in each of them (solid's `hydrateIslands`).
+- **Consequences:**
+  - A chart in something closed starts when it's opened, at its own size, on the page and in the preview.
+  - Tested in usafacts' charts.spec (SLIDE-3).
+
+## 0227 — The app is laid out by page type and by block
+
+**Status:** active. 2026-12-04. ORG-1 to ORG-5 (v10's M81).
+
+- **Context:**
+  - `src/components` mixed page shells with blocks, a component's view, fields and stylesheet lived in different files, and `components.ts` held every definition. The owner chose the full reorganization, with folders named as the editor names the blocks.
+- **Decision:**
+  - `src/pages/<page type>/` holds a shell and the parts only it uses; `pages/shared/` the parts several page types use. `src/site/` holds the header and footer.
+  - `src/blocks/<family>/<label>/` holds a block's `block.ts` (its definition and fields), its view, its stylesheet and its helpers. The folder takes the editor's label in lower case with hyphens; the view keeps the registered name (`dropdown-list/AccordionList.tsx`). A family's shared parts sit at its root.
+  - The families are the seven the spec names plus **headers** (Basic Header, Landing Header, Swooshy Header, Photo Banner, the headline rotation, Section Intro): each opens a page or a section with a title over art and holds no blocks, so none is layout, and none is text, media or navigation alone.
+  - `schema/components.ts` imports the definitions and lists them in their old order. The 32 placeholders are in `blocks/placeholders/placeholders.ts`. An island is declared once, in its block's definition.
+  - The root of `src` keeps the entry files the host looks for. `head/` and `measuring/` have folders of their own, `schema/pages` is a file per page type, `shared/dates.ts` is the one dates file, and the files that only passed something on are folded into what they served.
+  - Scripts are sorted into measuring, import, audits, redirects and fidelity, unit tests sit beside their code, and the four specs named for a milestone are named for what they test. Every `package.json` command keeps its name.
+  - Files moved with `git mv`, in commits that only move, except where a path inside a file had to change with the move.
+- **Consequences:**
+  - The config the editor reads is the same (its dump's hash is unchanged), and so is the sample pages' HTML.
+  - The client entry is 168 bytes (gzip) larger, all of it the islands' longer module paths (FINDINGS' "v10 — M81").
+  - RENDER-1 (packages/e2e's apps.test) reads the views from their new folders.
+  - `apps/usafacts/README.md` has a map of the layout.
+
+## 0228 — The stylesheet is joined by group, and an order check proves a move
+
+**Status:** active. 2026-12-04. CSSMOVE-1 (v10's M81).
+
+- **Context:**
+  - The site's sheet is one sheet joined in a fixed order, with no layers. Moving a rule to its component's sheet can change which of two rules wins.
+- **Decision:**
+  - `design/css.ts` joins site.css, the shared helpers, the header and footer, the blocks, the dialog, the page types, the icons and motion, then the type styles. Within a group, each sheet keeps the place its first rule had.
+  - This departs from the order the peer proposed (base, shared, site, blocks, pages, type) in two places, because the order check said so: the dialog comes after the blocks, where its rules beat the menu sheet's and the video player's, and the icons and motion come after the page types, as they did before.
+  - `scripts/audits/css-order.ts` (`bun run css-order`) compares two sheets: the same rules, each once, and every pair that changed order and could conflict. It goes further than the spec's test and reads evidence from sample pages (`--evidence`): the classes seen together, each selector's matched elements, their tags, classes, parents and ancestors. A pair is let go only when that evidence shows the two selectors can't style one element. Two rules that set a property to the same value don't depend on their order.
+  - A pair it still names stays in the old order or is listed with its reason (`--allowed`).
+- **Consequences:**
+  - At the join it named 104 pairs, each with its reason, and the move to CSSMOVE-2's owners named 1.
+  - The evidence comes from 30 sample pages, so a page unlike them could hold a pair they rule out. The computed-style comparison on those pages found no difference, and the reasons for the listed pairs come from the code, not the samples.
+  - Tested in usafacts' css-order.test (CSSMOVE-1).
+
+## 0229 — A rule belongs to the component its selector starts from
+
+**Status:** active. 2026-12-04. CSSMOVE-2 (v10's M81).
+
+- **Context:**
+  - "A block's stylesheet styles only that block's own classes" would move a card's rule for the chart it draws into the chart's sheet, where the chart would know of the card.
+- **Decision:**
+  - A rule belongs to the sheet of the component its selector starts from, so a block may style what it draws inside itself. A rule that starts from another block belongs in that block's sheet, and one that names a class only page types write places the block on a page type and belongs in that page's sheet.
+  - A class that several components write is shared, and a class no view in `src` writes comes from a package the block draws, such as rich text or notes.
+  - `scripts/audits/css-owners.ts` (`bun run css-owners`) lists what breaks this and checks that css.ts joins the page types after the blocks with the type styles last. Its test fails when the list differs from `css-owners.allowed.json`, where each entry has its reason.
+- **Consequences:**
+  - 30 rules moved: the carousels' track widths and the autoplay steps to each carousel, the card rules a dot carousel, a guide section, How We Can Help or the wide callout places, the card marks to page cards, and the article page's clip, the answer column and the banner highlights to the page types. One stays: Video Series hands its heading to the Arrow Carousel it draws.
+  - Tested in usafacts' css-owners.test (CSSMOVE-2).
