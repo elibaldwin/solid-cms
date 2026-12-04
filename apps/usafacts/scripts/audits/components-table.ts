@@ -1,11 +1,11 @@
 // COVER-2: "bun run components" writes docs/usafacts-components.md: every component of the schema with its state, and
 // what a simplified or inert one leaves out. Page counts come from the last "bun run coverage" (.data/coverage.json).
 import { join, resolve } from "node:path";
-import config from "../cms.config";
-import { placeholders } from "../src/blocks/placeholders/placeholder";
-import { fidelityExceptions, states } from "../src/measuring/states";
+import config from "../../cms.config";
+import { placeholders } from "../../src/blocks/placeholders/placeholder";
+import { fidelityExceptions, states } from "../../src/measuring/states";
 
-const app = resolve(import.meta.dir, "..");
+const app = resolve(import.meta.dir, "../..");
 const doc = resolve(app, "../../docs/usafacts-components.md");
 const coverage = (await Bun.file(join(app, ".data/coverage.json")).exists())
   ? ((await Bun.file(join(app, ".data/coverage.json")).json()) as { at: string; types: Record<string, { blockers: { name: string; pages: number }[] }> })

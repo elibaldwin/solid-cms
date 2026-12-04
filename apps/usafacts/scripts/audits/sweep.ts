@@ -4,14 +4,14 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { componentsOf, fragmentsPlaced, groupBySet, hostsInHtml, propStrings, type HostKind, type PageSet, type SetGroup } from "./component-sets";
-import { hostOfUrl, isServerError, settle, startProduction, toolPort, type LogLine, type Production } from "./production";
+import { hostOfUrl, isServerError, settle, startProduction, toolPort, type LogLine, type Production } from "../production";
 import { iconSet, missingIconNames } from "./icons";
-import { openReadOnly, publicPageTypes, publishedPages, readFragments, table } from "./stored";
+import { openReadOnly, publicPageTypes, publishedPages, readFragments, table } from "../stored";
 import { blockClasses, type Block } from "@cms/core";
-import config from "../cms.config";
-import { markupFrames, pageHosts, rawHtmlHosts } from "../src/shared/hosts";
-import { isTrackingHref, isWrappedHref } from "../src/shared/links";
-import { readSideways, type Sideways } from "./fidelity/sideways";
+import config from "../../cms.config";
+import { markupFrames, pageHosts, rawHtmlHosts } from "../../src/shared/hosts";
+import { isTrackingHref, isWrappedHref } from "../../src/shared/links";
+import { readSideways, type Sideways } from "../fidelity/sideways";
 import { describeNested, nestedControls } from "@cms/e2e/nested";
 
 // COVER-4: the render sweep, run by hand. One page for each distinct set of components a page type uses, requested
@@ -38,7 +38,7 @@ const { values: args } = parseArgs({
     path: { type: "string", multiple: true },
   },
 });
-const app = resolve(import.meta.dir, "..");
+const app = resolve(import.meta.dir, "../..");
 const outDir = join(app, ".data/sweep");
 const concurrency = Math.max(1, Number(args.concurrency));
 const pageTimeout = Number(args.timeout);

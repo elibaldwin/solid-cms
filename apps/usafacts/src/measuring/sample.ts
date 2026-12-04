@@ -6,7 +6,7 @@ export interface SamplePage {
   note: string;
 }
 
-// Chosen on 2026-11-22 by scripts/sample-pick.ts, whose queries say how. It grows only by the owner's word.
+// Chosen on 2026-11-22 by scripts/fidelity/sample-pick.ts, whose queries say how. It grows only by the owner's word.
 export const sample: readonly SamplePage[] = [
   { type: "answer-page", path: "/answers/how-much-foreign-aid-does-the-us-provide/countries/seychelles", note: "the commonest set, 4,116 pages (11%); a country" },
   { type: "answer-page", path: "/answers/how-much-does-medicaid-cost-in-the-us/state/oklahoma", note: "the 2nd commonest set (-Table), 3,776 pages (10%); a state" },

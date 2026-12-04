@@ -1,8 +1,8 @@
-// DUR-1: a video's length as YouTube gave it to the import (scripts/video-lengths.ts), written as the live site writes it.
+// DUR-1: a video's length as YouTube gave it to the import (scripts/import/video-lengths.ts), written as the live site writes it.
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-export const LENGTHS_FILE = join(resolve(import.meta.dir, ".."), ".data/video-lengths/answers.json");
+export const LENGTHS_FILE = join(resolve(import.meta.dir, "../.."), ".data/video-lengths/answers.json");
 
 export interface LengthAnswer {
   id: string;

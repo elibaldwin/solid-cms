@@ -9,9 +9,9 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { Progress } from "@cms/e2e/progress";
-import { openReadOnly } from "./stored";
+import { openReadOnly } from "../stored";
 
-const app = resolve(import.meta.dir, "..");
+const app = resolve(import.meta.dir, "../..");
 export const FILES_DIR = join(app, ".data/builder-files");
 const answersFile = join(FILES_DIR, "answers.json");
 const manifestFile = join(FILES_DIR, "assets/download-manifest.json");

@@ -8,7 +8,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { Progress } from "@cms/e2e/progress";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { openReadOnly, publicPageTypes, table } from "./stored";
+import { openReadOnly, publicPageTypes, table } from "../stored";
 
 export const LIVE_ORIGIN = "https://usafacts.org";
 const GAP_MS = 400;
@@ -113,7 +113,7 @@ const listed = (title: string, rows: string[], count = rows.length) => (count ? 
 
 if (import.meta.main) {
   const { values: args } = parseArgs({ options: { why: { type: "string" } } });
-  const app = resolve(import.meta.dir, "..");
+  const app = resolve(import.meta.dir, "../..");
   const dir = join(app, ".data/redirects");
   const answersFile = join(dir, "answers.json");
   mkdirSync(dir, { recursive: true });

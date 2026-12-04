@@ -1,4 +1,4 @@
-// DEPS-4: "bun scripts/deps.ts", on a copy of the full import (never cms_usafacts), alone (MEM-1). Reads a sample of the
+// DEPS-4: "bun scripts/measuring/deps.ts", on a copy of the full import (never cms_usafacts), alone (MEM-1). Reads a sample of the
 // site's pages, drawn once from a seed (DEPS_SEED) so every run reads the same ones: every page of a type with 300 or
 // fewer, 300 of each larger type, and of answer pages also up to ten from each question. A page's tags are counted
 // as it is read and let go. Each sample change is made on the copy, published and put back; its purge (the event's
@@ -9,11 +9,11 @@ import { createPostgresDb } from "@cms/core/postgres";
 import { addressTag, createCms, tagHeaders, type InvalidationEvent } from "@cms/core/server";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import config from "../cms.config";
+import config from "../../cms.config";
 
 const database = process.env.DATABASE_URL ?? "";
 if (!/\/cms_usafacts_[a-z0-9_]+$/.test(database)) throw new Error("Give DATABASE_URL a copy of the full import (cms_usafacts_<something>), never cms_usafacts.");
-const app = resolve(import.meta.dir, "..");
+const app = resolve(import.meta.dir, "../..");
 const data = join(app, ".data");
 await mkdir(data, { recursive: true });
 const progress = (step: string, done: number, of: number) => writeFile(join(data, "progress.json"), JSON.stringify({ script: "deps", step, done, of, rssMb: Math.round(process.memoryUsage().rss / 1e6), at: new Date().toISOString() }));

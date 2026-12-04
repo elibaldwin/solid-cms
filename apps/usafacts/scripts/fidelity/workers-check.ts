@@ -18,7 +18,7 @@ const app = resolve(import.meta.dir, "../..");
 const step = Math.max(1, Math.floor(fidelitySample.length / Number(count)));
 const pages = fidelitySample.filter((page, index) => index % step === 0 && !MOVING[page.path]).slice(0, Number(count)).map((page) => page.path);
 const measure = async (workers: string, dir: string, build: boolean) => {
-  const run = Bun.spawn(["bun", "scripts/fidelity.ts", "--no-record", "--no-score", ...(build ? [] : ["--no-build"]), "--workers", workers, "--pages-dir", dir, ...pages.flatMap((path) => ["--page", path])], { cwd: app, stdout: "pipe", stderr: "pipe", env: process.env });
+  const run = Bun.spawn(["bun", "scripts/fidelity/fidelity.ts", "--no-record", "--no-score", ...(build ? [] : ["--no-build"]), "--workers", workers, "--pages-dir", dir, ...pages.flatMap((path) => ["--page", path])], { cwd: app, stdout: "pipe", stderr: "pipe", env: process.env });
   const [code, err] = await Promise.all([run.exited, new Response(run.stderr).text()]);
   if (code !== 0) throw new Error(`The run at ${workers} workers failed:\n${err}`);
   return { limited: err.split("\n").filter((line) => /reached the limit|left out/.test(line)), seconds: Number(/in (\d+) s/.exec(err)?.[1] ?? NaN) };

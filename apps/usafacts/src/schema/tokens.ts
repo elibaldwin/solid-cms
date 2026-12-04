@@ -5,7 +5,7 @@ import type { TokenGroup } from "@cms/core";
  * values come from; a name is the source's own, with tailwind's DEFAULT as "default" and a fraction's "/" as "-".
  * A token that is another one in the source refers to it, `{palette.magenta.500}`. Builder's own ramps (the
  * theme-color entries) were the same scales: their names that differ are `tokenAliases`, below. `bun
- * scripts/tokens-audit.ts` checks this file against the source.
+ * scripts/audits/tokens-audit.ts` checks this file against the source.
  */
 export const tokens = {
   // tailwind.config.ts, breakpoints.

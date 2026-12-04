@@ -7,14 +7,14 @@ import { createPostgresDb } from "@cms/core/postgres";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { brotliCompressSync, gzipSync } from "node:zlib";
-import { settle, startProduction, toolPort } from "./production";
+import { settle, startProduction, toolPort } from "../production";
 
 const database = process.env.DATABASE_URL ?? "";
 if (!/\/cms_usafacts_[a-z0-9_]+$/.test(database)) throw new Error("Give DATABASE_URL a copy of the full import (cms_usafacts_<something>), never cms_usafacts.");
 const args = process.argv.slice(2);
 const label = args.find((arg) => !arg.startsWith("--") && !/^\d+$/.test(arg)) ?? "now";
 const most = Number(args[args.indexOf("--pages") + 1]) || Infinity;
-const data = join(resolve(import.meta.dir, ".."), ".data");
+const data = join(resolve(import.meta.dir, "../.."), ".data");
 await mkdir(data, { recursive: true });
 
 const db = createPostgresDb(database, { max: 1 });

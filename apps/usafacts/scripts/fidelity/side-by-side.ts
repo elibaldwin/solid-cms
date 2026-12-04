@@ -4,10 +4,10 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import sharp, { type OverlayOptions } from "sharp";
-import { sample, type SamplePage } from "../src/measuring/sample";
-import { liveRoot } from "./fidelity/live";
-import { finalUrl, hasRecording, readMeta, recordingDir, replayContext } from "./fidelity/record";
-import { settle, startProduction, toolPort, type Production } from "./production";
+import { sample, type SamplePage } from "../../src/measuring/sample";
+import { liveRoot } from "./live";
+import { finalUrl, hasRecording, readMeta, recordingDir, replayContext } from "./record";
+import { settle, startProduction, toolPort, type Production } from "../production";
 
 // SIDE-2: full-page shots of the sample (src/measuring/sample.ts) here and on usafacts.org, at 1280 and 390 wide, and a page to
 // flip between them: .data/side-by-side/index.html. usafacts.org's shots are taken from the fidelity tool's recordings
@@ -32,7 +32,7 @@ const { values: args } = parseArgs({
 });
 const LIVE = "https://usafacts.org";
 const WIDTHS = [1280, 390] as const;
-const app = resolve(import.meta.dir, "..");
+const app = resolve(import.meta.dir, "../..");
 const outDir = join(app, ".data/side-by-side");
 // The consent banner is hidden for the shot, never answered.
 const HIDE_CONSENT = "#termly-code-snippet-support, [class*='termly-styles-root'], [id^='termly-'], [class^='termly-styles'] { display: none !important; }";

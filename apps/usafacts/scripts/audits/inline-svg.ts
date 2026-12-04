@@ -3,7 +3,7 @@ import { join, relative, resolve } from "node:path";
 
 // ICON-3: the app's components draw icons from the set (src/icons), never as inline SVG of their own. Run by
 // `bun run check` whatever changed, and by the app's tests.
-//   bun apps/usafacts/scripts/inline-svg.ts
+//   bun apps/usafacts/scripts/audits/inline-svg.ts
 
 /** What may stay inline, each with why: a drawing that isn't an icon. By file, and the one element it may use. */
 export const ALLOWED: readonly { file: string; element: string; why: string }[] = [
@@ -33,7 +33,7 @@ export async function inlineSvgProblems(app: string, allowed = ALLOWED): Promise
 }
 
 if (import.meta.main) {
-  const problems = await inlineSvgProblems(resolve(import.meta.dir, ".."));
+  const problems = await inlineSvgProblems(resolve(import.meta.dir, "../.."));
   for (const problem of problems) console.error(`Inline SVG in a component, where the icon set should draw it (src/icons/Icon.tsx): ${problem}`);
   process.exit(problems.length > 0 ? 1 : 0);
 }

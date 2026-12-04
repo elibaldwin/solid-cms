@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { iconSet, missingIconNames } from "./icons";
+import { iconSet, missingIconNames } from "./audits/icons";
 import { iconSize, parseIcon, socialIconName } from "../src/icons/set";
 import { withIconSprite } from "../src/icons/sprite";
 

@@ -24,18 +24,18 @@ export const runs: Record<string, Run> = {
     progress: true,
   },
   // 3m42s to 3m47s, at most 1.21 GB (M64, M68).
-  "import:full": { cmd: ["bun", "scripts/import-full.ts"], cwd: usafacts, usualSeconds: 225, progress: true },
+  "import:full": { cmd: ["bun", "scripts/import/import-full.ts"], cwd: usafacts, usualSeconds: 225, progress: true },
   // The fidelity run with shots, 15m08s; a quick or partial run takes less.
-  fidelity: { cmd: ["bun", "scripts/fidelity.ts"], cwd: usafacts, usualSeconds: 908, progress: true },
-  sweep: { cmd: ["bun", "scripts/sweep.ts"], cwd: usafacts, usualSeconds: 277, progress: true },
+  fidelity: { cmd: ["bun", "scripts/fidelity/fidelity.ts"], cwd: usafacts, usualSeconds: 908, progress: true },
+  sweep: { cmd: ["bun", "scripts/audits/sweep.ts"], cwd: usafacts, usualSeconds: 277, progress: true },
   // DEPS-4's sample: 41 s and 132 MB on today's tags (M71).
-  deps: { cmd: ["bun", "scripts/deps.ts"], cwd: usafacts, usualSeconds: 60, progress: true },
+  deps: { cmd: ["bun", "scripts/measuring/deps.ts"], cwd: usafacts, usualSeconds: 60, progress: true },
   // M70's reads, 50 pages a type.
-  reads: { cmd: ["bun", "scripts/reads.ts"], cwd: usafacts, usualSeconds: 60 },
+  reads: { cmd: ["bun", "scripts/measuring/reads.ts"], cwd: usafacts, usualSeconds: 60 },
   // ISLAND-6: a production build and seven pages. Costed on one page first (M73).
-  islands: { cmd: ["bun", "scripts/islands.ts"], cwd: usafacts, usualSeconds: 60 },
+  islands: { cmd: ["bun", "scripts/measuring/islands.ts"], cwd: usafacts, usualSeconds: 60 },
   // CSSFILE-5: a production build and the same seven pages, each visited first and after the home page (M74).
-  stylesheet: { cmd: ["bun", "scripts/stylesheet.ts"], cwd: usafacts, usualSeconds: 60 },
+  stylesheet: { cmd: ["bun", "scripts/measuring/stylesheet.ts"], cwd: usafacts, usualSeconds: 60 },
   // Not yet timed under the guard: ten minutes, GUARD-2's ceiling, until it is.
-  measure: { cmd: ["sh", "-c", "bun scripts/measure.ts && bunx playwright test -c playwright.measure.config.ts"], cwd: usafacts, usualSeconds: 300 },
+  measure: { cmd: ["sh", "-c", "bun scripts/measuring/measure.ts && bunx playwright test -c playwright.measure.config.ts"], cwd: usafacts, usualSeconds: 300 },
 };

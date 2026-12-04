@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { toolPort } from "./production";
+import { toolPort } from "../production";
 
-const app = join(import.meta.dir, "..");
+const app = join(import.meta.dir, "../..");
 // Whether the app's .env sets the Flourish key: read as a yes or no, never as its value.
 const keyInDotenv = existsSync(join(app, ".env")) && /^FLOURISH_API_KEY=\S+/m.test(readFileSync(join(app, ".env"), "utf8"));
 

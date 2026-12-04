@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cssFiles } from "./type-use";
+import { cssFiles } from "./audits/type-use";
 import { tokens } from "../src/schema/tokens";
 const styles = tokens.type as Record<string, Record<string, unknown>>;
 const src = join(import.meta.dir, "../src");

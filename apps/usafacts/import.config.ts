@@ -1,5 +1,5 @@
 import type { Fill, Fold, ImportConfig } from "@cms/import-builder";
-import { keptLength } from "./scripts/video-length";
+import { keptLength } from "./scripts/import/video-length";
 import { legal, paragraphsOf, social } from "./src/site";
 
 type Menu = { menuTitle?: string; menuItems?: unknown[] } | undefined;
@@ -19,7 +19,7 @@ const seoFold = (more: { title?: string[]; description?: string[]; image?: strin
   counted: ["seoMetadata.openGraph.title", "seoMetadata.openGraph.description", "seoMetadata.openGraph.image", "seoMetadata.twitter.title", "seoMetadata.twitter.description", "seoMetadata.twitter.image"],
 });
 
-// DUR-1: a video's length where the block stores none, as YouTube gave it (scripts/video-lengths.ts keeps the answers).
+// DUR-1: a video's length where the block stores none, as YouTube gave it (scripts/import/video-lengths.ts keeps the answers).
 const fillLength = (video: string, length: string): Fill => (values) => {
   const stored = values[length];
   if (typeof stored === "string" && stored.trim() !== "") return undefined;

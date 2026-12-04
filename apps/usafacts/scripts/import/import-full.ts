@@ -3,10 +3,10 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createPostgresDb } from "@cms/core/postgres";
-import { url } from "../cms.db";
+import { url } from "../../cms.db";
 import { Progress } from "@cms/e2e/progress";
 
-const app = resolve(import.meta.dir, "..");
+const app = resolve(import.meta.dir, "../..");
 const root = resolve(app, "../..");
 const newest = (prefix: string) =>
   readdirSync(root)

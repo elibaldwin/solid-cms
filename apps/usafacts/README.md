@@ -15,7 +15,7 @@ bun run import:full --reset  # the whole import into an emptied database; people
 bunx cms migrate:generate --name <change>                              # after a change to src/schema
 bun run fonts                # the live site's faces, into .data/fonts (once)
 bun run dev   # http://localhost:4600/admin, and the design tokens at /admin/tokens
-bun scripts/tokens-audit.ts  # the tokens against the live site's code in ~/work/cms-application (TOK-2)
+bun scripts/audits/tokens-audit.ts  # the tokens against the live site's code in ~/work/cms-application (TOK-2)
 ```
 
 The measuring tools, run by hand and never by `check` or `verify`. Each builds the app and serves the build on the
@@ -24,5 +24,5 @@ import, read only, unless given `--url` of a server already running; their outpu
 ```sh
 bun run side-by-side   # the sample (src/measuring/sample.ts) here and on usafacts.org: .data/side-by-side/index.html
 bun run sweep          # a page for each set of components a page type uses: .data/sweep/summary.md
-bun scripts/sample-pick.ts   # how the sample was chosen, re-derived
+bun scripts/fidelity/sample-pick.ts   # how the sample was chosen, re-derived
 ```

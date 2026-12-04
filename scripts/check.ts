@@ -121,7 +121,7 @@ if (import.meta.main) {
   // ONE-5, whatever changed: core exports only what the apps, packages and guides use, which an app's change can alter.
   if (!(await step(["bun", "test", "packages/core/src/layers.test.ts"]))) process.exit(1);
   // ICON-3, whatever changed: the USAFacts app's components draw their icons from its set, not inline.
-  if (!(await step(["bun", "apps/usafacts/scripts/inline-svg.ts"]))) process.exit(1);
+  if (!(await step(["bun", "apps/usafacts/scripts/audits/inline-svg.ts"]))) process.exit(1);
   if (plan.typecheck && !(await step(["bun", "run", "typecheck"]))) process.exit(1);
   if (plan.lint && !(await step(["bun", "run", "lint"]))) process.exit(1);
   const tests = plan.unit.length + plan.browser.length > 0;

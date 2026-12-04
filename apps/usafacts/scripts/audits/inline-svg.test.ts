@@ -19,5 +19,5 @@ test("ICON-3: a path or another shape drawn inline in a component fails the chec
 });
 
 test("ICON-3: the app's components draw no icon inline", async () => {
-  expect(await inlineSvgProblems(resolve(import.meta.dir, ".."))).toEqual([]);
+  expect(await inlineSvgProblems(resolve(import.meta.dir, "../.."))).toEqual([]);
 });

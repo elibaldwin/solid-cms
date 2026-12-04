@@ -7,23 +7,23 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { fidelitySample } from "../src/measuring/fidelity-sample";
-import type { SamplePage } from "../src/measuring/sample";
-import { collect, settled, type Collected, type CollectOptions } from "./fidelity/collect";
-import { readSideways } from "./fidelity/sideways";
-import { chartShotsFile, shootCharts } from "./fidelity/charts";
-import { measureInteractions } from "./fidelity/interact";
-import { headerOnScroll, LEFT_OUT, STATES, listControls, measureStates, stateShotOf } from "./fidelity/opened";
-import { measureSteps } from "./fidelity/motion";
-import { liveRoot, recordMissing } from "./fidelity/live";
-import { contextOptions, finalUrl, hasRecording, HELD_BACK, HELD_BACK_PATHS, HIDE_CONSENT, LIVE, readMeta, recordingDir, replayable, replayContext, slug, walk, WIDTHS, type RecordingMeta } from "./fidelity/record";
-import { writeReport, type PageResult } from "./fidelity/report";
-import { RULES, scorePage } from "./fidelity/score";
-import { lookOf, variantScores } from "./fidelity/variants";
-import { liveWrapperStyles } from "../src/design/wrapper";
-import { flatTokens, type TokenIndex } from "./fidelity/tokens";
-import { startProduction, toolPort, type Production } from "./production";
-import { openReadOnly, readFragments, table } from "./stored";
+import { fidelitySample } from "../../src/measuring/fidelity-sample";
+import type { SamplePage } from "../../src/measuring/sample";
+import { collect, settled, type Collected, type CollectOptions } from "./collect";
+import { readSideways } from "./sideways";
+import { chartShotsFile, shootCharts } from "./charts";
+import { measureInteractions } from "./interact";
+import { headerOnScroll, LEFT_OUT, STATES, listControls, measureStates, stateShotOf } from "./opened";
+import { measureSteps } from "./motion";
+import { liveRoot, recordMissing } from "./live";
+import { contextOptions, finalUrl, hasRecording, HELD_BACK, HELD_BACK_PATHS, HIDE_CONSENT, LIVE, readMeta, recordingDir, replayable, replayContext, slug, walk, WIDTHS, type RecordingMeta } from "./record";
+import { writeReport, type PageResult } from "./report";
+import { RULES, scorePage } from "./score";
+import { lookOf, variantScores } from "./variants";
+import { liveWrapperStyles } from "../../src/design/wrapper";
+import { flatTokens, type TokenIndex } from "./tokens";
+import { startProduction, toolPort, type Production } from "../production";
+import { openReadOnly, readFragments, table } from "../stored";
 
 // FID-2 to FID-7, FID-13 and FID-16: measures how close each component is to the live site's, on the fidelity sample
 // (src/measuring/fidelity-sample.ts), at 1280 and 390 wide. The live pages come from their recordings (FID-13), made the first
@@ -61,7 +61,7 @@ const { values: args } = parseArgs({
     why: { type: "string" },
   },
 });
-const app = resolve(import.meta.dir, "..");
+const app = resolve(import.meta.dir, "../..");
 const outDir = join(app, ".data/fidelity");
 const pagesDir = args["pages-dir"] ? resolve(args["pages-dir"]) : join(outDir, "pages");
 if ((args["refresh-live"]?.length ?? 0) > 0 && !args.why) throw new Error("Say why a page is asked for again: --why <reason>.");
@@ -120,7 +120,7 @@ function measuredPages(): readonly SamplePage[] {
 }
 
 /** What the live side's measure depends on: the collector, the walk, its options, and the recording. Unchanged, it stands. */
-const collectorSource = ["fidelity/collect.ts", "fidelity/record.ts", "fidelity/opened.ts", "fidelity/interact.ts", "fidelity/charts.ts", "fidelity/motion.ts"].map((name) => readFileSync(join(import.meta.dir, name), "utf8")).join("\n");
+const collectorSource = ["collect.ts", "record.ts", "opened.ts", "interact.ts", "charts.ts", "motion.ts"].map((name) => readFileSync(join(import.meta.dir, name), "utf8")).join("\n");
 async function liveHash(dir: string): Promise<string> {
   const meta = await readMeta(dir);
   return createHash("sha256").update(collectorSource).update(JSON.stringify(LIVE_OPTIONS)).update(meta.at).update(String(statSync(join(dir, "page.har.zip")).size)).digest("hex");

@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 // KEEP-3: what a kept editor holds, and Back to it against building it again, on the largest answer page.
 // Run with .data/measure-keep.config.ts after "bun run build".
-const app = join(import.meta.dirname, "..");
+const app = join(import.meta.dirname, "../..");
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]!;
 
 async function usable(page: Page) {

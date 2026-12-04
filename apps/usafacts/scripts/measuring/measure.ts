@@ -8,11 +8,11 @@ import { instrument } from "@cms/core/testing";
 import { analyze, load, emptyState, openExport, type ExportSource, type GeneratedMapping } from "@cms/import-builder";
 import { readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
-import config from "../cms.config";
-import { url } from "../cms.db";
-import mapping from "../src/schema/mapping.json";
+import config from "../../cms.config";
+import { url } from "../../cms.db";
+import mapping from "../../src/schema/mapping.json";
 
-const app = resolve(import.meta.dir, "..");
+const app = resolve(import.meta.dir, "../..");
 const root = resolve(app, "../..");
 const out: Record<string, unknown> = { measuredAt: new Date().toISOString() };
 const done = (section: string) => console.error(`${new Date().toISOString().slice(11, 19)} ${section} measured`);

@@ -1,12 +1,12 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { walkBlocks, type Block } from "@cms/core";
-import { buttonIconName, iconNameOf } from "../src/icons/set";
+import { buttonIconName, iconNameOf } from "../../src/icons/set";
 
 // ICON-4: the icon names the content stores that the set can't draw, for the page sweep.
 
 /** The names in the app's icon set (src/icons/svg). */
-export const iconSet = (dir = join(import.meta.dir, "../src/icons/svg")): ReadonlySet<string> =>
+export const iconSet = (dir = join(import.meta.dir, "../../src/icons/svg")): ReadonlySet<string> =>
   new Set(
     readdirSync(dir)
       .filter((name) => name.endsWith(".svg"))

@@ -1,12 +1,12 @@
 // TOK-2: every design token of the live site, read from its code in place, checked against this app's tokens. Run by hand
-// (`bun scripts/tokens-audit.ts`): it needs the other repository, so it is never part of check or verify.
+// (`bun scripts/audits/tokens-audit.ts`): it needs the other repository, so it is never part of check or verify.
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseColor } from "@cms/core/color";
-import config from "../cms.config";
-import { fontFaces } from "../src/design/fonts";
-import { headings } from "../src/schema/tokens";
+import config from "../../cms.config";
+import { fontFaces } from "../../src/design/fonts";
+import { headings } from "../../src/schema/tokens";
 
 const SOURCE = process.env.CMS_APPLICATION ?? join(homedir(), "work/cms-application");
 

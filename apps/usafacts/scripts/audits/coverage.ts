@@ -5,12 +5,12 @@ import { FRAGMENT_TYPE } from "@cms/core";
 import { createPostgresDb } from "@cms/core/postgres";
 import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import config from "../cms.config";
-import { url } from "../cms.db";
-import { placeholders } from "../src/blocks/placeholders/placeholder";
+import config from "../../cms.config";
+import { url } from "../../cms.db";
+import { placeholders } from "../../src/blocks/placeholders/placeholder";
 import { coverage, type StoredPage } from "./coverage-count";
 
-const app = resolve(import.meta.dir, "..");
+const app = resolve(import.meta.dir, "../..");
 const table = (type: string) => `"cms_t_${type.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)}"`;
 const components = new Set(config.components.keys());
 const undrawn = (name: string) => {

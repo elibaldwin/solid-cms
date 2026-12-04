@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 // SCALE-3: the editor on 56k imported entries. Results join .import/measure.json under "editor".
-const app = join(import.meta.dirname, "..");
+const app = join(import.meta.dirname, "../..");
 const since = (started: number) => Math.round(performance.now() - started);
 
 test("the editor on the full import", async ({ page, context }) => {

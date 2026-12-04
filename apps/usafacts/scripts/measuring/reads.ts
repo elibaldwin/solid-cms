@@ -10,11 +10,11 @@ import { createCms } from "@cms/core/server";
 import { instrument } from "@cms/core/testing";
 import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import config from "../cms.config";
-import { url } from "../cms.db";
-import { sample } from "../src/measuring/sample";
+import config from "../../cms.config";
+import { url } from "../../cms.db";
+import { sample } from "../../src/measuring/sample";
 
-const app = resolve(import.meta.dir, "..");
+const app = resolve(import.meta.dir, "../..");
 const table = (type: string) => `"cms_t_${type.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)}"`;
 const at = (sorted: number[], q: number) => Number(sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))]!.toFixed(1));
 const database = process.env.DATABASE_URL ?? url;

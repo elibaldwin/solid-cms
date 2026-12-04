@@ -1,12 +1,12 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { tokens } from "../src/schema/tokens";
+import { tokens } from "../../src/schema/tokens";
 
 // MATCH-1: a rule that sets a type style's size takes the whole style, as the live site's classes do: its weight, line
 // height, letter spacing, case and family, unless the rule sets that property itself. Text that took a style's size
 // and not its weight fell back to the body's 400 where the live site draws 500.
-//   bun scripts/type-use.ts          lists the rules that take part of a style
-//   bun scripts/type-use.ts --write  adds what each lacks
+//   bun scripts/audits/type-use.ts          lists the rules that take part of a style
+//   bun scripts/audits/type-use.ts --write  adds what each lacks
 
 const styles = tokens.type as Record<string, Record<string, unknown>>;
 const RULE = /([^{}]+)\{([^{}]*)\}/g;
@@ -55,7 +55,7 @@ export function cssFiles(dir: string): string[] {
 }
 
 if (import.meta.main) {
-  const files = cssFiles(join(import.meta.dir, "../src"));
+  const files = cssFiles(join(import.meta.dir, "../../src"));
   let count = 0;
   for (const file of files) {
     const css = readFileSync(file, "utf8");

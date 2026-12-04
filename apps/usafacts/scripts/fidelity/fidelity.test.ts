@@ -3,13 +3,13 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { collect, type CollectOptions } from "./fidelity/collect";
-import { measureInteractions } from "./fidelity/interact";
-import { listControls, measureStates, type OpenedState } from "./fidelity/opened";
-import { record, replayContext, walk } from "./fidelity/record";
-import { readSideways } from "./fidelity/sideways";
-import { rowScores } from "./fidelity/report";
-import { alignByPlace, emptyTally, percent, RULES, sameChanges, scorePage } from "./fidelity/score";
+import { collect, type CollectOptions } from "./collect";
+import { measureInteractions } from "./interact";
+import { listControls, measureStates, type OpenedState } from "./opened";
+import { record, replayContext, walk } from "./record";
+import { readSideways } from "./sideways";
+import { rowScores } from "./report";
+import { alignByPlace, emptyTally, percent, RULES, sameChanges, scorePage } from "./score";
 
 // The fidelity tool, checked against itself on invented pages (FID-8), and its recordings against a stand-in site
 // (FID-13).

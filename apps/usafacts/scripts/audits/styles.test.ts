@@ -6,7 +6,7 @@ import { cssFiles, partialUses } from "./type-use";
 // TOK-3: every style in the app is a design token. The tokens live in src/schema/tokens.ts; everything else that
 // styles (the .css files under src, and inline styles in its components) names them, as custom properties.
 
-const SRC = join(import.meta.dir, "../src");
+const SRC = join(import.meta.dir, "../../src");
 
 /** Values that aren't design values, allowed anywhere. */
 const ALLOWED_LENGTH = new Set(["0", "1px", "-1px", "100%"]);

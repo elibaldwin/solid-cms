@@ -2,7 +2,7 @@
 // are licensed: never copy them anywhere tracked. A file already there isn't fetched again.
 import { mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { FONT_HOST, FONTS_DIR, fontFiles } from "../src/design/fonts";
+import { FONT_HOST, FONTS_DIR, fontFiles } from "../../src/design/fonts";
 
 /** woff2 and woff files start with their format's signature; an error page doesn't. */
 const isFont = (bytes: Uint8Array, file: string) => new TextDecoder().decode(bytes.slice(0, 4)) === (file.endsWith(".woff2") ? "wOF2" : "wOFF");

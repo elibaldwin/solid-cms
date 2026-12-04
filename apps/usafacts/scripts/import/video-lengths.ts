@@ -1,4 +1,4 @@
-// DUR-2, DUR-3: "bun scripts/video-lengths.ts --why <reason> [--sample N]". The length of each YouTube video a
+// DUR-2, DUR-3: "bun scripts/import/video-lengths.ts --why <reason> [--sample N]". The length of each YouTube video a
 // FeaturedVideo or VideoBanner block names (the components the live site draws a length on), read once from the video's
 // watch page with no key and no cookies (the owner, 2026-11-26: "a one-off read without api key is fine with me"). Each
 // answer is kept in .data/video-lengths/answers.json, so a later run asks only for videos it hasn't seen; each run is
@@ -6,10 +6,10 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { openReadOnly } from "./stored";
+import { openReadOnly } from "../stored";
 import { LENGTHS_FILE, youtubeId, type LengthAnswer } from "./video-length";
 
-const app = resolve(import.meta.dir, "..");
+const app = resolve(import.meta.dir, "../..");
 const GAP_MS = 1500;
 /** The components the live site draws a video's length on, and the prop that names the video. */
 export const LENGTH_COMPONENTS: Readonly<Record<string, { video: string; length: string }>> = {
