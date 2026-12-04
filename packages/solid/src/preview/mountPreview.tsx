@@ -13,7 +13,6 @@ import {
   fragmentRoots,
   labelOf as displayName,
   overridesOf,
-  pageCss,
   withOverrides,
   regionInstance,
   regionOfFragment,
@@ -290,7 +289,8 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
                 return copy;
               });
             createEffect(
-              () => pageCss(config, styled(doc().blocks)),
+              // The tokens are in the site's stylesheet, which the preview links as the page does (CSSFILE-3).
+              () => blocksCss(config, styled(doc().blocks)),
               (css) => {
                 styles.textContent = css;
               },

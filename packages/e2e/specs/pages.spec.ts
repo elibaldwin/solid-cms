@@ -147,7 +147,7 @@ async function sweep({ browser, editor, path, id, interactive, scheme }: { brows
         const { violations } = await new AxeBuilder({ page }).analyze();
         const bad = violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical");
         expect.soft(bad.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).slice(0, 3).join(" | ")}`), "accessibility").toEqual([]);
-        production = { dom: await page.locator("main").evaluate(canonical), colors: await page.locator("main").evaluate(colors), css: await page.locator("#cms-styles").textContent() };
+        production = { dom: await page.locator("main").evaluate(canonical), colors: await page.locator("main").evaluate(colors), css: (await page.locator("#cms-styles").count()) ? await page.locator("#cms-styles").textContent() : "" };
         expect.soft(production.dom.length, "the page's DOM").toBeGreaterThan(minDom);
         const manifest = readManifest();
         if (manifest && interactive) {

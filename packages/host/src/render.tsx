@@ -1,5 +1,5 @@
 /// <reference types="@solidjs/vite-plugin/virtual-modules" />
-import { blocksCss, pageCss, schemeAttribute, type Block, type CmsConfig } from "@cms/core";
+import { blocksCss, schemeAttribute, tokensCss, type Block, type CmsConfig } from "@cms/core";
 import { addressTag, cacheControl, explainTags, NO_STORE, tagHeaders, verifyPreviewToken, type GlobalSelect, type PageResult } from "@cms/core/server";
 import { adminEntries, frameHtml } from "@cms/editor/server";
 import { EDITOR_ENTRY, PREVIEW_ENTRY } from "@cms/editor/vite";
@@ -10,6 +10,7 @@ import uiCss from "@cms/ui/styles.css?inline";
 import type { StartServerRenderContext } from "@solidjs/vite-plugin";
 import { renderToStream, type JSX } from "@solidjs/web";
 import { NoHydration, Show, type Component } from "solid-js";
+import { createHash } from "node:crypto";
 import Document, { type IconLink } from "./Document";
 
 export type { IconLink };
@@ -18,6 +19,10 @@ import { setRedirectLookup } from "@cms/solid/links";
 import { REDIRECTS_TAG, type CachedPage, type Site } from "./site";
 
 type RenderOptions = NonNullable<Parameters<typeof renderToStream>[1]>;
+
+/** Where the site's stylesheet is served, by the hash of its content: `/_cms/site.<hash>.css` (CSSFILE-1). */
+export const SHEET_PREFIX = "/_cms/site.";
+const INLINE_SHEET = import.meta.env.DEV;
 
 export interface SiteRendererOptions<Globals> {
   config: CmsConfig<AnyComponent>;
@@ -194,9 +199,9 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
         openGraph={meta().openGraph}
         twitter={meta().twitter}
         jsonLd={meta().jsonLd}
-        css={pageCss(config, props.result.page?.blocks ?? [])}
+        css={blocksCss(config, props.result.page?.blocks ?? [])}
         layoutCss={blocksCss(config, layoutBlocks(props.result))}
-        baseCss={baseCss}
+        {...siteSheet()}
         colorSchemes={options.rememberScheme && schemeSwitch ? undefined : options.schemes}
         colorSchemesFallback={options.rememberScheme && schemeSwitch ? options.schemes : undefined}
         complete
@@ -225,7 +230,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
    */
   function PreviewShell() {
     return (
-      <Document title="Preview" clientEntry={admin().preview} baseCss={baseCss} colorSchemes={options.schemes} preload={options.preload} values={options.previewValues?.()}>
+      <Document title="Preview" clientEntry={admin().preview} {...siteSheet()} colorSchemes={options.schemes} preload={options.preload} values={options.previewValues?.()}>
         <main id="cms-root" />
       </Document>
     );
@@ -304,6 +309,8 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
       status,
       headers: {
         ...(body === null ? {} : { "content-type": "text/html; charset=utf-8" }),
+        // A CDN can turn this into an early hint, so the stylesheet is on its way before the page is (CSSFILE-4).
+        ...(body === null || INLINE_SHEET || !sheet.href ? {} : { link: `<${sheet.href}>; rel=preload; as=style` }),
         ...(location ? { location } : {}),
         "x-cms-cache": cache,
         ...tagHeaders(names, targets),
@@ -313,20 +320,30 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     });
   const siteControl = () => cacheControl(config.cache.site, undefined);
 
-  // The site's stylesheet as it stands for this request: asked again each time when the app gives a function.
-  let baseCss = typeof options.baseCss === "string" ? options.baseCss : "";
-  const cssKey = (css: string) => {
-    let hash = 0;
-    for (let at = 0; at < css.length; at++) hash = (Math.imul(hash, 31) + css.charCodeAt(at)) | 0;
-    return (hash >>> 0).toString(36);
-  };
+  // The site's stylesheet (CSSFILE-1): what is the same on every page, the app's `baseCss` and the tokens, as one file
+  // at an address that carries a hash of it. Asked again for each request when the app gives a function.
+  let sheet = sheetOf(typeof options.baseCss === "string" ? options.baseCss : "");
+  function sheetOf(base: string): { text: string; href: string } {
+    const text = base + tokensCss(config);
+    return { text, href: text ? `${SHEET_PREFIX}${createHash("sha256").update(text).digest("hex").slice(0, 16)}.css` : "" };
+  }
+  // In development it stays in the page, so an edit shows without a build.
+  const siteSheet = () => (INLINE_SHEET || !sheet.href ? { baseCss: sheet.text } : { stylesheets: [sheet.href] });
   return async function render(request: Request, context: StartServerRenderContext): Promise<Response | string | JSX.Element> {
-    if (typeof options.baseCss === "function") baseCss = await options.baseCss();
+    if (typeof options.baseCss === "function") {
+      const base = await options.baseCss();
+      if (sheet.text !== base + tokensCss(config)) sheet = sheetOf(base);
+    }
     // Links to a redirected path are drawn to its end (REDIR-7), from the site's map of the redirects.
     const ends = await options.site.redirectEnds;
     if (ends) setRedirectLookup(ends.lookup);
     const url = new URL(request.url);
     const path = url.pathname;
+    // Kept for good at its own name; another name, from a page drawn before the stylesheet changed, gets this one, to be
+    // checked again each time: never a 404, and never an unstyled page (CSSFILE-2).
+    if (path.startsWith(SHEET_PREFIX) && path.endsWith(".css") && sheet.href) {
+      return new Response(sheet.text, { headers: { "content-type": "text/css; charset=utf-8", "cache-control": path === sheet.href ? "public, max-age=31536000, immutable" : "no-cache" } });
+    }
     const renderOptions = { manifest: options.manifest, nonce: context.nonce ?? undefined };
     if (path === "/admin/opening") {
       // The tab "View draft" opens, until the draft's link is made: the editor's background in its theme.
@@ -364,7 +381,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     const params = options.site.queryParams(url);
     const keyed = Object.keys(params).length > 0 ? `${path}?${new URLSearchParams(params)}` : path;
     // A stylesheet asked for each time keys the cache too: a page cached with the old one isn't served with it.
-    const key = typeof options.baseCss === "function" ? `${cssKey(baseCss)}:${keyed}` : keyed;
+    const key = typeof options.baseCss === "function" ? `${sheet.href}:${keyed}` : keyed;
     const found = preview ? undefined : options.site.pageCache.get(key);
     // A redirect kept without a query isn't the answer to one with a query, whose query it carries on.
     const cached = found?.status === 301 && url.search !== "" ? undefined : found;

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { Page } from "@playwright/test";
+import type { Frame, Page } from "@playwright/test";
 import { builtDir, canonical, expect, openEditor, test } from "@cms/e2e";
 import { components, pages } from "./pages";
 
@@ -42,12 +42,18 @@ test.use({ colorScheme: null });
 
 const main = (html: string) => /<main>([\s\S]*)<\/main>/.exec(html)?.[1] ?? "";
 
+/** The page's own styles (none when its blocks have no styles), and the site's stylesheet it links (CSSFILE-3). */
+const styles = async (target: Page | Frame) => ({
+  css: (await target.locator("#cms-styles").count()) ? await target.locator("#cms-styles").textContent() : "",
+  sheet: await target.locator('link[rel="stylesheet"][href^="/_cms/"]').getAttribute("href"),
+});
+
 async function published(page: Page) {
-  return { dom: await page.locator("main").evaluate(canonical), colors: await page.locator("main").evaluate(colors), css: await page.locator("#cms-styles").textContent() };
+  return { dom: await page.locator("main").evaluate(canonical), colors: await page.locator("main").evaluate(colors), ...(await styles(page)) };
 }
 
 for (const { path, id, name, interactive } of pages) {
-  test(`RENDER-3, RENDER-5, RENDER-6, RENDER-7, RENDER-8, EDIT-1 and VIEW-8 ${name}: clean, only its islands and no editor markup, nothing fetched, the same HTML as recorded, and the editor's preview the same in light and dark`, async ({ page, browser, request }) => {
+  test(`RENDER-3, RENDER-5, RENDER-6, RENDER-7, RENDER-8, EDIT-1, VIEW-8 and CSSFILE-3 ${name}: clean, only its islands and no editor markup, nothing fetched, the same HTML as recorded, and the editor's preview the same in light and dark, its stylesheet the same file`, async ({ page, browser, request }) => {
     const requests: { type: string; path: string; origin: string }[] = [];
     page.on("request", (request) => requests.push({ type: request.resourceType(), path: new URL(request.url()).pathname, origin: new URL(request.url()).origin }));
     await page.goto(path, { waitUntil: "networkidle" });
@@ -101,7 +107,9 @@ for (const { path, id, name, interactive } of pages) {
       const frame = await openEditor(page, `${id}?scheme=${scheme}`);
       await expect.poll(() => frame.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches)).toBe(scheme === "dark");
       await expect.poll(() => frame.locator("main").evaluate(canonical), { message: `the preview's DOM in ${scheme}` }).toBe(production.dom);
-      expect.soft(await frame.locator("#cms-styles").textContent(), `the preview's styles in ${scheme}`).toBe(production.css);
+      const previewStyles = await styles(frame);
+      expect.soft(previewStyles.css, `the preview's styles in ${scheme}`).toBe(production.css);
+      expect.soft(previewStyles.sheet, `the preview's stylesheet in ${scheme}`).toBe(production.sheet);
       expect.soft(await frame.locator("main").evaluate(colors), `the preview's colors in ${scheme}`).toEqual(production.colors);
     }
   });

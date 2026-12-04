@@ -1,9 +1,11 @@
 import { expect, test } from "@cms/e2e";
 
-test("STYLE-2 to 4: block styles reach the page as static CSS, with token values behind custom properties", { tag: "@prod" }, async ({ page }) => {
+test("STYLE-2 to 4: block styles reach the page as static CSS, with token values behind custom properties", { tag: "@prod" }, async ({ page, request }) => {
   await page.goto("/");
   const css = (await page.locator("#cms-styles").textContent()) ?? "";
-  expect(css).toContain("--color-surface:#f3f0e8");
+  // The tokens are the same on every page, so they are in the site's stylesheet (CSSFILE-1).
+  const sheet = await page.locator('link[rel="stylesheet"][href^="/_cms/"]').getAttribute("href");
+  expect(await (await request.get(sheet!)).text()).toContain("--color-surface:#f3f0e8");
   expect(css).toMatch(/\.c-\w+\{padding:var\(--spacing-6\);border-radius:var\(--radius-md\);background-color:var\(--color-surface\)\}/);
   expect(css).toMatch(/@media \(min-width:768px\)\{\.c-\w+\{padding:var\(--spacing-8\)\}\}/);
 

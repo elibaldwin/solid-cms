@@ -217,6 +217,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0209 — A published page's client script is settled from the islands it drew](#0209--a-published-pages-client-script-is-settled-from-the-islands-it-drew) | active. 2026-12-03. For ISLAND-3 (v10's M73) |
 | [0210 — The pickers are one island over their static first list](#0210--the-pickers-are-one-island-over-their-static-first-list) | active. 2026-12-03. ISLAND-3 (v10's M73). Replaces 0163's script |
 | [0211 — A fold the page starts closed starts closed in the preview](#0211--a-fold-the-page-starts-closed-starts-closed-in-the-preview) | active. 2026-12-03. SAME-4 (v10's M73) |
+| [0212 — The site's stylesheet is one file at an address with its hash](#0212--the-sites-stylesheet-is-one-file-at-an-address-with-its-hash) | active. 2026-12-03. CSSFILE-1 to CSSFILE-4 (v10's M74) |
 
 <!-- /index -->
 
@@ -2819,3 +2820,17 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Context:** sign-up's folded archives were open in the editor's preview (352 links there against 91 on the page), against the owner's standard: "as a core standard I always want pages displayed in the editor to look as close as possible to what they'll look like when rendered independently".
 - **Decision:** the archive's fold starts as its `defaultState` says. It opens while the archive, or a text in it, is selected (`useSelected`, as the A/B variant does), and when its title is pressed. In the editor the press is handled by the archive itself, because pressing also selects it and the browser's toggle would close it again. Pressing the title's text edits it without folding. SAME-3's comparison counts the links a reader can see, so a fold open on one side only is a difference.
 - **Consequences:** tested in parts.spec: closed in the preview with its links hidden, open while selected from the outline and closed again on another selection, opened by its title, and the comparison's counts the same. SIGNUP-2's preview test presses the title before it steps the row.
+
+## 0212 — The site's stylesheet is one file at an address with its hash
+
+**Status:** active. 2026-12-03. CSSFILE-1 to CSSFILE-4 (v10's M74).
+
+- **Context:** every published page carried the site's whole stylesheet inline: on usafacts 265 kB, 33.8 kB with brotli, the same on every page, and sent again with each page a reader opens. The owner chose one cached file: "ok yeah the single cached file (A) sounds pretty good to me. hashed file names sound fine".
+- **Decision:**
+  - The file is the app's `baseCss` followed by the tokens (`tokensCss`). The tokens come from the config alone, so they are the same on every page; in the file they keep their place after `baseCss` and before the page's own rules. `cms-styles` now holds only the page's blocks' rules, on the page and in the preview, and a page whose blocks have no styles has no `cms-styles`.
+  - The host serves it at `/_cms/site.<16 hex of its SHA-256>.css`, for every app, with no app naming it. At its current name it answers `public, max-age=31536000, immutable`. At any other hash it answers the current stylesheet with `no-cache`, so a page drawn before a change is styled by the newer file, never unstyled. It isn't under /admin and sets no cookie, so FRESH-3's `no-store` leaves it alone.
+  - In production, a published page, the 404 page, a draft link and the page editor's preview link it as an ordinary stylesheet in the head. The editor's own screens don't use the site's stylesheet. A page's response (200 or 404) carries `Link: <address>; rel=preload; as=style`. The faces' preloads stay.
+  - In development it stays inline, so an edit to the site's CSS shows without a build. An app that gives `baseCss` as a function (usafacts in development) has it asked for again on each request, and the page cache is keyed by the file's address.
+- **When the stylesheet changes:** only a deploy changes it, and a deploy restarts the server, emptying its page cache, and runs `cms purge --everything` (0207), so no page naming the old file is kept. A page the CDN or a browser still holds asks for the old name and gets the current file with `no-cache`. Nothing else needs to change.
+- **Alternatives:** inlining only a page's share, a few files by family, trimming the stylesheet, and critical CSS were put to the owner and not chosen. Compressing the file ourselves: the CDN does, as for HTML.
+- **Consequences:** a second page sends 33.6 kB less (brotli) and a first visit 0.1 to 0.3 kB more, with one more request (FINDINGS' "v10 — M74"). Tested in the reference app's stylesheet.prod.spec (CSSFILE-1, CSSFILE-2, CSSFILE-4's header). Its pages.prod.spec now also checks that the preview links the same file as the page, in light and dark (CSSFILE-3).

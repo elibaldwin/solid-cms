@@ -51,7 +51,7 @@ export { extractExternal, extractRefs } from "./content/refs";
 export { emptyQueryResult, queryInputsOf, queryUrlParams } from "./schema/queries";
 export { fieldsOf, itemOf, isFileField, isImageField, isQuery, isRef, isShown, choicesFromOf, choiceSlug, type ColorValue, type QueryWhere, type ShowIf, type FolderRule, type NarrowRule, type PickRule } from "./schema/fields";
 export { tidyAddress } from "./content/address";
-export { blockClasses, blocksCss, blockStylesCss, breakpointsOf, formatCss, withBreakpoints, tokenVar, isHiddenAt, pageCss, schemeAttribute, styleProblem, variantOf, type BlockStyles, type StyleMap, type StyleValue } from "./style/styles";
+export { blockClasses, blocksCss, blockStylesCss, breakpointsOf, formatCss, withBreakpoints, tokenVar, tokensCss, isHiddenAt, pageCss, schemeAttribute, styleProblem, variantOf, type BlockStyles, type StyleMap, type StyleValue } from "./style/styles";
 export { tailwindTheme, tailwindThemeCss } from "./style/tailwind";
 export { IMAGE_WIDTHS, imageSource, servedWidth } from "./assets/variants";
 export { HIDDEN_PROPERTY, SECTION_PROPERTIES, STYLE_SECTIONS, sectionOf, type ResolvedStyleRules, type StyleSection } from "./style/sections";

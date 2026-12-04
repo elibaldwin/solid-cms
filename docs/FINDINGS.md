@@ -1613,3 +1613,22 @@ Counted read-only on cms_usafacts, in one read-only transaction with a 15 s stat
 
 The 1,496 are the pages that say the data isn't available: 1,221 and 274 county pages of the two subsidized-housing questions, and Tennessee's student-teacher ratio. Each has a text box and no chart. ISLAND-4's bar was 1%. The load on first use was built against it, then taken out at the owner's word (v10.39); ISLAND-4 is now this count.
 
+## v10 — M74: the site's stylesheet as one cached file (2026-12-03)
+
+CSSFILE-5's before and after: one production build each (`bun run stylesheet <label>` in apps/usafacts, through the guard, on `cms_usafacts_m74`, a fresh copy of the full import), ISLAND-6's seven pages. "Before" is 6c28a7d and "after" the M74 commit. Sizes in kB.
+- "Inline styles" is every `<style>` in the page.
+- "Fetched" is what Chrome's network events say came from this origin over the network, not from its cache. Text (the page, stylesheets, scripts) is counted as brotli would send it, as a CDN would; the local server sends it uncompressed. Fonts and images are counted as they came.
+- "First visit" starts with an empty cache. "After the home page" starts with an empty cache, opens the home page, then this one; the home page's row opens the Rhode Island answer first.
+
+The stylesheet file: 265.2 kB raw, 41.7 gzip, 33.8 brotli.
+
+| Page | HTML, raw / brotli | Inline styles | First visit: requests / fetched | After the home page: requests / fetched |
+|---|--:|--:|--:|--:|
+| Home | 440.0 / 64.6 → 174.9 / 31.0 | 270.3 → 5.1 | 49 / 416.0 → 50 / 416.3 | 30 / 182.2 → 30 / 148.7 |,| An answer (Rhode Island, unemployment) | 576.0 / 86.4 → 310.8 / 52.9 | 265.4 → 0.2 | 32 / 369.7 → 33 / 370.0 | 13 / 135.9 → 13 / 102.3 |,| An answer of the largest question | 721.4 / 91.3 → 456.2 / 57.6 | 266.2 → 1.0 | 32 / 375.3 → 33 / 375.5 | 12 / 134.4 → 12 / 100.8 |,| An answer that had no island (Adair County, IA, subsidized housing) | 445.6 / 67.9 → 180.4 / 34.3 | 265.2 → 0.0 | 19 / 270.7 → 20 / 270.9 | 6 / 98.7 → 6 / 65.1 |,| An explainer with a picker | 497.6 / 67.3 → 232.4 / 33.8 | 266.4 → 1.2 | 32 / 361.8 → 33 / 362.2 | 11 / 118.0 → 11 / 84.6 |,| Sign-up | 505.1 / 61.5 → 239.9 / 27.9 | 265.4 → 0.2 | 22 / 246.2 → 23 / 246.4 | 4 / 68.9 → 4 / 35.3 |,| A tag index | 330.1 / 47.1 → 64.9 / 13.5 | 265.2 → 0.0 | 4 / 153.2 → 5 / 153.3 | 2 / 50.5 → 2 / 16.9 |
+
+- **A second page** fetches 33.6 kB less on every page: the stylesheet no longer comes with it. A tag index's page goes from 50.5 to 16.9 kB, and an answer's from 135.9 to 102.3 kB.
+- **A first visit** fetches 0.1 to 0.3 kB more, in one more request: the same stylesheet, now a file of its own.
+- **The HTML:** 265 kB smaller raw on every page. With brotli, 30.9 to 33.6 kB smaller. With gzip, 41.6 to 42.5 kB smaller: an answer's from 111.6 to 69.6 kB.
+- **What stays inline** is the page's own blocks' rules: 5.1 kB on the home page, at most 1.2 kB elsewhere.
+- **Memory and time:** the first reading 38 s under the guard and at most 1,317 MB, the second 35 s and 1,249 MB, build included. The first probe, two pages, 23 s and 963 MB. A run with four pages at once passed 2 GB and was stopped by the guard; the script measures two at a time.
+
