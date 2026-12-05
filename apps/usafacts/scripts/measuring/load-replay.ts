@@ -7,6 +7,9 @@
 //   types                      each page type alone, the page cache off: CPU and database time per page drawn
 //   start                      start to ready and the first pages, on three new processes
 //   steady | busy | newsletter | election [--times 3]   cold on a new process, then warm on it
+//   calibrate                  ADMIT-1's limit: 30 s past the knee on a new process for each of 2, 4, 8 and 16 pages at once
+// --draw-limit, --draw-queue and --draw-wait set the server's CMS_DRAW_* (ADMIT-1). Each run also asks, every 250 ms
+// and in turn, what needs no drawing: the checks, a static file, a page held, and redirects (ADMIT-2).
 // Add --build to build first (into dist/e2e-load). The server asks no remote host (CMS_REMOTE_STANDIN), runs no
 // scheduler and purges nothing. The load comes from load-send.ts, a process of its own.
 import { createPostgresDb } from "@cms/core/postgres";
@@ -15,7 +18,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { isServerError, startProduction, toolPort, type Production } from "../production";
 import { publicPageTypes, table } from "../stored";
-import type { Sent } from "./load-send";
+import type { Probe, Probed, Sent } from "./load-send";
 import { buildCatalog, classOf, newsletterMinutes, perDocument, schedule, type Address, type Arrival, type Draw, type LoadProfile, type PageClass, type Stretch } from "./load-profile";
 
 const app = resolve(import.meta.dir, "../..");
@@ -32,6 +35,9 @@ const flag = (name: string) => {
 };
 const times = Number(flag("times") ?? 1);
 const cacheMb = flag("cache-mb");
+const drawEnv: Record<string, string> = Object.fromEntries(
+  ([["draw-limit", "CMS_DRAW_LIMIT"], ["draw-queue", "CMS_DRAW_QUEUE"], ["draw-wait", "CMS_DRAW_WAIT_MS"]] as const).flatMap(([name, variable]) => (flag(name) === undefined ? [] : [[variable, flag(name)!]])),
+);
 /** The server is stopped from taking more than this, so the guard's 2 GB for server and tool together holds. */
 const SERVER_CEILING_MB = 1500;
 const PORT = toolPort(4658);
@@ -85,13 +91,21 @@ export interface RunResult {
   /** What was asked for a second, all documents and the 200s' share of them. */
   rps: number;
   byStatus: Record<string, number>;
-  /** Of those sent, the share that failed (no answer within 20 s, or a 5xx). */
+  /** Of those sent, the share that failed (no answer within 20 s, or a 5xx other than ADMIT-1's 503). */
   failedShare: number;
   /** Not sent, or not answered, when the run was stopped at the server's ceiling. */
   unsent: number;
   latencyMs: ReturnType<typeof latency>;
   pageLatencyMs: ReturnType<typeof latency>;
   byClass: Record<string, ReturnType<typeof latency> & { hitRate: number }>;
+  /** The 200 pages alone. */
+  okPageLatencyMs: ReturnType<typeof latency>;
+  /** The 503s of ADMIT-1, and how long each took to come. */
+  refused: ReturnType<typeof latency>;
+  /** Pages drawn a second (cache misses and 404s drawn). */
+  drawnPerSecond: number;
+  /** ADMIT-2's answers beside the load, by kind. */
+  probes: Record<string, ReturnType<typeof latency> & { statuses: Record<string, number> }>;
   /** Of the 200 pages answered, the share the page cache answered. */
   hitRate: number;
   serverCores: number;
@@ -106,17 +120,37 @@ export interface RunResult {
   stoppedAtCeiling: boolean;
 }
 
+let probes: Probe[] = [];
+/** What needs no drawing, found on the server once it is up: a static file, a page it holds, redirects. */
+async function findProbes(server: Production): Promise<Probe[]> {
+  const home = await (await fetch(`${server.url}/`)).text();
+  const asset = /\b(?:src|href)="(\/[^"]+\.(?:js|css))"/.exec(home)?.[1];
+  const published = new Set(pages.map((page) => page.path));
+  const stored = ((await db.query("select path from cms_redirects order by path")).rows as { path: string }[]).map((row) => row.path).filter((path) => !published.has(path));
+  const some = (list: string[], n: number) => list.filter((_, at) => at % Math.max(1, Math.floor(list.length / n)) === 0).slice(0, n);
+  return [
+    { kind: "ready", paths: ["/_cms/ready"] },
+    { kind: "live", paths: ["/_cms/live"] },
+    ...(asset ? [{ kind: "static file", paths: [asset] }] : []),
+    { kind: "page held", paths: ["/"] },
+    { kind: "missing slash", paths: some(pages.map((page) => `${page.path}/`).filter((path) => path !== "//"), 400) },
+    ...(stored.length > 0 ? [{ kind: "stored redirect", paths: some(stored, 400) }] : []),
+  ];
+}
+
 async function run(name: string, server: Production, arrivals: Arrival[], progress: Progress): Promise<RunResult> {
   const stem = join(runs, `${part}-${name.replace(/\W+/g, "-")}`);
   const file = `${stem}.arrivals.json`;
   const out = `${stem}.sent.json`;
   await writeFile(file, JSON.stringify(arrivals));
+  const probesFile = `${stem}.probes.json`;
+  await writeFile(probesFile, JSON.stringify(probes));
   const seconds = Math.ceil((arrivals.at(-1)?.at ?? 0) / 1000);
   progress.phase(`${name}: ${arrivals.length} requests over ${seconds} s`, seconds);
   const logFrom = server.log.length;
   const before = { server: await processStat(server.pid), pgCpu: await postgresCpuS(), pg: await postgresStat() };
   const started = Date.now();
-  const sender = Bun.spawn(["bun", join(import.meta.dir, "load-send.ts"), file, server.url, out], { cwd: app, stdout: "inherit", stderr: "inherit" });
+  const sender = Bun.spawn(["bun", join(import.meta.dir, "load-send.ts"), file, server.url, out, probesFile], { cwd: app, stdout: "inherit", stderr: "inherit" });
   let serverPeakMb = before.server?.rssMb ?? 0;
   let senderPeakMb = 0;
   let peakConnections = before.pg.connections;
@@ -138,11 +172,18 @@ async function run(name: string, server: Production, arrivals: Arrival[], progre
   }
   const wallS = (Date.now() - started) / 1000;
   const after = { server: await processStat(server.pid), pgCpu: await postgresCpuS(), pg: await postgresStat() };
-  const sent = JSON.parse(await readFile(out, "utf8")) as { results: Sent[]; wallMs: number; cpuMs: number };
+  const sent = JSON.parse(await readFile(out, "utf8")) as { results: Sent[]; probed: Probed[]; wallMs: number; cpuMs: number };
+  const byProbe: RunResult["probes"] = {};
+  for (const kind of new Set(sent.probed.map((each) => each.kind))) {
+    const these = sent.probed.filter((each) => each.kind === kind);
+    const statuses: Record<string, number> = {};
+    for (const each of these) statuses[each.status] = (statuses[each.status] ?? 0) + 1;
+    byProbe[kind] = { ...latency(these.map((each) => each.ms)), statuses };
+  }
   const results = sent.results;
   const byStatus: Record<string, number> = {};
   for (const each of results) byStatus[each.status] = (byStatus[each.status] ?? 0) + 1;
-  const failed = results.filter((each) => each.status === 0 || each.status >= 500).length;
+  const failed = results.filter((each) => each.status === 0 || (each.status >= 500 && each.status !== 503)).length;
   const pagesAnswered = results.filter((each) => arrivals[each.i]!.kind === "page");
   const byClass: RunResult["byClass"] = {};
   const classes = new Set(pagesAnswered.map((each) => arrivals[each.i]!.class));
@@ -167,6 +208,10 @@ async function run(name: string, server: Production, arrivals: Arrival[], progre
     unsent: arrivals.length - results.length,
     latencyMs: latency(results.map((each) => each.ms)),
     pageLatencyMs: latency(pagesAnswered.map((each) => each.ms)),
+    okPageLatencyMs: latency(pagesAnswered.filter((each) => each.status === 200).map((each) => each.ms)),
+    refused: latency(results.filter((each) => each.status === 503).map((each) => each.ms)),
+    drawnPerSecond: round(drawn / wallS),
+    probes: byProbe,
     byClass,
     hitRate: round(ok.filter((each) => each.cache === "hit").length / Math.max(1, ok.length), 3),
     serverCores: round(cpuS / wallS, 2),
@@ -189,7 +234,7 @@ async function run(name: string, server: Production, arrivals: Arrival[], progre
 
 const say = (result: RunResult) =>
   console.error(
-    `${result.name}: ${result.sent} sent (${result.rps}/s), failed ${(result.failedShare * 100).toFixed(2)}%, p50 ${result.latencyMs.p50} p95 ${result.latencyMs.p95} p99 ${result.latencyMs.p99} max ${result.latencyMs.max} ms, hits ${result.hitRate}, server ${result.serverCores} cores ${result.serverPeakMb} MB, postgres ${result.postgresCores} cores ${result.postgresPeakConnections} conns, sender late p99 ${result.sender.lateP99Ms} ms`,
+    `${result.name}: ${result.sent} sent (${result.rps}/s), failed ${(result.failedShare * 100).toFixed(2)}%, 503s ${result.refused.n} (p95 ${result.refused.p95} ms), drawn ${result.drawnPerSecond}/s, 200s p95 ${result.okPageLatencyMs.p95} ms, p50 ${result.latencyMs.p50} p95 ${result.latencyMs.p95} p99 ${result.latencyMs.p99} max ${result.latencyMs.max} ms, hits ${result.hitRate}, server ${result.serverCores} cores ${result.serverPeakMb} MB, postgres ${result.postgresCores} cores ${result.postgresPeakConnections} conns, sender late p99 ${result.sender.lateP99Ms} ms`,
   );
 
 // ---- The scenarios.
@@ -227,8 +272,12 @@ function scenario(name: string, warm: boolean): { stretches: Stretch[]; draw: Dr
   throw new Error(`No scenario "${name}"`);
 }
 
-const env = (extra: Record<string, string> = {}) => ({ CMS_REMOTE_STANDIN: join(runs, "remote-asked.txt"), ...extra });
-const start = (extra: Record<string, string> = {}, build = false) => startProduction({ name: "load", port: PORT, build, env: env(extra) });
+const env = (extra: Record<string, string> = {}) => ({ CMS_REMOTE_STANDIN: join(runs, "remote-asked.txt"), ...drawEnv, ...extra });
+const start = async (extra: Record<string, string> = {}, build = false) => {
+  const server = await startProduction({ name: "load", port: PORT, build, env: env(extra) });
+  probes = await findProbes(server);
+  return server;
+};
 const cacheEnv: Record<string, string> = cacheMb ? { CMS_PAGE_CACHE_BYTES: String(Number(cacheMb) * 1024 * 1024) } : {};
 
 const progress = new Progress(`load-${part}`, 1);
@@ -242,7 +291,9 @@ try {
     await server.stop();
     server = undefined;
   }
-  const label = `${part}${times === 1 ? "" : `-x${times}`}${cacheMb ? `-${cacheMb}mb` : ""}`;
+  const label = `${part}${times === 1 ? "" : `-x${times}`}${cacheMb ? `-${cacheMb}mb` : ""}${Object.entries(drawEnv)
+    .map(([name, value]) => `-${name.slice("CMS_DRAW_".length).toLowerCase()}${value}`)
+    .join("")}`;
   if (part === "slice") {
     server = await start(cacheEnv);
     results.push(await run("slice", server, schedule(catalog, [{ seconds: 30, rps: scenarios.steady_state.rps.documents_200_304 }]), progress));
@@ -253,7 +304,18 @@ try {
       const result = await run(`${total} a second`, server, schedule(catalog, [{ seconds: 30, rps: total / factor }], {}, 86 + total), progress);
       results.push(result);
       say(result);
-      if (result.latencyMs.p95 > 1000 || result.failedShare > 0.01 || result.stoppedAtCeiling) break;
+      if (result.latencyMs.p95 > 1000 || result.failedShare > 0.01 || result.refused.n > result.sent * 0.01 || result.stoppedAtCeiling) break;
+    }
+  } else if (part === "calibrate") {
+    const factor = perDocument(catalog);
+    for (const limit of [2, 4, 8, 16]) {
+      server = await start({ CMS_DRAW_LIMIT: String(limit) });
+      await run(`warm-up ${limit}`, server, schedule(catalog, [{ seconds: 10, rps: 20 / factor }], {}, 5), progress);
+      const result = await run(`limit ${limit}`, server, schedule(catalog, [{ seconds: 30, rps: 80 / factor }], {}, 166), progress);
+      results.push(result);
+      say(result);
+      await server.stop();
+      server = undefined;
     }
   } else if (part === "types") {
     server = await start({ CMS_PAGE_CACHE_BYTES: "0" });
