@@ -15,6 +15,7 @@ export interface LogLine {
 
 export interface Production {
   url: string;
+  pid: number;
   log: LogLine[];
   stop(): Promise<void>;
 }
@@ -72,7 +73,7 @@ export async function startProduction(options: { name: string; port: number; bui
     }
     await Bun.sleep(250);
   }
-  return { url, log, stop };
+  return { url, pid: server.pid, log, stop };
 }
 
 /** The port a tool uses: its own default, moved by CMS_PORT_OFFSET as the gates' runs are. */
