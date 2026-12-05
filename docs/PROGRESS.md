@@ -531,6 +531,10 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 - ORG-3: the files cut and folded in M81, listed in FINDINGS' "v10 — M81" (DECISIONS 0227).
 - ORG-4: the scripts' five folders and the unit tests beside their code, read from the tree at M81's close.
 - ORG-5: the map in `apps/usafacts/README.md`, read at M81's close.
+- PEAK-1: not built. M86.
+- PEAK-2: not built. M86.
+- PEAK-3: not built. M86.
+- PEAK-4: not built. M86.
 - READ-3: not built. Measured under M70: a list's total costs 3 to 6 ms on answer pages and nothing elsewhere, and the order by publishing time at most 1.8 ms a page; below the owner's bar of a meaningful difference, so it waits unless the owner asks for it.
 - **M71 closed (2026-12-03), by the spec's owner.** `verify` at 7b8f5b7: 24 of 24 in 5m24s, through the guard, at most 3,083 MB. The run before it, at e21f448, failed on one job: the reference app's RT-1 and RT-3 (richstyle.spec) read the wrong caret under load, and its retry could never pass because it made its page at the address the first attempt had taken; 7b8f5b7 fixes both, for every spec that makes a page at a fixed address. No migration.
   - *The look, on the build session's copy of the full import (a server of the spec's owner's on :4643) and on :4600.* Real pages carry 5 to 46 tags (0.1 to 1.7 kB), none carries `all`, and a second request is a hit. The trade article's SEO title changed and published: its own page purged, and the home page, the economy index and two answer pages, which show it in cards, kept, rightly, since a card doesn't read that field. Its headline changed and published: every page showing it in a card purged and drawing the new headline, the guide and sign-up kept, nothing stale; the politics tag index purged though it doesn't draw the article (a limited list taken whole).
