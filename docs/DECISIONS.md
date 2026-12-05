@@ -240,6 +240,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0232 — The usafacts app's behaviour is typed code, and every page loads the client script](#0232--the-usafacts-apps-behaviour-is-typed-code-and-every-page-loads-the-client-script) | active. 2026-12-04. TYPED-1, TYPED-2 (v10's M84) |
 | [0234 — The live site's traffic, replayed on a production build](#0234--the-live-sites-traffic-replayed-on-a-production-build) | active. 2026-12-05. PEAK-1 to PEAK-4 (v10's M86) |
 | [0233 — Editing a text in the preview: the page draws what ProseMirror draws, and the preview draws the outlines](#0233--editing-a-text-in-the-preview-the-page-draws-what-prosemirror-draws-and-the-preview-draws-the-outlines) | active. 2026-12-04. PROSE-6, SAME-5, RING-1, RING-2 (v10's M85) |
+| [0235 — A process draws only so many pages at once, and says when it is full](#0235--a-process-draws-only-so-many-pages-at-once-and-says-when-it-is-full) | active. 2026-12-05. ADMIT-1 to ADMIT-4 (v10's M87) |
 
 <!-- /index -->
 
@@ -3213,3 +3214,22 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - Until cms_usafacts is re-imported, a stored empty heading is drawn as a line.
   - What a block draws deeper inside it, or out of the flow, can still pass its outline: listed in FINDINGS' "v10 — M85".
   - The outline reads the boxes of a block's direct children on every frame while it is shown: a few more layout reads for the selected and hovered blocks only.
+
+## 0235 — A process draws only so many pages at once, and says when it is full
+
+**Status:** active. 2026-12-05. ADMIT-1 to ADMIT-4 (v10's M87).
+
+- **Context:**
+  - M86's replay found that nothing limits the pages a process draws at once: past its knee every request is started, and every answer, cache hits and redirects too, waits behind them, up to 20 s and then none.
+  - One thread both draws and answers. A county page holds it for 40 to 80 ms at a time, so an answer that needs no drawing still waits for the draw in hand.
+- **Decision:**
+  - The host's renderer admits a reader's page to be drawn only while fewer than the limit are being drawn. Past that it waits in a queue, first come first served, bounded in length and in time waited; past either bound it is answered 503 at once with `Retry-After` (the wait, in whole seconds, at least 1), `Cache-Control: no-store`, `CDN-Cache-Control: no-store` and a page that reads "Couldn't load this page". A reader who goes away while waiting leaves the queue.
+  - Defaults: 4 pages drawn at once, a queue of 16, 500 ms waited. M87's calibration (FINDINGS' "v10 — M87"): limit 4 keeps 85% of M86's top rate while what needs no drawing waits 44 to 76 ms at the median at overload; limit 8 gains 7 points of rate for 290 to 400 ms at p95, too close to a 1 s check timeout on a vCPU slower than this machine's core. Waiting 1 s made the 200s' p95 1.2 to 1.8 s; 500 ms keeps it under 0.8 s on the replay. Behind a CDN that serves its stale copy on a 503, refusing a little more costs readers little.
+  - A site sets them with `createRenderer({ admission: { limit, queue, waitMs } })`; the environment's `CMS_DRAW_LIMIT`, `CMS_DRAW_QUEUE` and `CMS_DRAW_WAIT_MS` win over the site's. A limit of 0 turns it off. A dev server has no limit unless one is set.
+  - Not counted: the editor's API and the admin are answered before the renderer's gate; a draft preview with the editor's signed token is drawn at once, since it is an editor's request. A `?preview=` that isn't signed is a reader's page and waits its turn.
+  - Not queued: a page the server holds, a static file, the missing-slash 301 and a stored redirect (found in the in-memory map, then read in one query) are answered before the gate.
+  - Two checks, cheap and asking nothing of the database, answered first: `/_cms/live` is 200 while the process runs; `/_cms/ready` is 503 with `reason: "starting"` until the site has started (its database opened and the redirect map read), 503 with `reason: "full"` while the limit and the queue are both full, and 200 otherwise. Both give the counts drawn and waiting as JSON and are never stored.
+- **Consequences:**
+  - At overload, readers get quick 503s instead of slow answers: on M86's cases 2 to 18% of documents, and no answer slower than 1.4 s.
+  - What needs no drawing still waits behind the draws in hand, at most about 0.3 s at p95 on this machine. A few ms at any load needs the drawing in workers, written down in FINDINGS' "v10 — M87" and not built.
+  - A platform's readiness check flips to failing while a process is full; its timeout should be at least 1 s.

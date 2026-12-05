@@ -2244,3 +2244,84 @@ Replicas of 0.5 vCPU and 1 GiB, kept under 70% CPU, so 0.35 cores each; 3x the p
 - **The database.** Postgres's cores scale with pages drawn, about 35 to 48 ms of its CPU each on the mixes run. B1ms (1 vCore) carries steady state (0.25 cores at 1x, 0.6 at 3x) and none of the peaks at 3x. B2s (2 vCores) carries steady state and election night's sustained hours at 3x, is at its edge for the busy minute (1.7) and election night's peak minute (1.8), and can't carry the newsletter's peak minute at 3x (3.4). Both are burstable, holding their full vCores only while credits last, and the copy is 937 MB, which fits in B2s's memory (4 GiB) more easily than in B1ms's (2 GiB). With no CDN, 3x the newsletter needs 4 vCores of the general-purpose tier, or a cheaper read per page. Each process opens at most 15 connections (a pool of 10 and one of 5 for pages); 7 to 14 replicas could open 105 to 210. Azure's default max_connections for B1ms is 50, so with it a pooler or a smaller pool per replica is needed; the chosen tier's limit is to be checked against replicas × 15.
 - **READ-4's network cost.** A page drawn makes READ-1's two steps (2.3 to 2.5 transactions by type). With 1 ms a step (a database in the same zone) that adds 2 to 3 ms to a page drawn; with 5 ms, 12 ms, against a median of 23 to 157 ms by type. It adds no CPU on either side. It holds a connection longer: at 40 pages drawn a second, 12 ms more is half a connection more in use on average, well inside the pool.
 - **What a local measure can't show.** An Azure vCPU isn't an M3 core: single-thread speed decides here, since one process draws on one thread, and a server vCPU is usually slower at that by an amount this machine can't tell. A container's 0.5 vCPU is a quota over 100 ms periods, not half a core: a county page that takes 76 ms of CPU waits through throttled periods, so its latency at 0.5 vCPU is at least double what is measured here even when the replica isn't busy. Postgres ran on the same machine and the same cores as the server, with no network between them or in front, no TLS, and no load balancer. The container's memory limit kills where macOS would page. The remote charts' data was answered by the stand-in, so the 92 charts whose data isn't kept drew without it, and a production server would fetch it from their host on first draw, waiting up to 1.5 s a page.
+
+## v10 — M87: a server that takes only what it can draw (2026-12-05)
+
+ADMIT-1 to ADMIT-4. DECISIONS 0235 has the design and the defaults. The limit is `packages/host/src/admit.ts`, applied in `render.tsx`; the reference app's `e2e/admit.prod.spec.ts` tests it on a production server with small bounds and pages slowed by waiting. The runs below are M86's tool (`load-replay.ts`), now with the draw limit's flags and a probe that asks what needs no drawing beside the load, through the guard on a scratch copy (cms_usafacts_m87, dropped at the end), the same machine and set-up as M86's.
+
+### Calibration: the limit against the rate and the waits
+
+30 s at 80 documents a second of the steady mix, past M86's knee, after a 10-second warm-up at 20, on a new process for each limit; a queue of 32 and 1 s waited at most. "What needs no drawing" is the probe: the liveness check, a static file, a page held, a missing slash and a stored redirect, one every 250 ms in turn; the range is from the fastest kind to the slowest.
+
+| Limit | Drawn/s | Refused (503) | 200s p95, ms | What needs no drawing, p50, ms | Its p95, ms | Server peak MB |
+|--:|--:|--:|--:|--:|--:|--:|
+| 2 | 22.1 | 30.0% | 1,206 | 2 to 53 | 50 to 113 | 977 |
+| 4 | 28.8 | 20.8% | 1,280 | 44 to 76 | 120 to 227 | 917 |
+| 8 | 31.4 | 17.5% | 1,437 | 103 to 201 | 293 to 404 | 956 |
+| 16 | 34.3 | 13.4% | 1,794 | 158 to 569 | 305 to 1,059 | 1,005 |
+| none (M86, the ramp's 80 step) | 37.5 | none; p95 of every answer 6,936 ms | — | waited behind every draw | | 1,176 |
+
+- One thread draws and answers. A county page holds it for about 78 ms reading and 41 ms drawing (83 at most), so whatever needs no drawing waits for the draw in hand to give the thread back, and the more pages drawn at once, the longer: 2 to 53 ms at the median with 2 drawn, 158 to 569 with 16. Even at 4.5 draws a second (M86's 30-second slice) these answers were 1 to 5 ms at the median and 60 to 100 at p95.
+- The rate rises with the limit (22 to 34 a second) and the waits rise faster. Limit 4 keeps 85% of M86's top rate with those waits at 44 to 76 ms (p95 120 to 227); limit 8 keeps 92% at 103 to 201 (p95 293 to 404).
+- Most refusals were pages that waited the whole second, not a full queue, so the wait bound decides how long a reader waits for a 200: 1 s waited gave a p95 of 1.2 to 1.8 s.
+- The defaults taken: limit 4, a queue of 16, 500 ms waited (DECISIONS 0235).
+
+### ADMIT-4: the replay with the defaults, beside M86
+
+The same cases as M86's, at 64 MB of page cache. Latency of every answer in ms. "No answer" is none within 20 s.
+
+| Case | Run | Documents/s | Refused (503) | No answer | p50 / p95 / max | Drawn/s | Server peak MB | Postgres cores |
+|---|---|--:|---|--:|--:|--:|--:|--:|
+| Ramp, 40 a second | M86 | 39.3 | — | 0.0% | 66 / 261 / 556 | 22.9 | 898 | 0.95 |
+| | M87 | 39.3 | 0.0% (p50 0, max 0 ms) | 0.0% | 98 / 414 / 767 | 23 | 904 | 1.03 |
+| Ramp, 80 a second | M86 | 78.8 | — | 0.0% | 2,033 / 6,936 / 9,176 | 37.5 | 1,176 | 1.77 |
+| | M87 | 78.8 | 18.2% (p50 41, max 662 ms) | 0.0% | 134 / 688 / 944 | 31.8 | 926 | 1.3 |
+| Busy minute 3x, cold | M86 | 56.8 | — | 0.0% | 361 / 2,031 / 4,228 | 33.6 | 1,023 | 1.65 |
+| | M87 | 56.8 | 7.8% (p50 97, max 845 ms) | 0.0% | 220 / 730 / 1,339 | 29.3 | 912 | 1.26 |
+| Busy minute 3x, warm | M86 | 58 | — | 0.0% | 238 / 723 / 1,455 | 35.1 | 1,027 | 1.76 |
+| | M87 | 58 | 5.7% (p50 41, max 657 ms) | 0.0% | 207 / 657 / 874 | 31.3 | 964 | 1.32 |
+| Newsletter 3x, six minutes cold | M86 | 127 | — | 17.5% | 13,800 / 20,000 / 20,067 | 13.5 | 1,378 | 1.27 |
+| | M87 | 127 | 5.8% (p50 34, max 710 ms) | 0.0% | 39 / 473 / 1,011 | 21 | 1,006 | 0.89 |
+| Newsletter 3x, peak minute warm | M86 | 344.5 | — | 21.4% | 18,021 / 20,000 / 20,049 | 20.9 | 1,307 | 1.98 |
+| | M87 | 344.5 | 12.3% (p50 34, max 691 ms) | 0.0% | 47 / 574 / 948 | 32.8 | 1,062 | 1.36 |
+| Election night 3x, cold | M86 | 104.4 | — | 0.0% | 57 / 1,673 / 8,508 | 26.3 | 1,141 | 1.12 |
+| | M87 | 104.4 | 1.7% (p50 44, max 681 ms) | 0.0% | 39 / 418 / 1,115 | 24.9 | 932 | 0.99 |
+| Election night 3x, peak minute warm | M86 | 169.5 | — | 0.0% | 463 / 3,594 / 8,217 | 40.7 | 1,224 | 1.81 |
+| | M87 | 169.5 | 5.7% (p50 39, max 642 ms) | 0.0% | 70 / 610 / 1,013 | 33 | 1,151 | 1.32 |
+| Steady state 3x, cold | M86 | 19.2 | — | 0.0% | 44 / 241 / 492 | 11.6 | 802 | 0.54 |
+| | M87 | 19.2 | 0.0% (p50 0, max 0 ms) | 0.0% | 48 / 278 / 539 | 11.6 | 852 | 0.57 |
+| Steady state 3x, warm | M86 | 20.3 | — | 0.0% | 39 / 197 / 590 | 12.4 | 913 | 0.59 |
+| | M87 | 20.3 | 0.0% (p50 0, max 0 ms) | 0.0% | 37 / 201 / 342 | 12.2 | 868 | 0.55 |
+
+What needs no drawing, during the same runs (p50 / p95 / max, ms):
+
+| Case | Ready | Live | Static file | Page held | Missing slash | Stored redirect |
+|---|--:|--:|--:|--:|--:|--:|
+| Ramp, 40 a second | 42 / 142 / 154 | 32 / 131 / 138 | 24 / 148 / 148 | 33 / 206 / 206 | 37 / 259 / 259 | 46 / 160 / 160 |
+| Ramp, 80 a second | 45 / 120 / 147 | 78 / 153 / 179 | 36 / 119 / 132 | 40 / 132 / 132 | 69 / 215 / 215 | 74 / 148 / 148 |
+| Busy minute 3x, cold | 61 / 153 / 221 | 40 / 167 / 245 | 71 / 298 / 309 | 51 / 182 / 248 | 43 / 238 / 386 | 77 / 274 / 300 |
+| Busy minute 3x, warm | 28 / 124 / 156 | 15 / 137 / 151 | 32 / 167 / 170 | 49 / 176 / 192 | 36 / 167 / 171 | 60 / 169 / 172 |
+| Newsletter 3x, six minutes cold | 2 / 115 / 200 | 8 / 122 / 188 | 4 / 128 / 355 | 4 / 126 / 189 | 11 / 139 / 289 | 10 / 156 / 313 |
+| Newsletter 3x, peak minute warm | 44 / 138 / 175 | 44 / 119 / 183 | 47 / 138 / 139 | 20 / 94 / 146 | 62 / 186 / 197 | 66 / 174 / 184 |
+| Election night 3x, cold | 10 / 130 / 225 | 8 / 131 / 248 | 16 / 134 / 196 | 19 / 138 / 264 | 28 / 150 / 334 | 25 / 172 / 305 |
+| Election night 3x, peak minute warm | 41 / 139 / 191 | 42 / 160 / 176 | 48 / 141 / 146 | 64 / 172 / 188 | 74 / 212 / 217 | 52 / 170 / 190 |
+| Steady state 3x, cold | 2 / 63 / 90 | 1 / 128 / 162 | 3 / 168 / 239 | 2 / 132 / 150 | 13 / 180 / 371 | 29 / 236 / 256 |
+| Steady state 3x, warm | 1 / 68 / 155 | 1 / 87 / 117 | 1 / 40 / 73 | 2 / 124 / 129 | 2 / 65 / 148 | 2 / 60 / 73 |
+
+- **No answer waits past the queue's bound.** No request went unanswered in any run, where M86 left 17 to 21% of the newsletter at 3x without an answer in 20 s. A page waits at most 500 ms for its turn; the slowest answer of all was 1,339 ms (the busy minute cold: a page that waited its turn and was then drawn), against 8 to 20 s in M86's overloaded runs. A refusal can come later than 500 ms, at most 845 ms: the timer that ends the wait runs when the thread is free of the draw in hand.
+- **Refused pages are 503s at once.** 2 to 18% of documents were refused in the overloaded cases (none at the ramp's 40 step or in steady state), at 34 to 97 ms at the median: those that found the queue full were answered without waiting. A 503 carries `Retry-After: 1`, `Cache-Control: no-store` and `CDN-Cache-Control: no-store` (ADMIT-1's test checks them). The server logged no error in any run.
+- **What needs no drawing.** It never joins the queue, and at overload it waited behind the draws in hand: at most 78 ms at the median and 298 at p95 (the busy minute cold, a static file), 386 ms at most (a missing slash, the same run). Idle, as in steady state at 3x warm, it is 1 to 2 ms at the median. It is not "a few ms" at overload, and can't be while one thread both draws and answers (below). Readiness said "full" for 2 to 51% of its checks in the overloaded runs, and never in the others.
+- **Pages drawn a second at the knee.** The ramp's 80 step: 31.8 against M86's 37.5, 15% fewer. The busy minute at 3x: 29.3 and 31.3 against 33.6 and 35.1, 11 to 13% fewer. Election night's peak minute warm: 33.0 against 40.7, 19% fewer, a little more than the sixth the spec allows; M86 drew those 40.7 with a p95 of 3.6 s and a slowest answer of 8.2 s. The newsletter at 3x drew more than M86 (21.0 and 32.8 against 13.5 and 20.9), since M86's process spent its time on requests whose readers had stopped waiting.
+- **Peak memory under overload:** 912 to 1,151 MB, against 1,023 to 1,378 in M86's same runs; steady state about as before (852 and 868 against 802 and 913). The limit takes off the top 100 to 300 MB, and a process past its knee still passes 1 GiB, so a replica's 2 GiB from M86's reading stands.
+- **The database:** at most 1.36 cores where M86's runs reached 1.98, and at most 15 connections, since no more than 4 pages read at once.
+
+### Drawing in workers: what a few ms would take (not built)
+
+ADMIT-2's few ms at any load, and more than one core per process, need the pages drawn off the thread that answers. With Bun's workers:
+
+- **The main thread** keeps the HTTP server, static files, the checks, the page cache, the redirect map, the admission and the editor's API. It hands a page to be drawn to a free worker (address, query, the headers the page reads) and gets back its HTML, status, dependencies and cache tags, which it keeps and answers with. The page cache stays one per process, so a hit doesn't depend on which worker drew the page, and a purge is done in one place.
+- **Each worker** loads the server build and its own site: its own database pool, its own module graph and its own memory for drawing, about 0.5 GB under load from M86's readings. Pools are sized so workers × pool stays inside the database's connections (M86: 15 a process now).
+- **Messages between them:** a published change has to reach every worker's in-memory state (the redirect map, anything held between requests), not only the main thread's cache. A page's HTML is copied across (about 125 kB for a county page), which costs far less than drawing it.
+- **What stays on the main thread:** the scheduler and purge adapter run once, not per worker. A draft preview is drawn in a worker as well, with the request's cookie and token passed along; the editor's own API runs on the main thread and would itself still need to stay short.
+- **What to measure:** M87's set again, with ADMIT-2 held to a few ms at p95, and the rate per process with 2 and 4 workers on 1 and 2 vCPUs; on a replica of 1 vCPU, workers give the few ms but no more rate.
+- **The simpler alternative for rate alone:** more replicas of one process each, which the platform does already; it gives no shorter waits for what needs no drawing.
