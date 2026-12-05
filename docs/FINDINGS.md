@@ -2127,3 +2127,120 @@ From the usafacts stylesheets: an element inside a block given a negative margin
 ### The Dropdown list's outline
 
 In the usafacts fixture (text-editing.spec), the list's and its items' boxes are the same before and after the block is selected, and the outline encloses each item. Without the rule, 2 of 2 items fell outside it.
+
+## v10 — M86: the live site's traffic on a production build (2026-12-05)
+
+PEAK-1 to PEAK-4. DECISIONS 0234 has how the replay is built. The tool is `apps/usafacts/scripts/measuring/load-replay.ts` ("cms-guard load <part>"), with its catalog and schedule in `load-profile.ts` and its sender in `load-send.ts`. The profile (`apps/usafacts/.data/load-profile/`) is outside git; so are the runs' files (`.data/load-runs/`).
+
+### How it was run
+
+- A production build in `dist/e2e-load`, on a scratch copy of cms_usafacts (cms_usafacts_m86, made by pg_dump in 26 s and dropped at the end), port 4658. Scheduler off, no purge targets, every remote host behind the stand-in (CMS_REMOTE_STANDIN): 92 chart addresses whose data isn't kept were asked of the stand-in, and no host was asked. Charts with kept data read them from the app's folder, read only.
+- The catalog is the copy's 37,298 published pages, by the profile's page types (table below). In each type, the pages are put in a seeded random order and weighted by rank so the profile's top-N shares hold at each band's end; county pages take the histogram of daily requests instead (the README's advice). The profile names no pages, so which page is popular is chance; how popular the most popular ones are is the profile's.
+- Each 200 brings its type's missing-slash requests (the profile's `slashless_301_per_200`) and 0.03 requests to addresses that don't exist: 1.451 documents for every 200 on the steady mix. Our pages' addresses have no trailing slash where live's have one, so the replay sends the other form, with a slash, and this server answers it with a 301 itself (on live, nginx does). Requests blocked at the edge, the image optimizer, icons, API routes and feeds are left out.
+- Arrivals are a Poisson process at each stretch's rate, sent from a process of their own (`load-send.ts`) on time whatever the answers are doing, timed to the answer's last byte, with a 20 s limit. The sender kept to its schedule: at most 22 ms late at p99 in any run, at most 0.15 cores and 145 MB.
+- Cold is a new process with an empty page cache, as after a deploy; warm is the same process straight after. To fit the set in about 45 minutes, the newsletter's and election night's warm runs are their peak minute only.
+- The page cache is 64 MB (the default) except in the second ramp, at 256 MB. Server CPU is the process's time (`ps`), so 1.0 is one core; Postgres's is its container's cgroup time, and its connections are those open on the copy, sampled every second.
+- GUARD-2: the 30-second slice of the steady mix came first: 203 requests, 41 s with the build, at most 681 MB under the guard. Then 12 runs, each through the guard writing `.data/progress.json`: 44m42s of running in all, the longest 7m27s, at most 1,643 MB (the 256 MB ramp). Nothing else heavy ran beside them; :4600 was down throughout.
+
+Machine: Apple M3, 8 cores, 16 GB; Postgres 17 in Docker (8 CPUs, 7.8 GB). One server process: Bun runs a page's drawing on one thread, and no run took it past 1.11 cores.
+
+### By page type
+
+Each type alone, 90 pages at 6 a second, with the page cache off so every page is drawn, after a 10-second warm-up. Per page drawn: the server's CPU, the time Postgres spent running statements for it, Postgres's CPU, and its transactions. The spec asked for these from the ramp's lower steps; the steps mix the types, and a process's CPU can't be split by type, so each type got a run of its own at about the lowest step's rate.
+
+| Page type | Pages in the copy | Share of live's 200s | Server CPU, ms | Statement time, ms | Postgres CPU, ms | Transactions | Latency p50 / p95, ms |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| County answers | 31,502 | 36.1% | 76 | 63 | 80 | 2.3 | 157 / 259 |
+| Articles | 684 | 20.0% | 30 | 17 | 37 | 2.5 | 54 / 74 |
+| State answers | 2,328 | 12.9% | 35 | 27 | 48 | 2.3 | 63 / 167 |
+| Hubs and other pages | 59 | 7.1% | 27 | 10 | 33 | 2.4 | 41 / 80 |
+| Metro answers | 1,672 | 5.5% | 66 | 54 | 69 | 2.4 | 149 / 288 |
+| National answers | 97 | 5.2% | 37 | 32 | 50 | 2.4 | 69 / 160 |
+| Home | 1 | 4.9% | 34 | 21 | 33 | 2.4 | 52 / 72 |
+| Explainers | 355 | 2.5% | 33 | 13 | 50 | 2.4 | 70 / 101 |
+| Longform (reports, guides, crash course, just the facts) | 47 | 2.3% | 33 | 9 | 28 | 2.4 | 44 / 72 |
+| Other answers (countries, school districts, territories) | 548 | 1.8% | 34 | 30 | 44 | 2.4 | 65 / 117 |
+| Sign-up pages | 5 | 1.7% | 17 | 8 | 22 | 2.4 | 23 / 68 |
+
+Weighted by live's mix, a page drawn costs about 50 ms of the server's CPU and 56 ms of Postgres's. County and metro answers cost twice the rest on both sides, and are 42% of the mix. Postgres does as much work per page as the server.
+
+### The ramp: what one process takes
+
+The steady mix, 30 s a step on one process, from 10 documents a second (every kind, not only the 200s), doubling, until p95 passed 1 s. Latency in ms; server and Postgres in cores.
+
+64 MB page cache:
+
+| Documents/s | Failed | p50 / p95 / p99 / max | Hits | Server | Server peak MB | Postgres | Connections |
+|--:|--:|--:|--:|--:|--:|--:|--:|
+| 10 | 0.0% | 56 / 220 / 272 / 298 | 10% | 0.35 | 759 | 0.35 | 8 |
+| 20 | 0.0% | 44 / 193 / 283 / 349 | 15% | 0.49 | 863 | 0.57 | 10 |
+| 40 | 0.0% | 66 / 261 / 403 / 556 | 16% | 0.73 | 898 | 0.95 | 13 |
+| 80 | 0.0% | 2,033 / 6,936 / 7,763 / 9,176 | 15% | 1.09 | 1,176 | 1.77 | 16 |
+
+256 MB page cache:
+
+| Documents/s | Failed | p50 / p95 / p99 / max | Hits | Server | Server peak MB | Postgres | Connections |
+|--:|--:|--:|--:|--:|--:|--:|--:|
+| 10 | 0.0% | 51 / 188 / 246 / 277 | 10% | 0.33 | 812 | 0.34 | 8 |
+| 20 | 0.0% | 40 / 187 / 220 / 262 | 22% | 0.46 | 1,164 | 0.53 | 10 |
+| 40 | 0.0% | 63 / 272 / 438 / 583 | 26% | 0.71 | 1,493 | 0.9 | 12 |
+| 80 | 72.0% | 843 / 1,917 / 2,344 / 3,545 | 30% | 1.11 | 1,572 | 1.82 | 16 |
+
+- One process carries 40 documents a second of the steady mix with p95 at 261 ms, and not 80: there its one thread is full (1.09 cores) and p95 is 6.9 s. The knee is between, at about 55.
+- The steady mix gives about 41 documents a second per core of server CPU, warm and below the knee (41.4 in steady state at 3x, 41.7 in the busy minute at 1x; 54 in the ramp's 40 step).
+- **What memory buys:** 256 MB of page cache takes the hits from 15% to 22% at 20 a second and from 16% to 26% at 40, saves little CPU (0.71 cores against 0.73 at 40), and costs 300 to 600 MB more of the process's memory. At 80 a second the process passed the tool's 1,500 MB ceiling and the run was stopped there; the 72% counted as failed are the requests not sent or not answered when it stopped. The county pages are what misses: 31,502 pages of about 125 kB don't fit in either.
+
+### By scenario
+
+Rates are of every document; the 200s are 1 in 1.451 of them on the steady mix. Statuses are 200 / 301 / 404 / no answer within 20 s. Latency in ms.
+
+| Scenario | Rate | Run | Sent | Per s | Statuses | p50 / p95 / p99 / max | Hits | Server cores | Server peak MB | Postgres cores | Connections |
+|---|---|---|--:|--:|---|--:|--:|--:|--:|--:|--:|
+| Steady | 1x | cold | 398 | 6.6 | 280 / 111 / 7 / 0 | 40 / 237 / 274 / 345 | 15% | 0.26 | 673 | 0.25 | 6 |
+| Steady | 1x | warm | 390 | 6.5 | 260 / 119 / 11 / 0 | 47 / 236 / 298 / 429 | 14% | 0.27 | 721 | 0.26 | 7 |
+| Steady | 3x | cold | 1,153 | 19.2 | 812 / 318 / 23 / 0 | 44 / 241 / 362 / 492 | 15% | 0.53 | 802 | 0.54 | 11 |
+| Steady | 3x | warm | 1,218 | 20.3 | 856 / 340 / 22 / 0 | 39 / 197 / 278 / 590 | 14% | 0.49 | 913 | 0.59 | 11 |
+| Busy minute | 1x | cold | 1,131 | 18.9 | 797 / 311 / 23 / 0 | 45 / 247 / 370 / 628 | 15% | 0.53 | 924 | 0.54 | 13 |
+| Busy minute | 1x | warm | 1,198 | 20 | 842 / 334 / 22 / 0 | 38 / 199 / 256 / 424 | 14% | 0.48 | 934 | 0.56 | 13 |
+| Busy minute | 3x | cold | 3,407 | 56.8 | 2,390 / 957 / 60 / 0 | 361 / 2,031 / 2,897 / 4,228 | 14% | 1.07 | 1,023 | 1.65 | 16 |
+| Busy minute | 3x | warm | 3,480 | 58 | 2,433 / 972 / 75 / 0 | 238 / 723 / 973 / 1,455 | 14% | 1.01 | 1,027 | 1.76 | 16 |
+| Newsletter | 1x | cold | 15,233 | 42.3 | 11,139 / 3,796 / 298 / 0 | 11 / 199 / 304 / 687 | 71% | 0.41 | 963 | 0.48 | 16 |
+| Newsletter | 1x | warm | 6,878 | 114.6 | 5,040 / 1,701 / 137 / 0 | 40 / 256 / 415 / 865 | 70% | 0.79 | 1,050 | 1.14 | 16 |
+| Newsletter | 3x | cold | 45,737 | 127 | 28,413 / 8,922 / 401 / 8,001 | 13,800 / 20,000 / 20,000 / 20,067 | 83% | 0.86 | 1,378 | 1.27 | 16 |
+| Newsletter | 3x | warm | 20,672 | 344.5 | 12,316 / 3,789 / 143 / 4,424 | 18,021 / 20,000 / 20,001 / 20,049 | 87% | 1.11 | 1,307 | 1.98 | 16 |
+| Election night | 1x | cold | 12,643 | 35.1 | 8,706 / 3,657 / 280 / 0 | 4 / 172 / 225 / 475 | 65% | 0.41 | 854 | 0.44 | 16 |
+| Election night | 1x | warm | 3,373 | 56.2 | 2,365 / 946 / 62 / 0 | 7 / 161 / 225 / 342 | 68% | 0.53 | 884 | 0.59 | 16 |
+| Election night | 3x | cold | 37,566 | 104.4 | 26,110 / 10,663 / 793 / 0 | 57 / 1,673 / 4,469 / 8,508 | 66% | 0.79 | 1,141 | 1.12 | 16 |
+| Election night | 3x | warm | 10,169 | 169.5 | 7,086 / 2,883 / 200 / 0 | 463 / 3,594 / 4,841 / 8,217 | 66% | 1.1 | 1,224 | 1.81 | 16 |
+
+- At 1x every scenario is carried by one process with p95 under 260 ms and nothing failed. The newsletter's peak minute (115 documents a second) and election night's (56) are carried because two thirds of their pages are a few addresses, which the page cache answers in a few ms.
+- At 3x, steady state is carried (p95 241 ms). The busy minute (57 a second) is at the knee: p95 2.0 s cold and 0.7 s warm. Election night's peak (170 a second) gives p95 3.6 s. The newsletter's peak (345 a second) is past what one process can take: 17% of the six minutes and 21% of the peak minute got no answer within 20 s, and the median wait was 14 to 18 s although 83 to 87% of the pages answered were cache hits.
+- No run had a 5xx or a line the server logged as an error.
+
+### Start and the first pages
+
+Three new processes, each with the 64 MB cache: from spawn to the first answer (the home page, which it draws) 395 to 416 ms, holding 138 to 140 MB. Then the first county answer 171 to 197 ms, an article 29 to 39 ms, the same county page again 0.6, 0.6, 0.7 ms (from the cache), and another county answer 144 to 188 ms. A new process is ready in under half a second and draws its first pages at the speed of later ones, so scaling to zero costs the container's own start, which this measure can't see.
+
+### Faults found under load (written down, not fixed)
+
+- **No limit on work in hand.** When pages arrive faster than the one thread draws them, the server takes every request and starts it, and every answer waits behind the drawing, the page cache's hits too: at 3x the newsletter, 87% of the answered pages were hits and the median answer took 18 s. Nothing answers 503 to shed load or tells a load balancer the process is full. The cause is the design (one thread draws and answers), so the fix is a limit on pages drawn at once with a quick 503 past it, plus a readiness check that says so.
+- **Memory under load.** A process holds 138 MB idle, 510 to 565 MB after a few hundred pages drawn at 6 a second with the cache off, 670 to 930 MB under the 1x scenarios, and 1.0 to 1.4 GB when past its knee, with the 64 MB cache. It isn't a leak: it falls back when the load does (steady state's cold run peaked at 673 MB and ended at 358), and the cache-off runs held between 508 and 565 MB for three minutes. It is the drawing's garbage, the in-flight pages, and the heap's headroom. The cache's own count is right (two bytes a character); a 256 MB cache adds 300 to 600 MB because the heap keeps headroom over what it holds. A 1 GiB container under load would be killed.
+- **Tracking parameters don't split the cache.** In the newsletter's warm peak at 1x, pages asked with a tracking query (utm, kx, the forward link's c, k, st, m, r) were hits 87% of the time, the same as those without. The cache key holds only the parameters a page's queries read.
+- **Not a fault, but a cost:** Postgres's CPU per page drawn is as large as the server's (above), from READ-1's statement: 2.3 to 2.5 transactions a page, 8 to 63 ms of statement time.
+
+### What it comes to
+
+Replicas of 0.5 vCPU and 1 GiB, kept under 70% CPU, so 0.35 cores each; 3x the profile's rates with no CDN; documents per core as measured warm below the knee: 41 for the steady mix, 145 for the newsletter's peak minute, 86 for election night's sustained hours and 106 for its peak minute. The last column assumes an Azure vCPU does half the work of an M3 core, which is a guess (below).
+
+| At 3x | Documents/s | Server cores, measured here | Replicas (0.35 cores each) | If a vCPU does half an M3 core's work | Postgres cores, measured here |
+|---|--:|--:|--:|--:|--:|
+| Steady state | 19.5 | 0.48 | 2 | 3 | 0.6 |
+| Busy minute | 57.5 | 1.40 | 4 | 8 | 1.7 |
+| Newsletter, peak minute | 344 | 2.37 | 7 | 14 | 3.4 |
+| Election night, sustained | 90.5 | 1.05 | 3 | 6 | 1.2 |
+| Election night, peak minute | 168.5 | 1.59 | 5 | 9 | 1.8 |
+
+- **Memory, not CPU, is what 1 GiB decides.** At 0.35 cores of load a process held about 700 to 900 MB here, with the 64 MB cache; an overloaded one held 1.0 to 1.4 GB. 1 GiB leaves little room and none past the knee; 2 GiB per replica, or a smaller cache and the limit on work in hand above, would. Every replica has its own page cache, so the hits stay as measured only while each one sees the hot pages, which in the newsletter and on election night it does.
+- **The database.** Postgres's cores scale with pages drawn, about 35 to 48 ms of its CPU each on the mixes run. B1ms (1 vCore) carries steady state (0.25 cores at 1x, 0.6 at 3x) and none of the peaks at 3x. B2s (2 vCores) carries steady state and election night's sustained hours at 3x, is at its edge for the busy minute (1.7) and election night's peak minute (1.8), and can't carry the newsletter's peak minute at 3x (3.4). Both are burstable, holding their full vCores only while credits last, and the copy is 937 MB, which fits in B2s's memory (4 GiB) more easily than in B1ms's (2 GiB). With no CDN, 3x the newsletter needs 4 vCores of the general-purpose tier, or a cheaper read per page. Each process opens at most 15 connections (a pool of 10 and one of 5 for pages); 7 to 14 replicas could open 105 to 210. Azure's default max_connections for B1ms is 50, so with it a pooler or a smaller pool per replica is needed; the chosen tier's limit is to be checked against replicas × 15.
+- **READ-4's network cost.** A page drawn makes READ-1's two steps (2.3 to 2.5 transactions by type). With 1 ms a step (a database in the same zone) that adds 2 to 3 ms to a page drawn; with 5 ms, 12 ms, against a median of 23 to 157 ms by type. It adds no CPU on either side. It holds a connection longer: at 40 pages drawn a second, 12 ms more is half a connection more in use on average, well inside the pool.
+- **What a local measure can't show.** An Azure vCPU isn't an M3 core: single-thread speed decides here, since one process draws on one thread, and a server vCPU is usually slower at that by an amount this machine can't tell. A container's 0.5 vCPU is a quota over 100 ms periods, not half a core: a county page that takes 76 ms of CPU waits through throttled periods, so its latency at 0.5 vCPU is at least double what is measured here even when the replica isn't busy. Postgres ran on the same machine and the same cores as the server, with no network between them or in front, no TLS, and no load balancer. The container's memory limit kills where macOS would page. The remote charts' data was answered by the stand-in, so the 92 charts whose data isn't kept drew without it, and a production server would fetch it from their host on first draw, waiting up to 1.5 s a page.

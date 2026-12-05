@@ -238,6 +238,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0230 — The dev server's dependency scan reads what the browser loads](#0230--the-dev-servers-dependency-scan-reads-what-the-browser-loads) | active. 2026-12-04. OPTDEP-1 (v10's M82) |
 | [0231 — A rich text holds text when its plain text does](#0231--a-rich-text-holds-text-when-its-plain-text-does) | active. 2026-12-04. DESC-1 (v10's M83) |
 | [0232 — The usafacts app's behaviour is typed code, and every page loads the client script](#0232--the-usafacts-apps-behaviour-is-typed-code-and-every-page-loads-the-client-script) | active. 2026-12-04. TYPED-1, TYPED-2 (v10's M84) |
+| [0234 — The live site's traffic, replayed on a production build](#0234--the-live-sites-traffic-replayed-on-a-production-build) | active. 2026-12-05. PEAK-1 to PEAK-4 (v10's M86) |
 | [0233 — Editing a text in the preview: the page draws what ProseMirror draws, and the preview draws the outlines](#0233--editing-a-text-in-the-preview-the-page-draws-what-prosemirror-draws-and-the-preview-draws-the-outlines) | active. 2026-12-04. PROSE-6, SAME-5, RING-1, RING-2 (v10's M85) |
 
 <!-- /index -->
@@ -3179,6 +3180,21 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Consequences:**
   - A page that sent no script fetches 10 more requests and 30.7 kB of script (brotli) on a first visit, and nothing more once the site's script is cached. A page with islands fetches 1.1 to 1.6 kB more, and its HTML is 0.4 to 0.8 kB smaller.
   - Each dropdown and the header add an entry to the page's island data.
+
+## 0234 — The live site's traffic, replayed on a production build
+
+**Status:** active. 2026-12-05. PEAK-1 to PEAK-4 (v10's M86).
+
+- **Context:** the owner asked how the prototype should be deployed (Azure, Cloudflare in front, sized for peaks with a safety factor) and supplied a profile of usafacts.org's traffic. How fast this server draws pages under load had never been measured.
+- **Decision:**
+  - The replay is a tool, not a test: `apps/usafacts/scripts/measuring/load-replay.ts`, run one part at a time through the guard ("cms-guard load <part>") on a scratch copy of the full import. The profile stays in `.data`; the unit test runs on an invented profile of its shape.
+  - Its catalog is the copy's published pages by the profile's page types. The profile gives no page's own weight, so the pages of a type are put in a seeded random order and weighted by rank, to its top-N shares at each band's end, or to its histogram of daily requests for county pages.
+  - Load is sent by arrival rate, a Poisson process per stretch, from a process of its own, so a slow answer holds nothing back. Each 200 brings its type's missing-slash requests, sent in our form (with a trailing slash, since our addresses have none), and 0.03 requests to addresses that don't exist. The newsletter's /forward/ isn't among the imported pages; the most requested hub stands in for it.
+  - Cold is a new process; warm is the same process straight after. The newsletter's and election night's warm runs are their peak minute, to keep the set near 45 minutes.
+  - CPU and database time by page type come from a run per type with the page cache off, not from the ramp's lower steps, which mix the types.
+- **Consequences:**
+  - The numbers are this machine's: one M3 core per process at most, Postgres on the same cores, no network. FINDINGS' "v10 — M86" says what they come to on Azure and what they can't show.
+  - Two faults are written down and not fixed: nothing limits the pages drawn at once (an overloaded process makes its cache hits wait too), and a process under load holds 0.9 to 1.4 GB.
 
 ## 0233 — Editing a text in the preview: the page draws what ProseMirror draws, and the preview draws the outlines
 
