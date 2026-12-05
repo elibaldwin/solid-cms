@@ -11,6 +11,7 @@ import type { StartServerRenderContext } from "@solidjs/vite-plugin";
 import { renderToStream, type JSX } from "@solidjs/web";
 import { NoHydration, Show, type Component } from "solid-js";
 import { createHash } from "node:crypto";
+import { admissionSettings, busyResponse, createAdmission, healthResponse, type AdmissionSettings } from "./admit";
 import Document, { type IconLink } from "./Document";
 
 export type { IconLink };
@@ -77,6 +78,11 @@ export interface SiteRendererOptions<Globals> {
    * one with `previewValue(name)` from `@cms/solid/edit`. A value left undefined isn't written.
    */
   previewValues?(): Readonly<Record<string, string | undefined>>;
+  /**
+   * ADMIT-1: how many published pages this process draws at once, and how many more wait, for how long, before a 503.
+   * CMS_DRAW_LIMIT, CMS_DRAW_QUEUE and CMS_DRAW_WAIT_MS override it; the defaults are `DEFAULT_ADMISSION`'s.
+   */
+  admission?: Partial<AdmissionSettings>;
 }
 
 /** A page's title, description, canonical address, robots directive, Open Graph and Twitter tags, and JSON-LD. */
@@ -162,6 +168,16 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
   // "system" the system's, with the host's accent for it. The editor then reads the user's own, as it always has.
   const themes = JSON.stringify({ light: themeProperties(branding, "light"), dark: themeProperties(branding, "dark") });
   const editorTheme = `(function(){var p;try{p=localStorage.getItem("cms-theme")}catch(e){}var s=p==="dark"||(p==="system"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";var r=document.documentElement;r.setAttribute("data-cms-theme",s);var v=${themes}[s];for(var k in v)r.style.setProperty(k,v[k]);try{var g=JSON.parse(localStorage.getItem("cms-nav-folded")||"[]");if(g.length){var t=document.createElement("style");t.textContent=g.map(function(n){return '[data-cms-frame] [data-nav-group="'+CSS.escape(n)+'"] .cms-nav-group-items{display:none}'}).join("");document.head.appendChild(t)}}catch(e){}})();`;
+  // ADMIT-1: readers' pages wait their turn to be drawn. A draft preview doesn't, nor does anything the editor asks (its
+  // calls are the middleware's, before this).
+  const admitting = admissionSettings(options.admission, process.env, import.meta.env.DEV);
+  const admission = admitting ? createAdmission(admitting) : undefined;
+  // ADMIT-3: ready once the site has connected, checked its database and read its redirects.
+  let ready = false;
+  (options.site.redirectEnds ?? options.site.cms).then(
+    () => void (ready = true),
+    () => undefined,
+  );
   const blocksOf = options.blocks ?? ((result: PageResult<Globals>) => result.page?.blocks ?? []);
   const metaOf = options.meta ?? defaultMeta;
   // The page's own styles are what its preview has too; the rest are kept apart, in a stylesheet of their own.
@@ -337,6 +353,8 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
   // In development it stays in the page, so an edit shows without a build.
   const siteSheet = () => (INLINE_SHEET || !sheet.href ? { baseCss: sheet.text } : { stylesheets: [sheet.href] });
   return async function render(request: Request, context: StartServerRenderContext): Promise<Response | string | JSX.Element> {
+    const health = healthResponse(new URL(request.url).pathname, { ready, admission });
+    if (health) return health;
     if (typeof options.baseCss === "function") {
       const base = await options.baseCss();
       if (sheet.text !== base + tokensCss(config)) sheet = sheetOf(base);
@@ -397,54 +415,74 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
       return respond(cached.status === 301 ? null : cached.html, cached.deps, "hit", cached.status ?? 200, cacheControl(config.cache.site, cached.type ? config.cache.byType.get(cached.type) : undefined, left), cached.location);
     }
 
+    // A redirect stored at the address needs no drawing, so it isn't held behind pages that do (ADMIT-2).
+    if (!preview && ends?.lookup(path)) {
+      const moved = await (await options.site.cms).redirects.resolve(path, url.search);
+      if (moved) {
+        const own = [addressTag(path)];
+        if (url.search === "") options.site.pageCache.set(key, { html: "", deps: own, status: 301, location: moved }, [...own, REDIRECTS_TAG]);
+        return respond(null, own, url.search === "" ? "miss" : "bypass", 301, siteControl(), moved);
+      }
+    }
+
     // A page drawn while the redirects changed may have links to their old ends: it is served, not cached.
     const drawnWith = ends?.version;
-    const keep = (page: CachedPage, seconds?: number) => {
-      if (ends?.version === drawnWith) options.site.pageCache.set(key, page, ends ? [...page.deps, REDIRECTS_TAG] : page.deps, seconds);
-    };
-    // A page that fails to draw, or to be read, is never kept nor answered as found (FAIL-1): Solid's stream gives back
-    // what it had drawn, which may be nothing, so a failure is noted as it is reported.
-    let failure: unknown;
-    const onError = (error: unknown, report?: { handling?: string }) => {
-      if (report?.handling === "failed" && failure === undefined) failure = error ?? new Error("The page failed to draw");
-    };
-    try {
-      const result = await getPage(path, preview, params);
-      // Every answer at an address carries the address's own tag: the page, a redirect, or "not found" (PURGE-3).
-      const names = [...result.deps, addressTag(path)];
-      if (!result.page && !preview) {
-        // Nothing is published here. A redirect registered here, or left by a page that moved, sends the visitor on.
-        const moved = await (await options.site.cms).redirects.resolve(path, url.search);
-        if (moved) {
-          const own = [addressTag(path)];
-          // Where it leads keeps the request's query, so only one without a query is kept.
-          if (url.search === "") keep({ html: "", deps: own, status: 301, location: moved });
-          return respond(null, own, url.search === "" ? "miss" : "bypass", 301, siteControl(), moved);
+    const draw = async (): Promise<Response> => {
+      const keep = (page: CachedPage, seconds?: number) => {
+        if (ends?.version === drawnWith) options.site.pageCache.set(key, page, ends ? [...page.deps, REDIRECTS_TAG] : page.deps, seconds);
+      };
+      // A page that fails to draw, or to be read, is never kept nor answered as found (FAIL-1): Solid's stream gives back
+      // what it had drawn, which may be nothing, so a failure is noted as it is reported.
+      let failure: unknown;
+      const onError = (error: unknown, report?: { handling?: string }) => {
+        if (report?.handling === "failed" && failure === undefined) failure = error ?? new Error("The page failed to draw");
+      };
+      try {
+        const result = await getPage(path, preview, params);
+        // Every answer at an address carries the address's own tag: the page, a redirect, or "not found" (PURGE-3).
+        const names = [...result.deps, addressTag(path)];
+        if (!result.page && !preview) {
+          // Nothing is published here. A redirect registered here, or left by a page that moved, sends the visitor on.
+          const moved = await (await options.site.cms).redirects.resolve(path, url.search);
+          if (moved) {
+            const own = [addressTag(path)];
+            // Where it leads keeps the request's query, so only one without a query is kept.
+            if (url.search === "") keep({ html: "", deps: own, status: 301, location: moved });
+            return respond(null, own, url.search === "" ? "miss" : "bypass", 301, siteControl(), moved);
+          }
         }
+        // A draft link from the editor can ask for the scheme the editor was previewing in (VIEW-9).
+        const asked = url.searchParams.get("scheme");
+        const scheme = preview && (asked === "light" || asked === "dark") ? asked : null;
+        // A page sent as a string gets no doctype from the stream, and without one the browser lays it out in quirks mode,
+        // which the editor's preview (a streamed shell) is not in.
+        const drawn = `<!DOCTYPE html>${finishIslands(
+          await renderToStream(() => <NoHydration><Page result={result} clientEntry={context.clientEntry} scheme={scheme} origin={url.origin} path={url.pathname} query={url.searchParams} /></NoHydration>, { ...renderOptions, onError }),
+        )}`;
+        if (failure === undefined && !/<html[\s>]/.test(drawn)) failure = new Error("The page drew nothing");
+        if (failure !== undefined) throw failure;
+        const html = options.finishHtml ? options.finishHtml(drawn) : drawn;
+        if (preview) return respond(html, names, "bypass", result.page ? 200 : 404, NO_STORE);
+        if (!result.page) {
+          // "Not found" is kept like a page, until a page is published here or a redirect added (PURGE-3).
+          keep({ html, deps: names, status: 404 }, result.tolerance);
+          return respond(html, names, "miss", 404, cacheControl(config.cache.site, undefined, result.tolerance));
+        }
+        const type = result.page.type;
+        const until = result.tolerance === undefined ? {} : { until: Date.now() + result.tolerance * 1000 };
+        keep({ html, deps: names, type, ...until }, result.tolerance);
+        return respond(html, names, "miss", 200, cacheControl(config.cache.site, config.cache.byType.get(type), result.tolerance));
+      } catch (error) {
+        return failed(url.pathname, error);
       }
-      // A draft link from the editor can ask for the scheme the editor was previewing in (VIEW-9).
-      const asked = url.searchParams.get("scheme");
-      const scheme = preview && (asked === "light" || asked === "dark") ? asked : null;
-      // A page sent as a string gets no doctype from the stream, and without one the browser lays it out in quirks mode,
-      // which the editor's preview (a streamed shell) is not in.
-      const drawn = `<!DOCTYPE html>${finishIslands(
-        await renderToStream(() => <NoHydration><Page result={result} clientEntry={context.clientEntry} scheme={scheme} origin={url.origin} path={url.pathname} query={url.searchParams} /></NoHydration>, { ...renderOptions, onError }),
-      )}`;
-      if (failure === undefined && !/<html[\s>]/.test(drawn)) failure = new Error("The page drew nothing");
-      if (failure !== undefined) throw failure;
-      const html = options.finishHtml ? options.finishHtml(drawn) : drawn;
-      if (preview) return respond(html, names, "bypass", result.page ? 200 : 404, NO_STORE);
-      if (!result.page) {
-        // "Not found" is kept like a page, until a page is published here or a redirect added (PURGE-3).
-        keep({ html, deps: names, status: 404 }, result.tolerance);
-        return respond(html, names, "miss", 404, cacheControl(config.cache.site, undefined, result.tolerance));
-      }
-      const type = result.page.type;
-      const until = result.tolerance === undefined ? {} : { until: Date.now() + result.tolerance * 1000 };
-      keep({ html, deps: names, type, ...until }, result.tolerance);
-      return respond(html, names, "miss", 200, cacheControl(config.cache.site, config.cache.byType.get(type), result.tolerance));
-    } catch (error) {
-      return failed(url.pathname, error);
+    };
+    // A draft preview the editor asked for is drawn at once; any other ?preview= waits its turn like a reader's page.
+    if (!admission || (preview && verifyPreviewToken(previewSecret, path, preview))) return draw();
+    if (!(await admission.enter(request.signal))) return busyResponse(admission.settings);
+    try {
+      return await draw();
+    } finally {
+      admission.leave();
     }
   };
 }
