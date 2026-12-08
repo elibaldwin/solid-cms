@@ -359,6 +359,13 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - *In the editor's preview of immigration:* the header, "More" and the eight download menus are drawn; "More" closes on Escape and on a press outside; no console error. The preview's head carries one script in dev that Solid's Vite plugin writes (it follows Vite's style elements); it is not the app's and not in a built app.
   - *The cost, as the build session measured it:* about 85 of 37,299 published pages sent no client script before and all do now; such a page's first visit fetches 30.7 kB more (brotli) and a later visit nothing more; a page that had islands fetches 1.1 to 1.6 kB more and its HTML is 0.4 to 0.8 kB smaller.
   - *Two tests changed with the behaviour, and read:* COMP-2 no longer says a page with no chart loads no script (it loads no chart code), and LOAD-3's route matches Flourish's template path only.
+- **M88 as built (2026-12-08): SHIP-1 to SHIP-5.** Commits d74b8ee6 (the host: stopping, a database behind, and the reference app's tests), 8397622c (the image and the README's deploy steps), a fix to the image found when it was started, and the docs (DECISIONS 0236; FINDINGS' "v10 — M88"). `check` passed before each commit. No `verify` from this side; no migration in any app. Nothing written to cms_usafacts; the image was started on the scratch copy cms_usafacts_m88, now dropped. Nothing asked of any host but the local server, the npm registry for the image's packages and Docker Hub for `oven/bun:1.4.4`. :4600 was down throughout and wasn't started.
+  - **SHIP-1:** `Dockerfile` and `scripts/image.ts` ("cms-guard image <app>"): Bun and the production dependencies (272 MB, 68 MB compressed) in a layer keyed on the package files, then the built app (31.7 MB, 6.0 MB compressed). Built from nothing in 20.6 s, after a change to the app's code alone in 9.1 s. Non-root, `PORT`, a health check on `/_cms/live`, `cms` on the path, nothing git ignores. Started on the scratch copy: ready in 593 ms, the home page 200, healthy, stopped cleanly. The `cms-usafacts` image is left in Docker for a look; it holds no secret.
+  - **SHIP-2:** `CMS_STOP_GRACE_MS` and `CMS_STOP_DRAIN_MS` (10 s each), in `render.tsx`; `ship.prod.spec.ts`'s two SHIP-2 tests.
+  - **SHIP-3:** `ship.prod.spec.ts`'s SHIP-3 test, two production servers; PG-7 in `packages/core/src/cache/share.test.ts` for the invalidations alone.
+  - **SHIP-4:** `awaitMigrations` in `site.ts` (`startup.test.ts`) and `ship.prod.spec.ts`'s SHIP-4 test. A process now waits on a database behind it rather than stopping, and starts on one ahead of it; PG-4's test checks the wait. The rule for migrations is in the README.
+  - **SHIP-5:** nothing a deploy runs purges; `cms purge --everything` is no longer called a deploy's step, and the README says what a deploy does.
+  - *For the owner:* where the usafacts fonts come from on a deployed site. The default is none: no font file is in git, so none is in the image, and the site draws in its fallback faces. A licensed copy could be uploaded with the site's built files once M89 gives them a store.
 - **M87 closed (2026-12-05), by the spec's owner.** `verify` at 58d063b2: 24 of 24 in 6m21s, through the guard, at most 3,283 MB; admit.prod.spec's two tests passed in it. The first run failed only because reference's browser tests found port 4100 taken: the build session was running the admit spec again while it started. Nothing to change; a verify starts only once the build session is idle. No migration of cms_usafacts (the reference app's 0037 is its own), no re-import, and no look in a browser: nothing a reader or an editor sees changed when the server isn't full.
   - *Read from FINDINGS by the spec's owner:* the two figures past the spec's words (election night's peak drawn 19% slower than M86, a refusal up to 845 ms after its request) are the one thread's, as ADMIT-2 now says, and are accepted. Nothing went unanswered in any case at 3x, against 17 to 21% in M86's newsletter.
   - *For the owner:* drawing in workers (FINDINGS' "v10 — M87", "Drawing in workers") is a milestone of its own if the owner wants it.
@@ -548,11 +555,6 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 - ORG-3: the files cut and folded in M81, listed in FINDINGS' "v10 — M81" (DECISIONS 0227).
 - ORG-4: the scripts' five folders and the unit tests beside their code, read from the tree at M81's close.
 - ORG-5: the map in `apps/usafacts/README.md`, read at M81's close.
-- SHIP-1: not built. M88.
-- SHIP-2: not built. M88.
-- SHIP-3: not built. M88.
-- SHIP-4: not built. M88.
-- SHIP-5: not built. M88.
 - BLOB-1: not built. M89.
 - BLOB-2: not built. M89.
 - BLOB-3: not built. M89.
@@ -1758,6 +1760,8 @@ Visual polish, judged in the gallery's before and after and in the owner's QA ro
 - PEAK-2: `apps/usafacts/scripts/measuring/load-replay.ts` ("cms-guard load <part>"), run alone on a copy of the full import: the slice, the two ramps, the page types alone, the starts and the four scenarios at 1x and 3x, cold and warm; FINDINGS' "v10 — M86". Made from the real content and the owner's profile, so it isn't a test in `verify`.
 - PEAK-3: FINDINGS' "v10 — M86", "What it comes to" and "Faults found under load", read from PEAK-2's runs.
 - PEAK-4: the guard's lines for M86's 13 runs (the slice first, at most 7m27s and 1,643 MB each, 44m42s in all), in PROGRESS' "M86 as built".
+- SHIP-1: the usafacts image built and started once at M88's end, on a copy of the full import: FINDINGS' "v10 — M88". Docker builds are too slow and too heavy for `verify`.
+- SHIP-5: the README's "Deploy it" and `cms`'s usage, read at M88's end; nothing a deploy runs purges.
 - ADMIT-4: `apps/usafacts/scripts/measuring/load-replay.ts` with `--draw-limit` and its probe, run alone on a copy of the full import: the calibration and M86's five cases at 3x, beside M86's in FINDINGS' "v10 — M87". Made from the real content and the owner's profile, so it isn't a test in `verify`.
 
 - WIDE-1: the answer preview on the full import, before and after, five openings each through :4600, read-only: warnings, time to the headline and the tab's JS heap, in FINDINGS' "v10 — M75". Made from the real content, so it isn't a test in `verify`.

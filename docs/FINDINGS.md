@@ -2325,3 +2325,36 @@ ADMIT-2's few ms at any load, and more than one core per process, need the pages
 - **What stays on the main thread:** the scheduler and purge adapter run once, not per worker. A draft preview is drawn in a worker as well, with the request's cookie and token passed along; the editor's own API runs on the main thread and would itself still need to stay short.
 - **What to measure:** M87's set again, with ADMIT-2 held to a few ms at p95, and the rate per process with 2 and 4 workers on 1 and 2 vCPUs; on a replica of 1 vCPU, workers give the few ms but no more rate.
 - **The simpler alternative for rate alone:** more replicas of one process each, which the platform does already; it gives no shorter waits for what needs no drawing.
+
+## v10 — M88: an app ready to deploy (2026-12-08)
+
+SHIP-1 to SHIP-5. DECISIONS 0236 has the design; the README's "Deploy it" has the steps and the rule for migrations.
+
+### The image (SHIP-1)
+
+The usafacts image, built by `bun scripts/image.ts usafacts` ("cms-guard image usafacts") from the 1,310 files git holds that an image is built from, on the owner's machine (Apple M3, Docker with 8 CPUs and 7.8 GB). The base, `oven/bun:1.4.4`, was already pulled; the packages were fetched from the npm registry.
+
+| Layer | On disk | Compressed (what a push sends) | Changes when |
+|---|--:|--:|---|
+| `oven/bun:1.4.4` (Debian and Bun) | about 450 MB | 106 MB | Bun's version does |
+| The package files | 0.2 MB | 0.04 MB | a package.json or the lockfile does |
+| Production dependencies | 272 MB | 68.2 MB | the same |
+| The built app and the sources its `cms` commands read | 31.7 MB | 6.0 MB | any code does |
+| `cms` | 4 kB | — | never |
+
+| Build | Time |
+|---|--:|
+| From nothing (`--no-cache`: the dependencies installed twice, once with the build tools, and the app built) | 20.6 s |
+| Only the app's code changed | 9.1 s |
+| Nothing changed | 2.2 s |
+
+- **A branch deploy's wait** is the 9.1 s build and a 6 MB push, since a registry that holds the dependency layer is sent only the app's. The dependency layer is sent again only when a package.json or the lockfile changes.
+- **The app layer:** the built client (9.5 MB, each file also precompressed), the server bundle (5.9 MB), the packages' sources (6.7 MB) and the app's (src 5.4 MB, migrations 1.3 MB, scripts and e2e 1.7 MB). The sources are there for `cms migrate`, which reads the app's config and the packages' code.
+- **The dependency layer** holds more than a server needs: a production install of the app takes each `@cms` package's dependencies, and those name build tools the server bundle never loads (Rolldown 18.5 MB, three esbuilds 28 MB, the Solid compiler 16 MB, jsdom 8.6 MB, drizzle-kit 10 MB, lucide 35 MB). Moving them to the packages' dev dependencies, or installing only what the bundle and `cms` import, would take the layer from 272 MB to perhaps 100 MB. Not done: it changes no deploy's wait, only a first pull.
+- **Started** on the scratch copy (cms_usafacts_m88), with every remote host behind the stand-in: ready 593 ms after `docker run`; the home page 200 in 221 ms, then 2 ms from the page cache; an address with no page 404 in 13 ms; the stylesheet and a client file 200; 74 MB held at rest; Docker's health check "healthy". No remote host was asked. Its user is `bun` (uid 1000).
+- **Nothing outside git:** no `.env`, no `.data` and no font file anywhere in the image outside node_modules, so the site draws in its fallback faces (PROGRESS' "For the owner").
+- **Stopped** with `docker stop -t 30`: it logged that it was stopping, answered for its 10 s grace, had no page in hand, and exited 0 after 10.3 s. Docker's own default of 10 s before it kills is shorter than the grace and the bound together, so a platform is set to at least 25 s.
+
+### Stopping, side by side, and a database behind (SHIP-2 to SHIP-4)
+
+Tested in the reference app's `e2e/ship.prod.spec.ts`, on production servers started for the test with pages made slow by the Slow block. With a grace of 1 s: ready fails within one check of SIGTERM, a held page and a new page are answered during the grace, a page asked after it is refused in under 300 ms with `Retry-After`, the pages in hand finish 200, and the process exits 0 within 5 s. With a bound of 500 ms and a page of 4 s in hand, the process exits 1 within 2.5 s and that request is cut off. Two processes with schedulers every 200 ms publish a scheduled change once, and a publish through one is drawn by the other. On an empty database a server answers `reason: "behind"` with the 37 migrations it lacks, answers pages 503, creates no table, and is ready at its next look after `cms migrate` (every 200 ms in the test); a `cms migrate` that can't reach its database exits non-zero.

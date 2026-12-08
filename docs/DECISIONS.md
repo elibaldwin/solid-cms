@@ -241,6 +241,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0234 — The live site's traffic, replayed on a production build](#0234--the-live-sites-traffic-replayed-on-a-production-build) | active. 2026-12-05. PEAK-1 to PEAK-4 (v10's M86) |
 | [0233 — Editing a text in the preview: the page draws what ProseMirror draws, and the preview draws the outlines](#0233--editing-a-text-in-the-preview-the-page-draws-what-prosemirror-draws-and-the-preview-draws-the-outlines) | active. 2026-12-04. PROSE-6, SAME-5, RING-1, RING-2 (v10's M85) |
 | [0235 — A process draws only so many pages at once, and says when it is full](#0235--a-process-draws-only-so-many-pages-at-once-and-says-when-it-is-full) | active. 2026-12-05. ADMIT-1 to ADMIT-4 (v10's M87) |
+| [0236 — An app as a container image, stopping cleanly, and migrations as a deploy's step](#0236--an-app-as-a-container-image-stopping-cleanly-and-migrations-as-a-deploys-step) | active. 2026-12-08. SHIP-1 to SHIP-5 (v10's M88) |
 
 <!-- /index -->
 
@@ -3233,3 +3234,19 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - At overload, readers get quick 503s instead of slow answers: on M86's cases 2 to 18% of documents, and no answer slower than 1.4 s.
   - What needs no drawing still waits behind the draws in hand, at most about 0.3 s at p95 on this machine. A few ms at any load needs the drawing in workers, written down in FINDINGS' "v10 — M87" and not built.
   - A platform's readiness check flips to failing while a process is full; its timeout should be at least 1 s.
+
+## 0236 — An app as a container image, stopping cleanly, and migrations as a deploy's step
+
+**Status:** active. 2026-12-08. SHIP-1 to SHIP-5 (v10's M88).
+
+- **Context:** the owner plans to deploy on Azure with Cloudflare in front, a deploy for each branch, and quick deploys for branches. M86 and M87 sized one process and made it safe to overload; deploying needs an image, processes that stop without dropping readers, and a database that can be migrated while old and new processes run.
+- **Decision:**
+  - **One Dockerfile for every app**, given `APP`. A stage takes only the package files; the dependencies are installed from them (`--production --filter <app>`), so that layer is kept until the lockfile or a package.json changes. A build stage installs everything, builds the app, and hands over the built app with the packages' and the app's sources and no node_modules: the second layer. The image runs as `bun`, serves on `PORT` (3000), puts `cms` on the path for the deploy's migrate step, and its Docker health check asks `/_cms/live`: a check that restarts or removes a container is about whether it runs, and the platform's readiness probe asks `/_cms/ready`. `scripts/image.ts` sends Docker only the files git holds that the build reads, never .env, .data or the fonts; `.dockerignore` keeps a plain `docker build .` to the same.
+  - **Stopping (SHIP-2):** on SIGTERM, `/_cms/ready` answers 503 `reason: "stopping"` at once; everything is answered for a grace (`CMS_STOP_GRACE_MS`, 10 s, for a load balancer's checks to see it and stop sending); then a page not yet admitted is refused with 503, the pages in hand are finished, and the process exits 0, or 1 at a bound (`CMS_STOP_DRAIN_MS`, 10 s: M87's slowest answer was 1.4 s). A dev server stops as Vite does. Only SIGTERM: SIGINT still ends a server at once on the command line. The tools and tests that stop servers set no grace.
+  - **Side by side (SHIP-3):** nothing new; the claims on scheduled changes and the shared invalidations were there. `ship.prod.spec.ts` shows each with two production servers; PG-7 (`packages/core/src/cache/share.test.ts`) shows the invalidations in one process.
+  - **A database behind (SHIP-4):** a server never migrates (a throwaway PGlite aside). One whose database lacks a migration its build has waits, saying which in its log and in `/_cms/ready` (`reason: "behind"`, `pending`), answers pages 503, looks again every `CMS_MIGRATIONS_RECHECK_MS` (5 s), and starts once `cms migrate` has run, so a new revision started before the migrate step comes up by itself. A database with a migration the build doesn't know is taken: that is what lets a rollback and a deploy's older processes run, under the README's rule that a migration works with the code before it. A config that no migration describes still stops the site (a build that skipped `migrate:generate`; `migrations:check` catches it first). A site that fails to start answers `reason: "failed"` and pages 503.
+  - **No purge on deploy (SHIP-5):** nothing a deploy runs purges; `cms purge --everything` stays, no longer described as a deploy's step.
+- **Consequences:**
+  - Until now a process started on a database behind its build stopped with "out of sync"; now it waits, and PG-4's test checks the wait. A process started on a database ahead of it now starts where it stopped before.
+  - A platform's grace before it kills must be above 20 s (Azure Container Apps' default is 30 s; Docker's is 10 s, so `docker stop -t 30`).
+  - The dependency layer carries build tools the `@cms` packages list as dependencies, 272 MB where a server needs perhaps 100 (FINDINGS' "v10 — M88").
