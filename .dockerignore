@@ -1,0 +1,17 @@
+# Nothing git ignores goes into an image: scripts/image.ts sends only what git holds, and this keeps a plain
+# "docker build ." to the same.
+.git
+**/node_modules
+**/dist
+**/.data
+**/.env
+**/.env.*
+**/.import
+**/test-results
+**/playwright-report
+**/.tmp-*
+.tmp-builder
+*.zip
+.claude
+docs
+qa

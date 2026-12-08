@@ -17,3 +17,24 @@ bun run verify     # the one gate: typecheck, lint, every test, every app's brow
 ```
 
 Each app in `apps/` runs on its own with `bun run dev`. The editor is at `/admin` (admin/admin).
+
+## Deploy it
+
+Each app is a container image, built by one Dockerfile from what git holds: `bun scripts/image.ts <app>` (or `docker build --build-arg APP=<app> .`). Its first layer is Bun and the app's production dependencies, and changes only when the lockfile or a package.json does; the second is the built app, a few MB, and is all a deploy of new code sends. It runs as the `bun` user and serves on `PORT` (3000 by default). Nothing git ignores is in it: no `.env`, no `.data`, and so none of the usafacts fonts.
+
+A deploy runs these steps, in this order:
+
+1. **Build the image.**
+2. **Migrate:** `cms migrate` (the image's `bun run db:migrate`), as a step of its own with the new image, before any new process starts. It exits with an error when it fails, and the deploy stops there. A server never migrates its database: one whose database lacks a migration its build has answers `/_cms/ready` with 503, `reason: "behind"` and the migrations it lacks, draws no page, and starts by itself once they are applied.
+3. **Start the new processes and stop the old.** The platform asks `/_cms/live` (alive while the process runs) and `/_cms/ready` (503 while starting, behind, stopping or full). On SIGTERM a process fails `/_cms/ready` at once, answers everything for a grace (`CMS_STOP_GRACE_MS`, 10 s), then draws no new page and exits once the pages in hand are done, or at a bound (`CMS_STOP_DRAIN_MS`, 10 s). A platform's own grace before it kills is set above the two together.
+4. **Nothing is purged.** Pages a CDN holds stay valid across a deploy, since the built files they link to are kept, and each is drawn again as its lifetime ends. `cms purge --everything` is there for when every page must go.
+
+Processes of a site run side by side on one database: a scheduled change is done by one of them, once, and a publish in any of them clears the page every one holds.
+
+### Writing a migration
+
+During a deploy the old processes run on the migrated database until they stop, and a rollback runs the old image on it. So a migration works with the code before it:
+
+- **Add, then fill, then remove.** A new field or table is added by one release, filled and used by the code of that release, and only a later release removes what the old code read.
+- **Never rename in place.** Add the new name, copy, move the code to it, and remove the old name a release later.
+- **A process whose build is behind the database starts.** It takes a database with migrations it doesn't know, which is what makes a rollback possible; one whose database lacks a migration it has waits.

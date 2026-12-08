@@ -35,7 +35,7 @@ Commands
   check --content                  Count the rich text values that are in no design token, by entry
   redirects import <file>          Register the redirects in a file of "from, to" lines (CSV). The same file twice changes nothing
   redirects export [file]          Write every redirect as "from, to" lines, to the file or to the screen
-  purge --everything               Purge every page: each server's cache, and the CDN's when a purge target is set. A deploy runs it
+  purge --everything               Purge every page: each server's cache, and the CDN's when a purge target is set. A deploy doesn't
   import builder <command> …       Import a Builder.io export (needs @cms/import-builder in the app; "cms import builder --help")
   db:prepare                       Create the app's database if it is missing, migrate it, and seed it if it is empty
   db:reset                         Drop and create the app's database, migrate it and seed it

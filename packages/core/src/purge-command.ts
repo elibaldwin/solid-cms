@@ -4,13 +4,13 @@ import { createPurgeQueue } from "./cache/purge";
 import { createCms } from "./server";
 
 /**
- * PURGE-3: "cms purge --everything", which a deploy runs. Every server on the database drops its cached pages, and one
+ * PURGE-3: "cms purge --everything", for when every page must go; a deploy doesn't run it (SHIP-5). Every server on the database drops its cached pages, and one
  * "purge everything" goes to each target, as soon as its rate allows. One that fails stays queued for the servers.
  */
 export async function purgeCommand(db: Db, config: CmsConfig, args: readonly string[], options: { log?: (line: string) => void; waitMs?: number; pauseMs?: number } = {}): Promise<number> {
   const log = options.log ?? console.log;
   if (!args.includes("--everything")) {
-    log('Use "cms purge --everything" to purge every page, as a deploy does.');
+    log('Use "cms purge --everything" to purge every page.');
     return 1;
   }
   const cms = createCms({ config, db, shareInvalidations: true });

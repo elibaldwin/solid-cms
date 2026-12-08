@@ -40,6 +40,8 @@ export const runs: Record<string, Run> = {
   "client-entry": { cmd: ["bun", "scripts/measuring/client-entry.ts"], cwd: usafacts, usualSeconds: 120 },
   // PEAK-1: one part of the load replay a run, each under ten minutes; the slice was costed first (M86).
   load: { cmd: ["bun", "scripts/measuring/load-replay.ts"], cwd: usafacts, usualSeconds: 300, progress: true },
+  // SHIP-1: an app's container image, built in Docker; the guard times it (Docker's memory is the VM's, not this tree's).
+  image: { cmd: ["bun", "scripts/image.ts"], usualSeconds: 300 },
   // Not yet timed under the guard: ten minutes, GUARD-2's ceiling, until it is.
   measure: { cmd: ["sh", "-c", "bun scripts/measuring/measure.ts && bunx playwright test -c playwright.measure.config.ts"], cwd: usafacts, usualSeconds: 300 },
 };
