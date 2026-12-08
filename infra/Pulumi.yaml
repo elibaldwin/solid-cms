@@ -1,0 +1,7 @@
+name: cms
+description: The CMS on Azure Container Apps and Postgres, with Cloudflare in front. A draft that has not been run.
+main: src/main.ts
+runtime:
+  name: nodejs
+  options:
+    packagemanager: bun

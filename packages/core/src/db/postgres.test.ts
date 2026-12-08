@@ -16,6 +16,20 @@ test.skipIf(usingPglite)("the suite is talking to a PostgreSQL server over a poo
   expect(new Set(pids.map((result) => result.rows[0]?.pid)).size).toBeGreaterThan(1);
 });
 
+test.skipIf(usingPglite)("INFRA-4: CMS_DB_POOL sets how many connections a process opens, and the page statement's pool is half of it", async () => {
+  process.env.CMS_DB_POOL = "2";
+  const small = createPostgresDb(db.url!);
+  delete process.env.CMS_DB_POOL;
+  try {
+    const pids = async (generic: boolean) =>
+      new Set((await Promise.all(Array.from({ length: 6 }, () => small.query<{ pid: number }>("select pg_backend_pid() as pid, pg_sleep(0.05)", [], { generic })))).map((result) => result.rows[0]?.pid)).size;
+    expect(await pids(false)).toBe(2);
+    expect(await pids(true)).toBe(1);
+  } finally {
+    await small.close();
+  }
+});
+
 test("FETCH-2 and ONE-5: just-in-time compilation is off everywhere, and only the page statement keeps one plan, on both adapters", async () => {
   const database = await createTestDb();
   const setting = async (name: string, options?: { generic: boolean }) =>

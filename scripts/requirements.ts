@@ -10,7 +10,7 @@ import { join } from "node:path";
 
 const root = join(import.meta.dir, "..");
 const DOCS = ["REQUIREMENTS.md", "REQUIREMENTS-v2.md", "REQUIREMENTS-v3.md", "REQUIREMENTS-v4.md", "REQUIREMENTS-v5.md", "REQUIREMENTS-v6.md", "REQUIREMENTS-v7.md", "REQUIREMENTS-v8.md", "REQUIREMENTS-v9.md", "REQUIREMENTS-v10.md"];
-const TESTS = ["packages/*/src/**/*.test.{ts,tsx}", "packages/e2e/specs/**/*.spec.ts", "apps/*/scripts/**/*.test.ts", "apps/*/src/**/*.test.{ts,tsx}", "apps/*/e2e/**/*.spec.ts"];
+const TESTS = ["packages/*/src/**/*.test.{ts,tsx}", "packages/e2e/specs/**/*.spec.ts", "apps/*/scripts/**/*.test.ts", "apps/*/src/**/*.test.{ts,tsx}", "apps/*/e2e/**/*.spec.ts", "infra/src/**/*.test.ts"];
 export const TABLE = "docs/REQUIREMENT-TESTS.md";
 const ID = /\b([A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*)-(\d+)\b/g;
 

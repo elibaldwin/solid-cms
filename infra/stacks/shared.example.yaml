@@ -1,0 +1,14 @@
+# Copy to infra/Pulumi.<stack>.yaml (ignored by git) and fill in. Every <…> is a setting of the owner's.
+config:
+  cms:role: shared
+  cms:location: <azure region>
+  cms:prefix: <short lowercase name>
+  cms:app: <the app in apps/ the image carries>
+  cms:githubRepository: <owner/repository>
+  cms:origins:
+    - <https://the site's origin>
+    - <https://dev's origin>
+    - <https://qa's origin>
+  azure-native:location: <azure region>
+  azure-native:subscriptionId: <subscription id>
+  azure-native:tenantId: <tenant id>

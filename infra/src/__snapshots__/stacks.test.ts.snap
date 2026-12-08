@@ -1,0 +1,68 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`INFRA-2 and INFRA-5 > each stack's resources 1`] = `
+{
+  "azure-native:authorization:RoleAssignment": 13,
+  "azure-native:containerregistry:Registry": 1,
+  "azure-native:keyvault:Vault": 2,
+  "azure-native:managedidentity:FederatedIdentityCredential": 2,
+  "azure-native:managedidentity:UserAssignedIdentity": 4,
+  "azure-native:operationalinsights:Workspace": 1,
+  "azure-native:resources:ResourceGroup": 1,
+  "azure-native:storage:BlobContainer": 6,
+  "azure-native:storage:BlobServiceProperties": 1,
+  "azure-native:storage:StorageAccount": 1,
+}
+`;
+
+exports[`INFRA-2 and INFRA-5 > each stack's resources 2`] = `
+{
+  "azure-native:app:ContainerApp": 1,
+  "azure-native:app:Job": 3,
+  "azure-native:app:ManagedEnvironment": 1,
+  "azure-native:authorization:RoleAssignment": 1,
+  "azure-native:dbforpostgresql:Configuration": 1,
+  "azure-native:dbforpostgresql:Database": 1,
+  "azure-native:dbforpostgresql:Server": 1,
+  "azure-native:keyvault:Secret": 3,
+  "azure-native:network:Subnet": 2,
+  "azure-native:network:VirtualNetwork": 1,
+  "azure-native:privatedns:PrivateZone": 1,
+  "azure-native:privatedns:VirtualNetworkLink": 1,
+  "azure-native:resources:ResourceGroup": 1,
+  "cloudflare:index/apiToken:ApiToken": 1,
+  "cloudflare:index/ruleset:Ruleset": 1,
+  "cloudflare:index/tieredCache:TieredCache": 1,
+  "cms:app:CmsApp": 1,
+  "random:index/randomPassword:RandomPassword": 2,
+}
+`;
+
+exports[`INFRA-2 and INFRA-5 > each stack's resources 3`] = `
+{
+  "azure-native:app:ContainerApp": 2,
+  "azure-native:app:Job": 4,
+  "azure-native:app:ManagedEnvironment": 1,
+  "azure-native:authorization:RoleAssignment": 1,
+  "azure-native:dbforpostgresql:Configuration": 1,
+  "azure-native:dbforpostgresql:Database": 3,
+  "azure-native:dbforpostgresql:Server": 1,
+  "azure-native:keyvault:Secret": 3,
+  "azure-native:network:Subnet": 2,
+  "azure-native:network:VirtualNetwork": 1,
+  "azure-native:privatedns:PrivateZone": 1,
+  "azure-native:privatedns:VirtualNetworkLink": 1,
+  "azure-native:resources:ResourceGroup": 1,
+  "cms:app:CmsApp": 2,
+  "random:index/randomPassword:RandomPassword": 2,
+}
+`;
+
+exports[`INFRA-2 and INFRA-5 > each stack's resources 4`] = `
+{
+  "azure-native:app:ContainerApp": 1,
+  "azure-native:app:Job": 4,
+  "azure-native:keyvault:Secret": 1,
+  "cms:app:CmsApp": 1,
+}
+`;

@@ -132,7 +132,7 @@ if (import.meta.main) {
   claimRun();
   const jobs: Job[] = [
     ...plan.browser.map((dir) => ({ name: `e2e ${dir.split("/")[1]}`, command: ["bunx", "playwright", "test"], cwd: join(root, dir), env: { CMS_E2E_SCOPE: "dev" }, workers: dir === "apps/reference" ? 4 : 2 })),
-    ...plan.unit.map((dir) => ({ name: `test ${dir.split("/")[1]}`, command: ["bun", "run", "test"], cwd: join(root, dir) })),
+    ...plan.unit.map((dir) => ({ name: `test ${dir.split("/").at(-1)}`, command: ["bun", "run", "test"], cwd: join(root, dir) })),
   ];
   const ok = jobs.length === 0 || (await runAll(jobs)).ok;
   console.log(`check ${ok ? "passed" : "failed"} in ${((performance.now() - started) / 1000).toFixed(0)}s.`);

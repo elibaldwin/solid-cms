@@ -1,0 +1,9 @@
+config:
+  cms:role: nonprod
+  cms:location: <azure region>
+  cms:prefix: <short lowercase name>
+  cms:app: <the app in apps/ the image carries>
+  cms:sharedStack: <organization/cms/shared stack>
+  azure-native:location: <azure region>
+  azure-native:subscriptionId: <subscription id>
+  azure-native:tenantId: <tenant id>

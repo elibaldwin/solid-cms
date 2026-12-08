@@ -1,0 +1,14 @@
+config:
+  cms:role: prod
+  cms:location: <azure region>
+  cms:prefix: <short lowercase name>
+  cms:app: <the app in apps/ the image carries>
+  cms:sharedStack: <organization/cms/shared stack>
+  cms:cloudflareZoneId: <cloudflare zone id>
+  cms:env:
+    CMS_PUBLIC_ORIGIN: <https://the site's origin>
+  azure-native:location: <azure region>
+  azure-native:subscriptionId: <subscription id>
+  azure-native:tenantId: <tenant id>
+  cloudflare:apiToken:
+    secure: <set with: pulumi config set --secret cloudflare:apiToken>

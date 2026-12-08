@@ -31,6 +31,8 @@ A deploy runs these steps, in this order:
 
 Processes of a site run side by side on one database: a scheduled change is done by one of them, once, and a publish in any of them clears the page every one holds.
 
+`infra/` describes all of this on Azure, with Cloudflare in front, in Pulumi: a first draft that has not been run against any account. Its README has the stacks, their settings, the owner's one-time steps and what is still open. `CMS_DB_POOL` sets how many database connections each process opens (10 by default), for when many processes share a small server.
+
 ### Files in Blob storage
 
 Unset, a site keeps its uploads, their sizes and the copies it keeps of remote data in folders under `.data`, and serves them and its built files itself. Set, these move to Azure Blob storage, through `@cms/azure-blob` (a dependency of the app; core and the host take none):

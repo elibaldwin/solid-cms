@@ -5,9 +5,15 @@ import type { Db, Queryable, QueryOptions, QueryResult } from "./types";
 export const LOCAL_SERVER = "postgres://cms:cms@localhost:54329";
 
 export interface PostgresOptions {
-  /** Pool size. Defaults to 10. */
+  /** Pool size. Defaults to CMS_DB_POOL, or 10. The page statement's own pool is half of it. */
   max?: number;
 }
+
+/** A process's pool size from the environment (INFRA-4): fewer where many processes share a small server. */
+export const poolSize = (env: Record<string, string | undefined> = process.env): number => {
+  const size = Number(env.CMS_DB_POOL);
+  return Number.isInteger(size) && size > 0 ? size : 10;
+};
 
 type Runner = Pick<Sql, "unsafe">;
 
@@ -29,7 +35,7 @@ function queryable(sql: Runner, generic?: () => Runner): Queryable {
 
 function connect(url: string, options: PostgresOptions = {}, generic = false): Sql {
   return postgres(url, {
-    max: options.max ?? 10,
+    max: options.max ?? poolSize(),
     onnotice: () => {},
     // A page is read by one large statement with hundreds of small subqueries. Its estimated cost is past the point
     // where PostgreSQL compiles a query to machine code, and compiling this one takes a thousand times longer than
@@ -53,10 +59,11 @@ function connect(url: string, options: PostgresOptions = {}, generic = false): S
 
 /** A pooled connection to a PostgreSQL server. */
 export function createPostgresDb(url: string, options: PostgresOptions = {}): Db {
-  const sql = connect(url, options);
+  const max = options.max ?? poolSize();
+  const sql = connect(url, { ...options, max });
   // The page statement's connections, opened when it is first read: a few, as each read is one statement.
   let pages: Sql | undefined;
-  const generic = () => (pages ??= connect(url, { max: Math.max(1, Math.ceil((options.max ?? 10) / 2)) }, true));
+  const generic = () => (pages ??= connect(url, { max: Math.max(1, Math.ceil(max / 2)) }, true));
   return {
     ...queryable(sql, generic),
     async exec(text) {

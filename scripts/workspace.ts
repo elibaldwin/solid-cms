@@ -12,17 +12,15 @@ export interface Workspace {
   checkAlways?: boolean;
 }
 
-/** Every package and app, from their package.json files. */
+/** Every package and app, and the infrastructure's draft (infra/), from their package.json files. */
 export function readWorkspaces(root: string): Workspace[] {
-  return ["packages", "apps"].flatMap((parent) =>
-    readdirSync(join(root, parent))
-      .map((name) => `${parent}/${name}`)
-      .filter((dir) => existsSync(join(root, dir, "package.json")))
-      .map((dir) => {
-        const json = JSON.parse(readFileSync(join(root, dir, "package.json"), "utf8")) as { name: string; checkAlways?: boolean; scripts?: Record<string, string>; dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
-        return { name: json.name, dir, deps: Object.keys({ ...json.dependencies, ...json.devDependencies }), scripts: json.scripts ?? {}, ...(json.checkAlways ? { checkAlways: true } : {}) };
-      }),
-  ).map((workspace, _, all) => ({ ...workspace, deps: workspace.deps.filter((dep) => all.some((other) => other.name === dep)) }));
+  return [...["packages", "apps"].flatMap((parent) => readdirSync(join(root, parent)).map((name) => `${parent}/${name}`)), "infra"]
+    .filter((dir) => existsSync(join(root, dir, "package.json")))
+    .map((dir) => {
+      const json = JSON.parse(readFileSync(join(root, dir, "package.json"), "utf8")) as { name: string; checkAlways?: boolean; scripts?: Record<string, string>; dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
+      return { name: json.name, dir, deps: Object.keys({ ...json.dependencies, ...json.devDependencies }), scripts: json.scripts ?? {}, ...(json.checkAlways ? { checkAlways: true } : {}) };
+    })
+    .map((workspace, _, all) => ({ ...workspace, deps: workspace.deps.filter((dep) => all.some((other) => other.name === dep)) }));
 }
 
 /** The workspace a file belongs to, or undefined for a file outside every package and app (docs, scripts, the root). */

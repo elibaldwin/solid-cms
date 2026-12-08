@@ -12,5 +12,7 @@ playwright-report
 /builder-export-*.zip
 # An import's report and index hold the content they were made from.
 .import
+# A stack's settings name real accounts (INFRA-3); infra/stacks/ has examples with placeholders.
+/infra/Pulumi.*.yaml
 # Agents' worktrees, checked out beside this one.
 /.claude/worktrees/

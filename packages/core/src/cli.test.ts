@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { createDatabase, createPostgresDb, databaseExists, databaseOf } from "./db/postgres";
 import { createTestDb, usingPglite, type TestDb } from "./test/db";
 
 // The CLI as a host would use it: real files, a real database, one process per command.
@@ -116,3 +117,30 @@ export default defineConfig({ pages: [page("landing", { route: "/*path", fields:
     await rm(site, { recursive: true, force: true });
   }
 }, 120_000);
+
+test.skipIf(usingPglite)("INFRA-2: db:copy makes a branch's database from another as a template, once, and db:drop drops it only when named again", async () => {
+  const server = databaseOf(database.url!).admin.replace(/\/postgres$/, "");
+  const source = `${databaseOf(database.url!).name}_snapshot`;
+  const branch = `${databaseOf(database.url!).name}_branch`;
+  await createDatabase(`${server}/${source}`);
+  const seeded = createPostgresDb(`${server}/${source}`);
+  await seeded.query("create table kept (value text)");
+  await seeded.query("insert into kept values ('from the snapshot')");
+  await seeded.close();
+  await writeFile(join(host, "branch.db.ts"), `export const url = ${JSON.stringify(`${server}/${branch}`)};\nexport default async () => { throw new Error("not opened"); };\n`);
+
+  expect(await cms("db:copy", "--db", "branch.db.ts")).toMatchObject({ code: 1 });
+  expect((await cms("db:copy", "--from", source, "--db", "branch.db.ts")).out).toContain(`Copied ${source} to ${branch}.`);
+  const copy = createPostgresDb(`${server}/${branch}`);
+  expect((await copy.query<{ value: string }>("select value from kept")).rows).toEqual([{ value: "from the snapshot" }]);
+  await copy.close();
+  expect((await cms("db:copy", "--from", source, "--db", "branch.db.ts")).out).toContain("is there already");
+
+  const refused = await cms("db:drop", "--db", "branch.db.ts", "--confirm", source);
+  expect(refused.code).toBe(1);
+  expect(await databaseExists(`${server}/${branch}`)).toBe(true);
+  expect((await cms("db:drop", "--db", "branch.db.ts", "--confirm", branch)).out).toContain(`Dropped ${branch}.`);
+  expect(await databaseExists(`${server}/${branch}`)).toBe(false);
+  await cms("db:drop", "--db", "branch.db.ts", "--confirm", branch);
+  await (await import("./db/postgres")).dropDatabase(`${server}/${source}`);
+});

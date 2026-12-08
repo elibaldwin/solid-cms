@@ -44,6 +44,9 @@ Commands
   db:prepare                       Create the app's database if it is missing, migrate it, and seed it if it is empty
   db:reset                         Drop and create the app's database, migrate it and seed it
   db:seed                          Run the app's seed (its "db:seed" script)
+  db:copy --from <database>        Create the app's database as a copy of another on the same server (a branch's, from
+                                   the snapshot). Nothing is copied when it is there already
+  db:drop --confirm <database>     Drop the app's database, named again to confirm (a branch's, when it is removed)
 
 Options
   --config <file>        Config module (default ./cms.config.ts)
@@ -83,7 +86,7 @@ async function main(): Promise<number> {
   }
   const config = await load<CmsConfig>(flag("config", "./cms.config.ts"));
   const migrations = existsSync(indexFile) ? await load<Migration[]>(indexFile) : [];
-  if (command === "db:prepare" || command === "db:reset" || command === "db:seed") return database(command, config, migrations);
+  if (command === "db:prepare" || command === "db:reset" || command === "db:seed" || command === "db:copy" || command === "db:drop") return database(command, config, migrations);
 
   if (command === "migrate:generate") {
     const generated = await generateMigration(config, migrations, { name: flag("name", "migration"), allowDestructive: args.includes("--allow-destructive") });
@@ -222,7 +225,7 @@ async function serverUp(url: string): Promise<void> {
 }
 
 /** ONE-2: the app's database, made ready from the app's own folder, as its dev server and tests need it. */
-async function database(command: "db:prepare" | "db:reset" | "db:seed", config: CmsConfig, migrations: Migration[]): Promise<number> {
+async function database(command: "db:prepare" | "db:reset" | "db:seed" | "db:copy" | "db:drop", config: CmsConfig, migrations: Migration[]): Promise<number> {
   const module = (await import(pathToFileURL(resolve(flag("db", "./cms.db.ts"))).href)) as { default: () => Promise<Db>; url?: string; usesPglite?: boolean };
   if (command === "db:seed") {
     await seed();
@@ -231,6 +234,26 @@ async function database(command: "db:prepare" | "db:reset" | "db:seed", config: 
   // A throwaway in-process database is migrated and seeded by the site itself when it starts.
   if (module.usesPglite || !module.url) return 0;
   const { createDatabase, databaseOf, dropDatabase } = await import("./db/postgres");
+  const name = databaseOf(module.url).name;
+  // INFRA-2: a branch's database, copied from the snapshot as a template and dropped with the branch.
+  if (command === "db:copy") {
+    const from = flag("from", "");
+    if (!from) {
+      console.log('Name the database to copy with --from, as in "cms db:copy --from snapshot".');
+      return 1;
+    }
+    console.log((await createDatabase(module.url, { template: from })) ? `Copied ${from} to ${name}.` : `${name} is there already, so nothing was copied.`);
+    return 0;
+  }
+  if (command === "db:drop") {
+    if (flag("confirm", "") !== name) {
+      console.log(`Couldn't drop ${name}: name it again with --confirm ${name}.`);
+      return 1;
+    }
+    await dropDatabase(module.url);
+    console.log(`Dropped ${name}.`);
+    return 0;
+  }
   await serverUp(module.url);
   if (command === "db:reset") await dropDatabase(module.url);
   await createDatabase(module.url);
