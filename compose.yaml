@@ -22,5 +22,15 @@ services:
       timeout: 3s
       retries: 30
 
+  # Azure Blob storage's local emulator (BLOB-1): what the blob adapter is tested on. Never Azure itself.
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.35.0
+    command: ["azurite-blob", "--blobHost", "0.0.0.0", "--blobPort", "10000", "--inMemoryPersistence", "--extentMemoryLimit", "256", "--skipApiVersionCheck", "--loose"]
+    environment:
+      # An account of its own for the tests; a local emulator's key, not a secret.
+      AZURITE_ACCOUNTS: "cmsdev:Y21zIGxvY2FsIGVtdWxhdG9yIGtleSwgbm90IGEgc2VjcmV0"
+    ports:
+      - "127.0.0.1:10009:10000"
+
 volumes:
   pgdata:

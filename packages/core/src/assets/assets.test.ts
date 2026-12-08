@@ -157,7 +157,8 @@ describe("PLAT-2: the asset library", () => {
     const id = await library.upload({ name: "used.jpg", data: await quarters(800, 800) });
     const product = await ctx.cms.create("product", { name: "Pictured", image: id });
     expect((await get(`/media/${id}/used.jpg?w=320`)).status).toBe(200);
-    expect(await storage.list(`_v/${id}`)).toHaveLength(1);
+    expect((await get(`/media/${id}/used.jpg?w=320&ar=1x1`)).status).toBe(200);
+    expect(await storage.list(`_v/${id}`)).toHaveLength(6);
 
     await expect(library.remove(id)).rejects.toThrow(ReferencedError);
     expect((await get(`/media/${id}/used.jpg`)).status).toBe(200);
@@ -179,23 +180,42 @@ describe("PLAT-3: resized copies", () => {
     id = await library.upload({ name: "quarters.jpg", data: await quarters(1600, 800) });
   });
 
-  test("a variant is made on first request, in the size and format asked for, and kept", async () => {
+  test("a variant that isn't stored is made on first request, in the size and format asked for, and kept", async () => {
     transforms = 0;
-    const first = await get(`${url()}?w=640`);
-    expect(first.headers.get("content-type")).toBe("image/webp");
+    const first = await get(`${url()}?w=640&fm=jpeg`);
+    expect(first.headers.get("content-type")).toBe("image/jpeg");
     expect(first.headers.get("cache-control")).toContain("immutable");
-    expect(await read(first)).toMatchObject({ width: 640, height: 320, format: "webp" });
+    expect(await read(first)).toMatchObject({ width: 640, height: 320, format: "jpeg" });
     expect(transforms).toBe(1);
 
-    expect(await read(await get(`${url()}?w=640`))).toMatchObject({ width: 640, height: 320 });
+    expect(await read(await get(`${url()}?w=640&fm=jpeg`))).toMatchObject({ width: 640, height: 320 });
     expect(transforms).toBe(1);
-    expect(await storage.list(`_v/${id}`)).toEqual([`_v/${id}/quarters.jpg/640.webp`]);
+    expect(await storage.list(`_v/${id}`)).toContain(`_v/${id}/quarters.jpg/640.jpeg`);
 
-    expect(await read(await get(`${url()}?w=320&fm=jpeg`))).toMatchObject({ width: 320, height: 160, format: "jpeg" });
+    expect(await read(await get(`${url()}?w=320&fm=png`))).toMatchObject({ width: 320, height: 160, format: "png" });
     // Several requests for a variant that doesn't exist yet share one resize.
     transforms = 0;
-    await Promise.all([1, 2, 3].map(() => get(`${url()}?w=480`)));
+    await Promise.all([1, 2, 3].map(() => get(`${url()}?w=480&fm=avif`)));
     expect(transforms).toBe(1);
+  });
+
+  test("BLOB-3: an image's sizes are stored when it is uploaded, and made again for one that lacks them", async () => {
+    const sizes = (key: string) => storage.list(`_v/${key.split("/")[0]}`);
+    const webp = (key: string, widths: number[]) => widths.map((width) => `_v/${key}/${width}.webp`);
+    expect((await sizes(id)).filter((key) => /\/\d+\.webp$/.test(key))).toEqual(webp(`${id}/quarters.jpg`, [1024, 1280, 1600, 320, 480, 640, 768]));
+    // An image whose width isn't one of them gets the next one up too, which the route answers at its own width.
+    transforms = 0;
+    const odd = await library.upload({ name: "odd.jpg", data: await quarters(700, 350) });
+    expect(transforms).toBe(4);
+    expect(await sizes(odd)).toEqual(webp(`${odd}/odd.jpg`, [320, 480, 640, 768]).sort());
+    expect(await read(await get(`/media/${odd}/odd.jpg?w=768`))).toMatchObject({ width: 700 });
+    expect(transforms).toBe(4);
+
+    // One from before, without them: `cms media sizes` makes what is missing and leaves the rest.
+    await storage.delete(`_v/${odd}/odd.jpg/480.webp`);
+    await storage.delete(`_v/${odd}/odd.jpg/640.webp`);
+    expect(await library.storeSizes({ storageKey: `${odd}/odd.jpg`, width: 700, mime: "image/jpeg" })).toEqual({ made: 2, kept: 2 });
+    expect(await sizes(odd)).toHaveLength(4);
   });
 
   test("a crop keeps the asset's focal point in view, wherever the URL says it is", async () => {

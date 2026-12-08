@@ -38,6 +38,7 @@
     "fidelity:workers": "bun scripts/fidelity/workers-check.ts"
   },
   "dependencies": {
+    "@cms/azure-blob": "workspace:*",
     "@cms/blocks": "workspace:*",
     "@cms/core": "workspace:*",
     "@cms/editor": "workspace:*",

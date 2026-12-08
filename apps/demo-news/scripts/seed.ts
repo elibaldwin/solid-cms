@@ -4,7 +4,7 @@ import config from "../cms.config";
 import openDb from "../cms.db";
 import migrations from "../migrations";
 import { seedNews } from "../src/seed";
-import { mediaDirFor, mediaLibrary } from "@cms/host/site";
+import { mediaDirFor, openMediaLibrary } from "@cms/host/site";
 import { url, usesPglite } from "../cms.db";
 
 // Fills an empty database with the paper's content. Running it again changes nothing.
@@ -17,7 +17,7 @@ if (rows.length > 0) {
   await rm(mediaDirFor(url, usesPglite), { recursive: true, force: true });
   const started = performance.now();
   const cms = createCms({ config, db, migrations });
-  await seedNews(cms, mediaLibrary(cms, mediaDirFor(url, usesPglite)));
+  await seedNews(cms, await openMediaLibrary(cms, mediaDirFor(url, usesPglite)));
   console.log(`Seeded the Harbor Ledger in ${((performance.now() - started) / 1000).toFixed(1)}s.`);
 }
 await db.close();

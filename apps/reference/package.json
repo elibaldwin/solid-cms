@@ -20,6 +20,7 @@
     "screenshots": "playwright test -c playwright.screenshots.config.ts"
   },
   "dependencies": {
+    "@cms/azure-blob": "workspace:*",
     "@cms/blocks": "workspace:*",
     "@cms/core": "workspace:*",
     "@cms/editor": "workspace:*",

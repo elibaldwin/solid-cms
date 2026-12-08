@@ -33,6 +33,8 @@ export {
   assertInSync,
   defineMigration,
   migrationStatus,
+  readMeta,
+  writeMeta,
   type EntryTransform,
   type Migration,
   type MigrationStatus,

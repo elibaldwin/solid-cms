@@ -24,12 +24,21 @@ Each app is a container image, built by one Dockerfile from what git holds: `bun
 
 A deploy runs these steps, in this order:
 
-1. **Build the image.**
+1. **Build the image.** Where the built files are served from a store (below), `cms upload` puts the image's in it, adding and never deleting.
 2. **Migrate:** `cms migrate` (the image's `bun run db:migrate`), as a step of its own with the new image, before any new process starts. It exits with an error when it fails, and the deploy stops there. A server never migrates its database: one whose database lacks a migration its build has answers `/_cms/ready` with 503, `reason: "behind"` and the migrations it lacks, draws no page, and starts by itself once they are applied.
 3. **Start the new processes and stop the old.** The platform asks `/_cms/live` (alive while the process runs) and `/_cms/ready` (503 while starting, behind, stopping or full). On SIGTERM a process fails `/_cms/ready` at once, answers everything for a grace (`CMS_STOP_GRACE_MS`, 10 s), then draws no new page and exits once the pages in hand are done, or at a bound (`CMS_STOP_DRAIN_MS`, 10 s). A platform's own grace before it kills is set above the two together.
 4. **Nothing is purged.** Pages a CDN holds stay valid across a deploy, since the built files they link to are kept, and each is drawn again as its lifetime ends. `cms purge --everything` is there for when every page must go.
 
 Processes of a site run side by side on one database: a scheduled change is done by one of them, once, and a publish in any of them clears the page every one holds.
+
+### Files in Blob storage
+
+Unset, a site keeps its uploads, their sizes and the copies it keeps of remote data in folders under `.data`, and serves them and its built files itself. Set, these move to Azure Blob storage, through `@cms/azure-blob` (a dependency of the app; core and the host take none):
+
+- `CMS_BLOB_ACCOUNT_URL`: the account's address. In Azure the app signs in with its managed identity (`AZURE_CLIENT_ID` names a user-assigned one). Elsewhere `CMS_BLOB_CONNECTION_STRING` is used instead, as with Azurite, the local emulator `bun run db:up` starts on port 10009.
+- The containers are `media`, `build` and `kept`, unless `CMS_BLOB_MEDIA_CONTAINER`, `CMS_BLOB_BUILD_CONTAINER` or `CMS_BLOB_KEPT_CONTAINER` name others. Every process of a site reads the same ones.
+- `CMS_MEDIA_URL`: where readers get the media, the media container's public address or a CDN's in front of it. Pages and the editor link files there. An image's sizes are made when it is uploaded or imported; `cms media sizes` makes them once for the images held before (`--sample <n>` says first what all would take), and servers started after it link them there too. A crop, or a size not stored, is made by the server once and kept.
+- `CMS_STATIC_URL`: where readers get the built files, the build container's public address or a CDN's. `cms upload` puts them there; the server puts its stylesheet there itself. Fonts and files served by the app's own routes stay the server's. The account lets pages on the site's origin read the containers (CORS).
 
 ### Writing a migration
 

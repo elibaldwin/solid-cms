@@ -11,6 +11,7 @@ import { refillRegions } from "./regions-refill";
 import { createCms, ensureRegions } from "./server";
 import { parseRedirectFile, redirectFileLine } from "./storage/redirects";
 import { purgeCommand } from "./purge-command";
+import { mediaSizesCommand, uploadCommand } from "./media-command";
 
 /** Makes the layout regions' fragments a migration or a seed left missing (LAYOUT-1). */
 async function regions(db: Db, config: CmsConfig, refill = false): Promise<void> {
@@ -36,6 +37,9 @@ Commands
   redirects import <file>          Register the redirects in a file of "from, to" lines (CSV). The same file twice changes nothing
   redirects export [file]          Write every redirect as "from, to" lines, to the file or to the screen
   purge --everything               Purge every page: each server's cache, and the CDN's when a purge target is set. A deploy doesn't
+  upload [--dir <dir>]             Put a build's files (default dist/client) in the store CMS_STATIC_URL reads. Nothing is deleted
+  media sizes [--sample <n>]       Store the sizes of every image already held, as an upload does. --sample does the
+                                   first n and says what all would take
   import builder <command> …       Import a Builder.io export (needs @cms/import-builder in the app; "cms import builder --help")
   db:prepare                       Create the app's database if it is missing, migrate it, and seed it if it is empty
   db:reset                         Drop and create the app's database, migrate it and seed it
@@ -100,7 +104,10 @@ async function main(): Promise<number> {
     return 0;
   }
 
-  const db = await (await load<() => Promise<Db>>(flag("db", "./cms.db.ts")))();
+  if (command === "upload") return uploadCommand(args.slice(1));
+
+  const dbModule = (await import(pathToFileURL(resolve(flag("db", "./cms.db.ts"))).href)) as { default: () => Promise<Db>; url?: string; usesPglite?: boolean };
+  const db = await dbModule.default();
   try {
     if (command === "migrate") {
       const result = await migrate(db, config, migrations);
@@ -130,6 +137,11 @@ async function main(): Promise<number> {
     }
     if (command === "redirects") return await redirects(db, config);
     if (command === "purge") return await purgeCommand(db, config, args.slice(1));
+    if (command === "media" && args[1] === "sizes") {
+      // The site's folder for this database, as the host names it (CMS_MEDIA_DIR, or one per database).
+      const dir = flag("media", process.env.CMS_MEDIA_DIR ?? `.data/media/${dbModule.usesPglite || !dbModule.url ? "pglite" : new URL(dbModule.url).pathname.slice(1)}`);
+      return await mediaSizesCommand(db, config, { dir }, args.slice(2));
+    }
     if (command === "check") {
       const issues = await check(db, config, migrations);
       for (const issue of issues) console.log(`${issue.type} "${issue.entry}" (${issue.where}) ${issue.path}: ${issue.message}`);

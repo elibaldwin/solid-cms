@@ -11,6 +11,8 @@ import type { StartServerRenderContext } from "@solidjs/vite-plugin";
 import { renderToStream, type JSX } from "@solidjs/web";
 import { NoHydration, Show, type Component } from "solid-js";
 import { createHash } from "node:crypto";
+import { addressMedia, openStorage, usesBlobStorage } from "@cms/core/assets";
+import { addressBuiltCss, addressBuiltHtml, builtAddressFromEnv, builtUrl, clientDir } from "./built";
 import { admissionSettings, busyResponse, createAdmission, healthResponse, stopSettings, unavailableResponse, type AdmissionSettings, type NotReady } from "./admit";
 import Document, { type IconLink } from "./Document";
 
@@ -161,7 +163,15 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
   // The editor and its preview are a separate bundle. In development Vite serves their sources directly,
   // and their styles arrive with the script.
   // In development the dev server serves the entries the cmsEditor() plugin writes, by their ids.
-  const admin = () => (import.meta.env.DEV ? { editor: `/@id/${EDITOR_ENTRY}`, preview: `/@id/${PREVIEW_ENTRY}`, editorCss: [] } : adminEntries());
+  // BLOB-2: the build's files at their public address, when one is set.
+  const built = import.meta.env.DEV ? undefined : builtAddressFromEnv();
+  const admin = () => {
+    if (import.meta.env.DEV) return { editor: `/@id/${EDITOR_ENTRY}`, preview: `/@id/${PREVIEW_ENTRY}`, editorCss: [] };
+    const entries = adminEntries();
+    return { editor: builtUrl(entries.editor, built), preview: builtUrl(entries.preview, built), editorCss: entries.editorCss.map((path) => builtUrl(path, built)) };
+  };
+  const preload = options.preload?.map((path) => builtUrl(path, built));
+  const icon = typeof options.icon === "string" ? builtUrl(options.icon, built) : options.icon?.map((link) => ({ ...link, href: builtUrl(link.href, built) }));
   const branding = config.editor.theme;
   const productName = branding?.productName ?? "CMS";
   // The editor's theme, on the document before anything paints (NAV-3): the one this browser last used, and for
@@ -252,8 +262,8 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
         colorSchemesFallback={options.rememberScheme && schemeSwitch ? options.schemes : undefined}
         complete
         headScript={headScript}
-        preload={options.preload}
-        icon={options.icon}
+        preload={preload}
+        icon={icon}
         rootAttributes={props.scheme ? { [schemeAttribute(config) ?? "data-theme"]: props.scheme } : undefined}
         // Which script the page gets, if any, is settled from the islands it drew (finishIslands).
         clientEntry={props.clientEntry}
@@ -276,7 +286,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
    */
   function PreviewShell() {
     return (
-      <Document title="Preview" clientEntry={admin().preview} {...siteSheet()} colorSchemes={options.schemes} preload={options.preload} values={options.previewValues?.()}>
+      <Document title="Preview" clientEntry={admin().preview} {...siteSheet()} colorSchemes={options.schemes} preload={preload} values={options.previewValues?.()}>
         <main id="cms-root" />
       </Document>
     );
@@ -290,7 +300,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
         baseCss={import.meta.env.DEV ? uiCss + editorCss : undefined}
         rootClass="cms-document"
         headScript={editorTheme}
-        icon={options.icon}
+        icon={icon}
       >
         {/* oxlint-disable-next-line solid/no-innerhtml -- frameHtml escapes every value it writes. */}
         <div id="cms-root" class="cms-root" innerHTML={frameHtml(config, "/admin", props.path)} />
@@ -301,7 +311,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
   /** The sign-in form. Plain HTML in the editor's design system, posting to the auth middleware; it needs no script. */
   function Login(props: { failed: boolean }) {
     return (
-      <Document title={`Sign in · ${productName}`} css={uiCss + editorCss} rootClass="cms-document" headScript={editorTheme} icon={options.icon}>
+      <Document title={`Sign in · ${productName}`} css={uiCss + editorCss} rootClass="cms-document" headScript={editorTheme} icon={icon}>
         <main class="cms-ui cms-signin">
           <div class="cms-signin-card">
             <span class="cms-brand">
@@ -375,11 +385,32 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
   // at an address that carries a hash of it. Asked again for each request when the app gives a function.
   let sheet = sheetOf(typeof options.baseCss === "string" ? options.baseCss : "");
   function sheetOf(base: string): { text: string; href: string } {
-    const text = base + tokensCss(config);
+    const text = addressBuiltCss(base + tokensCss(config), built);
     return { text, href: text ? `${SHEET_PREFIX}${createHash("sha256").update(text).digest("hex").slice(0, 16)}.css` : "" };
   }
+  // BLOB-2: with a static address and a Blob store, the server puts its stylesheet there itself, as it is made here
+  // and not by the build; pages link it there once it is. A sheet it couldn't put stays the server's.
+  const sheetsStored = new Map<string, Promise<boolean>>();
+  const storeSheet = (made: { text: string; href: string }): Promise<boolean> => {
+    if (!built || !made.href || !usesBlobStorage()) return Promise.resolve(false);
+    let stored = sheetsStored.get(made.href);
+    if (!stored) {
+      const key = made.href.slice(1);
+      stored = (async () => {
+        const store = await openStorage("build", { dir: clientDir(), baseUrl: "" });
+        if (!(await store.has(key))) await store.put(key, new TextEncoder().encode(made.text), { contentType: "text/css; charset=utf-8", cacheControl: "public, max-age=31536000, immutable" });
+        return true;
+      })().catch((error: unknown) => {
+        console.error(`Couldn't put the stylesheet in the store; the server serves it:`, error);
+        return false;
+      });
+      sheetsStored.set(made.href, stored);
+    }
+    return stored;
+  };
+  let sheetAt = "";
   // In development it stays in the page, so an edit shows without a build.
-  const siteSheet = () => (INLINE_SHEET || !sheet.href ? { baseCss: sheet.text } : { stylesheets: [sheet.href] });
+  const siteSheet = () => (INLINE_SHEET || !sheet.href ? { baseCss: sheet.text } : { stylesheets: [sheetAt || sheet.href] });
   return async function render(request: Request, context: StartServerRenderContext): Promise<Response | string | JSX.Element> {
     const notReady = stopping === "no" ? startup() : ({ reason: "stopping" } as const);
     const health = healthResponse(new URL(request.url).pathname, { notReady, admission });
@@ -390,6 +421,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
       const base = await options.baseCss();
       if (sheet.text !== base + tokensCss(config)) sheet = sheetOf(base);
     }
+    if (built) sheetAt = (await storeSheet(sheet)) ? built.base + sheet.href : sheet.href;
     // Links to a redirected path are drawn to its end (REDIR-7), from the site's map of the redirects.
     const ends = await options.site.redirectEnds;
     if (ends) setRedirectLookup(ends.lookup);
@@ -406,7 +438,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
       return renderToStream(
         () => (
           <NoHydration>
-            <Document title={`Opening the draft · ${productName}`} css={uiCss + editorCss} rootClass="cms-document" headScript={editorTheme} icon={options.icon}>
+            <Document title={`Opening the draft · ${productName}`} css={uiCss + editorCss} rootClass="cms-document" headScript={editorTheme} icon={icon}>
               <main class="cms-ui cms-signin">
                 <p class="cms-muted">Opening the draft…</p>
               </main>
@@ -469,7 +501,8 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
         if (report?.handling === "failed" && failure === undefined) failure = error ?? new Error("The page failed to draw");
       };
       try {
-        const result = await getPage(path, preview, params);
+        // BLOB-2: its files at the media's public address, when one is set.
+        const result = addressMedia(await getPage(path, preview, params));
         // Every answer at an address carries the address's own tag: the page, a redirect, or "not found" (PURGE-3).
         const names = [...result.deps, addressTag(path)];
         if (!result.page && !preview) {
@@ -492,7 +525,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
         )}`;
         if (failure === undefined && !/<html[\s>]/.test(drawn)) failure = new Error("The page drew nothing");
         if (failure !== undefined) throw failure;
-        const html = options.finishHtml ? options.finishHtml(drawn) : drawn;
+        const html = addressBuiltHtml(options.finishHtml ? options.finishHtml(drawn) : drawn, built);
         if (preview) return respond(html, names, "bypass", result.page ? 200 : 404, NO_STORE);
         if (!result.page) {
           // "Not found" is kept like a page, until a page is published here or a redirect added (PURGE-3).

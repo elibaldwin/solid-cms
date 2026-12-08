@@ -125,3 +125,27 @@ test("CHART-8: in a test run no host is asked: each address goes to the stand-in
     delete process.env.CMS_REMOTE_DIR;
   }
 });
+
+test("BLOB-4: with a Blob store, what one process kept another reads, and serves, and nothing is written to the folder", async () => {
+  const { AZURITE, scratchContainer } = await import("@cms/azure-blob/testing");
+  const kept = await scratchContainer("kept");
+  process.env.CMS_BLOB_CONNECTION_STRING = AZURITE.connectionString;
+  process.env.CMS_BLOB_KEPT_CONTAINER = kept.name;
+  try {
+    remote[chart(11)] = { ms: 5, body: '{"data":{"rows":[11]}}' };
+    expect(await make().resolve([chart(11)])).toEqual({ [chart(11)]: { data: { rows: [11] } } });
+    expect(await readdir(dir)).toEqual([]);
+    // Another process: it has no copy in hand and the host doesn't answer, so the copy is the store's.
+    remote = {};
+    requests = [];
+    expect(await make().resolve([chart(11)])).toEqual({ [chart(11)]: { data: { rows: [11] } } });
+    expect(requests).toEqual([]);
+    const name = keptFile(dir, chart(11)).split("/").pop()!;
+    const served = await keptJsonResponse(dir, "/chart-data", `/chart-data/${name}`);
+    expect(await served?.json()).toEqual({ data: { rows: [11] } });
+  } finally {
+    delete process.env.CMS_BLOB_CONNECTION_STRING;
+    delete process.env.CMS_BLOB_KEPT_CONTAINER;
+    await kept.drop();
+  }
+});

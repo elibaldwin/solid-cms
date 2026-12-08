@@ -21,7 +21,9 @@ export function cmsHost(options: { editor?: CmsEditorOptions } = {}): PluginOpti
     name: "cms-host-app",
     enforce: "pre",
     config: () => ({
-      build: { target: "esnext", manifest: true, rolldownOptions: { external: [/^@electric-sql\/pglite/, "sharp"] } },
+      build: { target: "esnext", manifest: true, rolldownOptions: { external: [/^@electric-sql\/pglite/, "sharp", "@cms/azure-blob"] } },
+      // BLOB-2: a script finds the files it loads beside itself, so the build's files can be served from another address.
+      experimental: { renderBuiltUrl: (_file: string, context: { hostType: string; ssr: boolean }) => (context.hostType === "js" && !context.ssr ? { relative: true } : undefined) },
     }),
     resolveId: (id) => (id === APP ? `\0${APP}` : undefined),
     load(id) {

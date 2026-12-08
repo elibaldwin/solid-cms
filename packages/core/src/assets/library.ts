@@ -4,7 +4,7 @@ import type { Cms } from "../server";
 import { FOLDERS, quote, tableName } from "../schema/names";
 import { isStorageKey, type AssetStorage } from "./storage";
 import type { ImageTransformer } from "./transform";
-import { IMAGE_RATIOS, IMAGE_WIDTHS, RESIZABLE, focalPercent, parseVariant, ratioOf, type Variant } from "./variants";
+import { IMAGE_RATIOS, IMAGE_WIDTHS, RESIZABLE, focalPercent, parseVariant, ratioOf, storedWidths, type Variant } from "./variants";
 
 export interface UploadFile {
   name: string;
@@ -96,7 +96,15 @@ export interface AssetLibrary {
    * would be inline. Null when the URL is not under the base URL, so a host can try it before its own routes.
    */
   serve(request: Request): Promise<Response | null>;
+  /**
+   * Stores an image's sizes beside it (BLOB-3): each width a page asks for it uncropped, as WebP. Those already there
+   * are left. Resolves how many were made and how many were there.
+   */
+  storeSizes(asset: { storageKey: string; width: number; mime: string }): Promise<{ made: number; kept: number }>;
 }
+
+/** Kept for good: a key is never used for other bytes. */
+const FOREVER = "public, max-age=31536000, immutable";
 
 const likeText = (text: string) => text.replace(/[\\%_]/g, (character) => `\\${character}`);
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
@@ -186,13 +194,32 @@ export function createAssetLibrary(options: {
           focal: { x: focal.x / 100, y: focal.y / 100 },
           format: variant.format,
         });
-        await storage.put(cached, data);
+        await storage.put(cached, data, { contentType: mime, cacheControl: FOREVER });
         return data;
       })().finally(() => making.delete(cached));
       making.set(cached, pending);
     }
     const data = await pending;
     return data ? { data, mime } : null;
+  }
+
+  async function storeSizes(asset: { storageKey: string; width: number; mime: string }, given?: Uint8Array): Promise<{ made: number; kept: number }> {
+    let made = 0;
+    let kept = 0;
+    if (!RESIZABLE.includes(asset.mime)) return { made, kept };
+    let original = given;
+    for (const width of storedWidths(asset.width, widths)) {
+      const sized = `${VARIANTS}/${asset.storageKey}/${width}.webp`;
+      if (await storage.has(sized)) {
+        kept++;
+        continue;
+      }
+      original ??= (await storage.get(asset.storageKey)) ?? undefined;
+      if (!original) throw new Error(`No file is stored at ${asset.storageKey}.`);
+      await storage.put(sized, await transformer.transform(original, { width, focal: { x: 0.5, y: 0.5 }, format: "webp" }), { contentType: FORMAT_MIMES.webp, cacheControl: FOREVER });
+      made++;
+    }
+    return { made, kept };
   }
 
   return {
@@ -212,8 +239,10 @@ export function createAssetLibrary(options: {
       if (extension === "docx" && !ZIP_SIGNATURE.every((byte, at) => file.data[at] === byte)) throw new UploadError("This file isn't a Word document.");
 
       const key = `${id}/${slug(dot > 0 ? file.name.slice(0, dot) : file.name) || "file"}.${extension}`;
-      await storage.put(key, file.data);
+      await storage.put(key, file.data, { contentType: mime, cacheControl: FOREVER });
       try {
+        // BLOB-3: its sizes are stored before it is listed, so no page asks the store for one that isn't there.
+        if (image) await storeSizes({ storageKey: key, width: image.width, mime }, file.data);
         await acting(uploadOptions.user).create(
           ASSET_TYPE,
           {
@@ -231,11 +260,14 @@ export function createAssetLibrary(options: {
         await cms.publish(id);
       } catch (error) {
         await storage.deleteAll(id);
+        await storage.deleteAll(`${VARIANTS}/${id}`);
         throw error;
       }
       await keep([uploadOptions.folder ?? ""]);
       return id;
     },
+
+    storeSizes,
 
     async update(id, values, updateOptions = {}) {
       const api = acting(updateOptions.user);
@@ -351,5 +383,6 @@ export function createAssetLibrary(options: {
   };
 }
 
-export { fileStorage, isStorageKey, type AssetStorage } from "./storage";
+export { fileStorage, isStorageKey, openStorage, usesBlobStorage, type AssetStorage, type PutOptions } from "./storage";
+export { addressMedia, mediaAddress, setMediaAddress, SIZES_META, type MediaAddress } from "./address";
 export { sharpTransformer, type ImageInfo, type ImageTransformer, type TransformSpec } from "./transform";

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { appendFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
+import { isStorageKey, openStorage, usesBlobStorage } from "@cms/core/assets";
 import type { ExternalSource } from "@cms/core/server";
 
 export interface RemoteJsonOptions {
@@ -44,6 +45,43 @@ function standIn(log: string) {
 
 const KEPT_NAME = /^[\w-]+-[0-9a-f]{16}\.json$/;
 
+/** Where the kept copies are read and written: a folder, or one store all of a site's processes share. */
+interface KeptStore {
+  read(name: string): Promise<Uint8Array | null>;
+  write(name: string, text: string): Promise<void>;
+}
+
+const stores = new Map<string, Promise<KeptStore>>();
+
+/**
+ * BLOB-4: the folder by default, and a test run's own (CMS_REMOTE_DIR) always. When the environment names a Blob store,
+ * its "kept" container, under the folder's name, so a new process or another replica reads what one kept.
+ */
+export function keptStore(dir: string): Promise<KeptStore> {
+  const at = keptDir(dir);
+  let store = stores.get(at);
+  if (!store) {
+    store = (async (): Promise<KeptStore> => {
+      if (!usesBlobStorage() || process.env.CMS_REMOTE_DIR) {
+        return {
+          read: (name) => readFile(join(at, name)).then((body) => new Uint8Array(body), () => null),
+          async write(name, text) {
+            await mkdir(at, { recursive: true });
+            await writeFile(join(at, `${name}.part`), text);
+            await rename(join(at, `${name}.part`), join(at, name));
+          },
+        };
+      }
+      const blob = await openStorage("kept", { dir: at, baseUrl: "", prefix: basename(at) });
+      // A name a store key can't start with (an address with no name of its own) gets a mark in front.
+      const key = (name: string) => (isStorageKey(name) ? name : `_${name}`);
+      return { read: (name) => blob.get(key(name)), write: (name, text) => blob.put(key(name), new TextEncoder().encode(text), { contentType: "application/json; charset=utf-8" }) };
+    })();
+    stores.set(at, store);
+  }
+  return store;
+}
+
 /**
  * A kept copy, as this origin serves it at `servedAt`: only what is already on disk, and never a request to another
  * host. Undefined for any other address, or a copy that isn't kept.
@@ -53,8 +91,9 @@ export async function keptJsonResponse(dir: string, servedAt: string, pathname: 
   const name = pathname.slice(servedAt.length + 1);
   if (!KEPT_NAME.test(name)) return undefined;
   try {
-    const body = await readFile(join(keptDir(dir), name));
-    return new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=3600" } });
+    const body = await (await keptStore(dir)).read(name);
+    if (!body) return undefined;
+    return new Response(body as ConstructorParameters<typeof Response>[0], { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=3600" } });
   } catch {
     return undefined;
   }
@@ -78,6 +117,7 @@ export function remoteJsonSource(options: RemoteJsonOptions): ExternalSource {
   const retryMs = options.retryMs ?? 10 * 60_000;
   const maxBytes = options.maxBytes ?? 8 * 1024 * 1024;
   const dir = keptDir(options.dir);
+  const store = keptStore(options.dir);
   const stand = process.env.CMS_REMOTE_STANDIN;
   const fetchJson = stand ? standIn(stand) : (options.fetch ?? ((url: string, init: RequestInit) => fetch(url, init)));
   const hosts = new Set(options.hosts);
@@ -96,7 +136,8 @@ export function remoteJsonSource(options: RemoteJsonOptions): ExternalSource {
 
   async function kept(url: string): Promise<unknown> {
     try {
-      return JSON.parse(await readFile(keptFile(dir, url), "utf8")) as unknown;
+      const body = await (await store).read(basename(keptFile(dir, url)));
+      return body ? (JSON.parse(new TextDecoder().decode(body)) as unknown) : undefined;
     } catch {
       return undefined;
     }
@@ -112,10 +153,7 @@ export function remoteJsonSource(options: RemoteJsonOptions): ExternalSource {
         if (text.length > maxBytes) throw new Error(`it is larger than ${maxBytes} bytes`);
         const value = JSON.parse(text) as unknown;
         if (typeof value !== "object" || value === null) throw new Error("it isn't a JSON object");
-        const file = keptFile(dir, url);
-        await mkdir(dir, { recursive: true });
-        await writeFile(`${file}.part`, text);
-        await rename(`${file}.part`, file);
+        await (await store).write(basename(keptFile(dir, url)), text);
         if (entry.waitedOut) for (const watcher of watchers) watcher([url]);
         return value;
       } catch (error) {

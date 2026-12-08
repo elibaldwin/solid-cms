@@ -1,4 +1,5 @@
 import { isValidationError, type CmsUser } from "@cms/core";
+import { addressMedia } from "@cms/core/assets";
 import { EDITOR_HEADER, isEditorCall } from "@cms/editor/calls";
 import { NO_STORE } from "@cms/core/server";
 import type { StartMiddleware } from "@solidjs/vite-plugin";
@@ -115,7 +116,8 @@ export const editorRoutes = (options: Omit<EditorApiOptions, "currentUser" | "si
     const api = createEditorApi({ ...options, currentUser: () => user });
     try {
       const value = await (api[call] as (...given: unknown[]) => Promise<unknown>)(...args);
-      return json({ value });
+      // BLOB-2: the editor links the files it shows at the media's public address too.
+      return json({ value: addressMedia(value) });
     } catch (error) {
       // A region's fragment is part of the layout, and stays (LAYOUT-1). Told apart by name, as the other refusals are.
       if (error instanceof Error && error.name === "RegionFragmentError") return json({ error: error.message }, 409);

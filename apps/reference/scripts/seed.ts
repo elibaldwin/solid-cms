@@ -4,7 +4,7 @@ import config from "../cms.config";
 import openDb from "../cms.db";
 import migrations from "../migrations";
 import { seedDemo } from "../src/seed/demo";
-import { mediaDirFor, mediaLibrary } from "@cms/host/site";
+import { mediaDirFor, openMediaLibrary } from "@cms/host/site";
 import { url, usesPglite } from "../cms.db";
 
 // Fills an empty database with the demo content. Running it again changes nothing.
@@ -16,7 +16,7 @@ if (rows.length > 0) {
   // An empty database knows of no files, so whatever is in the media folder belongs to a database that is gone.
   await rm(mediaDirFor(url, usesPglite), { recursive: true, force: true });
   const cms = createCms({ config, db, migrations });
-  await seedDemo(cms, mediaLibrary(cms, mediaDirFor(url, usesPglite)));
+  await seedDemo(cms, await openMediaLibrary(cms, mediaDirFor(url, usesPglite)));
   console.log("Seeded the demo content.");
 }
 await db.close();

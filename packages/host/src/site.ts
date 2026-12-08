@@ -1,6 +1,6 @@
 import { queryUrlParams, type CmsConfig, type Db } from "@cms/core";
-import { createAssetLibrary, fileStorage, sharpTransformer, type AssetLibrary } from "@cms/core/assets";
-import { migrate, migrationStatus, OutOfSyncError, type MigrationStatus } from "@cms/core/migrate";
+import { createAssetLibrary, fileStorage, openStorage, setMediaAddress, sharpTransformer, SIZES_META, type AssetLibrary, type AssetStorage } from "@cms/core/assets";
+import { migrate, migrationStatus, OutOfSyncError, readMeta, type MigrationStatus } from "@cms/core/migrate";
 import { codePageClashes, createCms, createRedirectMap, createTaggedCache, ensureRegions, externalTag, type Cms, type ExternalSources, type RedirectMap, type TaggedCache } from "@cms/core/server";
 
 type Migrations = Parameters<typeof migrate>[2];
@@ -73,8 +73,23 @@ export const cachedPageBytes = (page: CachedPage) => 2 * (page.html.length + pag
 export const mediaDirFor = (url: string, pglite = false) => process.env.CMS_MEDIA_DIR ?? `.data/media/${pglite ? "pglite" : new URL(url).pathname.slice(1)}`;
 
 /** Uploaded files kept in a folder on this machine, served from /media, with resized copies made on request. */
-export const mediaLibrary = (cms: Cms, dir: string): AssetLibrary =>
-  createAssetLibrary({ cms, storage: fileStorage({ dir, baseUrl: "/media" }), transformer: sharpTransformer() });
+export const mediaLibrary = (cms: Cms, dir: string, storage: AssetStorage = fileStorage({ dir, baseUrl: MEDIA_ROUTE })): AssetLibrary => createAssetLibrary({ cms, storage, transformer: sharpTransformer() });
+
+/** The site's uploaded files where the environment keeps them: the folder, or the Blob store when one is set (BLOB-1). */
+export const openMediaLibrary = async (cms: Cms, dir: string): Promise<AssetLibrary> => mediaLibrary(cms, dir, await openStorage("media", { dir, baseUrl: MEDIA_ROUTE }));
+
+const MEDIA_ROUTE = "/media";
+
+/**
+ * BLOB-2: CMS_MEDIA_URL is the public address the media are read from, the store's or a CDN's in front of it; pages and
+ * the editor link there. The sizes `cms media sizes` has stored for every image are linked there too (BLOB-3).
+ */
+export async function addressMediaFromEnv(db: Db, env: Record<string, string | undefined> = process.env): Promise<void> {
+  const base = env.CMS_MEDIA_URL?.replace(/\/$/, "");
+  if (!base) return setMediaAddress(undefined);
+  const widths = (await readMeta<number[]>(db, SIZES_META).catch(() => undefined)) ?? [];
+  setMediaAddress({ base, route: MEDIA_ROUTE, widths });
+}
 
 /** A source that learns an id's value changed (an answer that came late) drops the cached pages that show it. */
 export function watchSources(sources: ExternalSources, pageCache: Pick<TaggedCache<CachedPage>, "invalidate">): void {
@@ -140,7 +155,8 @@ export function createSite(options: {
     });
     // Every server process on this database hears every publish, so none keeps serving a page that changed.
     const cms = createCms({ config: options.config, db, migrations: options.migrations, shareInvalidations: !options.throwaway, ...(options.sources ? { sources: options.sources } : {}) });
-    const assets = mediaLibrary(cms, options.mediaDir);
+    const assets = await openMediaLibrary(cms, options.mediaDir);
+    await addressMediaFromEnv(db);
     // Publishing or unpublishing an entry drops every cached page that was built from it, directly or through references.
     cms.onInvalidate((event) => void (event.reason === "everything" ? pageCache.clear() : pageCache.invalidate(event.tags)));
     // Each process sends what waits for the CDN, as its rate allows (PURGE-2). Nothing when no target is set.

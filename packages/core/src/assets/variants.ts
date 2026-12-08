@@ -3,6 +3,12 @@
 /** The widths a variant may have. A fixed list, so a URL can't ask for an unbounded number of files. */
 export const IMAGE_WIDTHS: readonly number[] = [320, 480, 640, 768, 1024, 1280, 1600, 2000];
 /** The smallest served width at least as wide as the one wanted, or the widest there is. */
+/** The sizes stored for an image when it is (BLOB-3): what `imageSource` asks for it uncropped. */
+export const storedWidths = (own: number, widths: readonly number[] = IMAGE_WIDTHS): number[] => {
+  const below = widths.filter((width) => width <= own);
+  const above = below.at(-1) === own ? undefined : widths.find((width) => width > own);
+  return above === undefined ? below : [...below, above];
+};
 export const servedWidth = (wanted: number): number => IMAGE_WIDTHS.find((width) => width >= wanted) ?? IMAGE_WIDTHS.at(-1)!;
 /** The crops a variant may have, as width:height. */
 export const IMAGE_RATIOS: readonly string[] = ["1:1", "5:4", "4:3", "3:2", "16:9", "2:1", "21:9", "4:5", "3:4", "2:3", "9:16"];
@@ -92,7 +98,7 @@ export interface ImageSource {
  * can't be resized gets its own URL and size.
  */
 export function imageSource(
-  asset: { url: string; width?: number; height?: number; mime?: string; focalX?: number; focalY?: number; storageKey?: string },
+  asset: { url: string; width?: number; height?: number; mime?: string; focalX?: number; focalY?: number; storageKey?: string; route?: string; sizes?: { base: string; widths: readonly number[] } },
   options: { ratio?: string; format?: ImageFormat; widths?: readonly number[] } = {},
 ): ImageSource {
   const resizable = Boolean(asset.storageKey && asset.width && asset.height && RESIZABLE.includes(asset.mime ?? ""));
@@ -101,7 +107,10 @@ export function imageSource(
   const frame = options.ratio ? cropRect(own, ratioOf(options.ratio)) : own;
   const allowed = options.widths ?? IMAGE_WIDTHS;
   const focal = { x: asset.focalX, y: asset.focalY };
-  const url = (width: number) => `${asset.url}?${variantQuery({ width, ratio: options.ratio, format: options.format ?? "webp" }, focal)}`;
+  const format = options.format ?? "webp";
+  // BLOB-3: a size stored when the image was is read from the store; any other is made by the server, once.
+  const url = (width: number) =>
+    !options.ratio && format === "webp" && asset.sizes?.widths.includes(width) ? `${asset.sizes.base}/${width}.webp` : `${asset.route ?? asset.url}?${variantQuery({ width, ratio: options.ratio, format }, focal)}`;
   const sized = (width: number) => ({ width, height: Math.round((width * frame.height) / frame.width) });
   // Never wider than the pixels there are.
   const sizes = allowed.filter((width) => width <= frame.width).map((width) => ({ url: url(width), ...sized(width) }));

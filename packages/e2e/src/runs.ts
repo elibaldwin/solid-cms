@@ -42,6 +42,9 @@ export const runs: Record<string, Run> = {
   load: { cmd: ["bun", "scripts/measuring/load-replay.ts"], cwd: usafacts, usualSeconds: 300, progress: true },
   // SHIP-1: an app's container image, built in Docker; the guard times it (Docker's memory is the VM's, not this tree's).
   image: { cmd: ["bun", "scripts/image.ts"], usualSeconds: 300 },
+  // BLOB-3: the sizes of the images already held, made once. A sample of 100 of USAFacts' 2,217 took 24.4 s at 561 MB
+  // (M89), so all should take about nine minutes.
+  "media-sizes": { cmd: ["bunx", "cms", "media", "sizes"], cwd: usafacts, usualSeconds: 600 },
   // Not yet timed under the guard: ten minutes, GUARD-2's ceiling, until it is.
   measure: { cmd: ["sh", "-c", "bun scripts/measuring/measure.ts && bunx playwright test -c playwright.measure.config.ts"], cwd: usafacts, usualSeconds: 300 },
 };
