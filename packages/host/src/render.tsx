@@ -11,13 +11,13 @@ import type { StartServerRenderContext } from "@solidjs/vite-plugin";
 import { renderToStream, type JSX } from "@solidjs/web";
 import { NoHydration, Show, type Component } from "solid-js";
 import { createHash } from "node:crypto";
-import { admissionSettings, busyResponse, createAdmission, healthResponse, type AdmissionSettings } from "./admit";
+import { admissionSettings, busyResponse, createAdmission, healthResponse, stopSettings, unavailableResponse, type AdmissionSettings, type NotReady } from "./admit";
 import Document, { type IconLink } from "./Document";
 
 export type { IconLink };
 import { previewSecret } from "./secret";
 import { setRedirectLookup } from "@cms/solid/links";
-import { REDIRECTS_TAG, type CachedPage, type Site } from "./site";
+import { MIGRATIONS_RECHECK_MS, REDIRECTS_TAG, type CachedPage, type Site } from "./site";
 
 type RenderOptions = NonNullable<Parameters<typeof renderToStream>[1]>;
 
@@ -173,11 +173,39 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
   const admitting = admissionSettings(options.admission, process.env, import.meta.env.DEV);
   const admission = admitting ? createAdmission(admitting) : undefined;
   // ADMIT-3: ready once the site has connected, checked its database and read its redirects.
-  let ready = false;
+  let started: "starting" | "ready" | "failed" = "starting";
   (options.site.redirectEnds ?? options.site.cms).then(
-    () => void (ready = true),
-    () => undefined,
+    () => void (started = "ready"),
+    () => void (started = "failed"),
   );
+  const startup = (): NotReady | undefined => {
+    const now = options.site.startup?.() ?? { state: started };
+    return now.state === "ready" ? undefined : now.state === "behind" ? { reason: "behind", pending: now.pending } : { reason: now.state };
+  };
+  // SHIP-2: on SIGTERM, not ready at once; everything answered for a grace; then no new page drawn, and the process ends
+  // when the pages in hand are done, or at the bound.
+  let stopping: "no" | "grace" | "closing" = "no";
+  let inHand = 0;
+  const stop = stopSettings(process.env, import.meta.env.DEV);
+  if (stop) {
+    process.once("SIGTERM", () => {
+      stopping = "grace";
+      console.log(`Stopping: answering for ${stop.graceMs} ms, then finishing the pages in hand.`);
+      setTimeout(() => {
+        stopping = "closing";
+        const until = Date.now() + stop.drainMs;
+        const end = () => {
+          if (inHand === 0 && !admission?.waiting) process.exit(0);
+          if (Date.now() >= until) {
+            console.warn(`Stopped with ${inHand} pages still being drawn.`);
+            process.exit(1);
+          }
+          setTimeout(end, 25);
+        };
+        end();
+      }, stop.graceMs);
+    });
+  }
   const blocksOf = options.blocks ?? ((result: PageResult<Globals>) => result.page?.blocks ?? []);
   const metaOf = options.meta ?? defaultMeta;
   // The page's own styles are what its preview has too; the rest are kept apart, in a stylesheet of their own.
@@ -353,8 +381,11 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
   // In development it stays in the page, so an edit shows without a build.
   const siteSheet = () => (INLINE_SHEET || !sheet.href ? { baseCss: sheet.text } : { stylesheets: [sheet.href] });
   return async function render(request: Request, context: StartServerRenderContext): Promise<Response | string | JSX.Element> {
-    const health = healthResponse(new URL(request.url).pathname, { ready, admission });
+    const notReady = stopping === "no" ? startup() : ({ reason: "stopping" } as const);
+    const health = healthResponse(new URL(request.url).pathname, { notReady, admission });
     if (health) return health;
+    // A site whose database is behind the build, or that failed to start, draws nothing (SHIP-4).
+    if (notReady?.reason === "behind" || notReady?.reason === "failed") return unavailableResponse(MIGRATIONS_RECHECK_MS / 1000, false);
     if (typeof options.baseCss === "function") {
       const base = await options.baseCss();
       if (sheet.text !== base + tokensCss(config)) sheet = sheetOf(base);
@@ -476,11 +507,22 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
         return failed(url.pathname, error);
       }
     };
+    const closing = () => unavailableResponse(admission ? admission.settings.waitMs / 1000 : 1);
+    const counted = async () => {
+      if (stopping === "closing") return closing();
+      inHand++;
+      try {
+        return await draw();
+      } finally {
+        inHand--;
+      }
+    };
     // A draft preview the editor asked for is drawn at once; any other ?preview= waits its turn like a reader's page.
-    if (!admission || (preview && verifyPreviewToken(previewSecret, path, preview))) return draw();
+    if (!admission || (preview && verifyPreviewToken(previewSecret, path, preview))) return counted();
+    if (stopping === "closing") return closing();
     if (!(await admission.enter(request.signal))) return busyResponse(admission.settings);
     try {
-      return await draw();
+      return await counted();
     } finally {
       admission.leave();
     }

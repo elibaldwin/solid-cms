@@ -66,7 +66,7 @@ const closure = (keys: string[]) => {
   }
   return seen;
 };
-const server = Bun.spawn(["bun", "dist/server/node.js"], { env: { ...process.env, PORT: String(PORT) }, stdout: "ignore", stderr: "inherit" });
+const server = Bun.spawn(["bun", "dist/server/node.js"], { env: { ...process.env, PORT: String(PORT), CMS_STOP_GRACE_MS: "0" }, stdout: "ignore", stderr: "inherit" });
 for (let attempt = 0; attempt < 100 && !(await fetch(`http://localhost:${PORT}/`).then((response) => response.ok, () => false)); attempt++) await Bun.sleep(200);
 const weights: Record<string, unknown> = {};
 for (const { type, path, interactive } of pages) {

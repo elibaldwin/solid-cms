@@ -11,5 +11,5 @@ export default defineConfig({
   reporter: [["list"]],
   timeout: 300_000,
   use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${PORT}`, viewport: { width: 1600, height: 1000 } },
-  webServer: { command: "bun dist/server/node.js", env: { PORT: String(PORT), ...target.env }, port: PORT, reuseExistingServer: false, timeout: 120_000 },
+  webServer: { command: "bun dist/server/node.js", env: { PORT: String(PORT), CMS_STOP_GRACE_MS: "0", ...target.env }, port: PORT, reuseExistingServer: false, timeout: 120_000 },
 });

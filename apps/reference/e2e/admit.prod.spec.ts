@@ -1,46 +1,14 @@
 import { request as http, type APIRequestContext } from "@playwright/test";
 import { createPreviewToken } from "@cms/core/server";
 import { attempt, builtDir, e2eDatabase, expect, test } from "@cms/e2e";
-import { spawn, type ChildProcess } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { createServer } from "node:net";
+import { counts, port, serve, timed, until } from "./servers";
 
 // ADMIT-1 to ADMIT-3, on a production server of the reference app started here with small bounds: two pages drawn at
 // once, two more waiting, at most 700 ms. It shares the prod run's database. Its pages are made slow by the Slow block,
 // which waits before its page is drawn, so the bounds fill without the machine being busy.
 const SECRET = "admit-spec-secret";
-const port = (base: number) => base + Number(process.env.CMS_PORT_OFFSET ?? 0);
-
-async function serve(at: number, env: Record<string, string>): Promise<{ origin: string; stop(): Promise<void> }> {
-  const server: ChildProcess = spawn("bun", [`${builtDir()}/server/node.js`], { env: { ...process.env, PORT: String(at), CMS_SCHEDULER_MS: "0", CMS_PREVIEW_SECRET: SECRET, ...env }, stdio: "ignore" });
-  const origin = `http://localhost:${at}`;
-  const stop = async () => {
-    if (server.exitCode !== null) return;
-    server.kill("SIGTERM");
-    await new Promise((done) => server.once("exit", done));
-  };
-  for (const until = Date.now() + 30_000; Date.now() < until; ) {
-    if (await fetch(`${origin}/_cms/live`).then((response) => response.ok, () => false)) return { origin, stop };
-    await new Promise((done) => setTimeout(done, 100));
-  }
-  await stop();
-  throw new Error(`The server on ${origin} didn't start`);
-}
-
-const timed = async (url: string, init?: RequestInit) => {
-  const at = performance.now();
-  const response = await fetch(url, { redirect: "manual", ...init });
-  const body = await response.text();
-  return { status: response.status, headers: Object.fromEntries(response.headers), body, ms: performance.now() - at };
-};
-const counts = async (origin: string) => (await (await fetch(`${origin}/_cms/live`)).json()) as { drawing: number; waiting: number };
-async function until(check: () => Promise<boolean>) {
-  for (const end = Date.now() + 10_000; Date.now() < end; ) {
-    if (await check()) return;
-    await new Promise((done) => setTimeout(done, 25));
-  }
-  throw new Error("Never came to pass");
-}
 
 test("ADMIT-1, ADMIT-2, ADMIT-3: past two pages drawn and two waiting a page is refused at once; one that waits too long is refused; what needs no drawing, a draft preview and the editor are answered meanwhile", async ({ page }, testInfo) => {
   const run = `${Date.now().toString(36)}${attempt(testInfo)}`;
@@ -50,7 +18,7 @@ test("ADMIT-1, ADMIT-2, ADMIT-3: past two pages drawn and two waiting a page is 
   await call("publishEntries", [made.id]);
   expect(await call("addRedirect", `/slow-moved-${run}`, slow)).toMatchObject({ ok: true });
 
-  const server = await serve(port(4131), { DATABASE_URL: e2eDatabase("reference", "prod"), CMS_DRAW_LIMIT: "2", CMS_DRAW_QUEUE: "2", CMS_DRAW_WAIT_MS: "700" });
+  const server = await serve(port(4131), { CMS_PREVIEW_SECRET: SECRET, DATABASE_URL: e2eDatabase("reference", "prod"), CMS_DRAW_LIMIT: "2", CMS_DRAW_QUEUE: "2", CMS_DRAW_WAIT_MS: "700" });
   let editor: APIRequestContext | undefined;
   try {
     const { origin } = server;

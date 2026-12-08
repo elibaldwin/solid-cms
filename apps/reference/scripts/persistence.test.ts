@@ -10,7 +10,11 @@ let media: string;
 const app = join(import.meta.dir, "..");
 
 async function run(...command: string[]) {
+  return runFor(undefined, ...command);
+}
+async function runFor(ms: number | undefined, ...command: string[]) {
   const child = Bun.spawn(command, { cwd: app, env: { ...process.env, DATABASE_URL: database.url, CMS_MEDIA_DIR: media }, stdout: "pipe", stderr: "pipe" });
+  if (ms !== undefined) setTimeout(() => child.kill(), ms);
   const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   return { out, err, code };
 }
@@ -30,10 +34,11 @@ afterAll(async () => {
 });
 
 test("PG-4: content persists across restarts, and only db:seed seeds", async () => {
-  // A database that was never migrated stops the app at startup instead of being set up behind the host's back.
-  const unprepared = await run("bun", "scripts/probe.ts");
+  // A database that was never migrated isn't set up behind the host's back: the app waits for "cms migrate" (SHIP-4).
+  const unprepared = await runFor(3000, "bun", "scripts/probe.ts");
   expect(unprepared.code).not.toBe(0);
-  expect(unprepared.err).toContain("out of sync");
+  expect(unprepared.err).toContain("The database lacks migrations this build has");
+  expect((await database.query("select to_regclass('cms_entries')::text as name")).rows[0]).toEqual({ name: null });
 
   expect((await run("bun", "run", "db:migrate")).code).toBe(0);
   expect((await probe()).entries).toBe(0);

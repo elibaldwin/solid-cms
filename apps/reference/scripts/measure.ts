@@ -58,7 +58,7 @@ const data = {
 await raw.close();
 
 // 2. Whole responses from the built server: a first request renders the page, a repeat is served from the host's tagged cache.
-const server = Bun.spawn(["bun", "dist/server/node.js"], { env: { ...process.env, PORT: String(PORT), ...target.env }, stdout: "ignore", stderr: "inherit" });
+const server = Bun.spawn(["bun", "dist/server/node.js"], { env: { ...process.env, PORT: String(PORT), CMS_STOP_GRACE_MS: "0", ...target.env }, stdout: "ignore", stderr: "inherit" });
 const origin = `http://localhost:${PORT}`;
 for (let attempt = 0; attempt < 100; attempt++) {
   if (await fetch(`${origin}/about`).then((response) => response.ok, () => false)) break;

@@ -95,22 +95,47 @@ export function createAdmission(settings: AdmissionSettings): Admission {
   };
 }
 
-const BUSY_PAGE = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Couldn\'t load this page</title></head><body><p>Couldn\'t load this page: the site is busy. Try again in a moment.</p></body></html>';
+const page = (text: string) => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Couldn't load this page</title></head><body><p>${text}</p></body></html>`;
 
-/** A page refused for the load: answered at once, to be asked again shortly, and kept by no cache or CDN. */
-export const busyResponse = (settings: AdmissionSettings) =>
-  new Response(BUSY_PAGE, {
+/**
+ * A page this process won't draw now: answered at once, to be asked again in `seconds`, and kept by no cache or CDN.
+ * Busy is the load (ADMIT-1) or a process stopping (SHIP-2); otherwise the site can't draw yet (SHIP-4).
+ */
+export const unavailableResponse = (seconds: number, busy = true) =>
+  new Response(page(busy ? "Couldn't load this page: the site is busy. Try again in a moment." : "Couldn't load this page. Try again in a moment."), {
     status: 503,
-    headers: { "content-type": "text/html; charset=utf-8", "retry-after": String(Math.max(1, Math.ceil(settings.waitMs / 1000))), "cache-control": NO_STORE, "cdn-cache-control": "no-store", "x-cms-cache": "bypass" },
+    headers: { "content-type": "text/html; charset=utf-8", "retry-after": String(Math.max(1, Math.ceil(seconds))), "cache-control": NO_STORE, "cdn-cache-control": "no-store", "x-cms-cache": "bypass" },
   });
 
+/** A page refused for the load. */
+export const busyResponse = (settings: AdmissionSettings) => unavailableResponse(settings.waitMs / 1000);
+
+/** How a process stops on SIGTERM (SHIP-2): a grace still answering everything, then up to a bound for the pages in hand. */
+export interface StopSettings {
+  graceMs: number;
+  drainMs: number;
+}
+
+/** The defaults: 10 s for a load balancer to see the failed check, then 10 s for the pages in hand (DECISIONS 0236). */
+export const DEFAULT_STOP: StopSettings = { graceMs: 10_000, drainMs: 10_000 };
+
+/** The environment's (CMS_STOP_GRACE_MS, CMS_STOP_DRAIN_MS) over the defaults. A dev server stops as Vite does. */
+export function stopSettings(env: Readonly<Record<string, string | undefined>> = process.env, dev = false): StopSettings | undefined {
+  if (dev) return undefined;
+  return { graceMs: whole("CMS_STOP_GRACE_MS", env.CMS_STOP_GRACE_MS, 0) ?? DEFAULT_STOP.graceMs, drainMs: whole("CMS_STOP_DRAIN_MS", env.CMS_STOP_DRAIN_MS, 0) ?? DEFAULT_STOP.drainMs };
+}
+
+/** Why a process isn't ready: still starting, its database behind the build, failed to start, or stopping. */
+export type NotReady = { reason: "starting" | "failed" | "stopping" } | { reason: "behind"; pending: string[] };
+
 /** ADMIT-3's two checks: cheap, and never a question for the database. Undefined for any other address. */
-export function healthResponse(path: string, state: { ready: boolean; admission: Admission | undefined }): Response | undefined {
+export function healthResponse(path: string, state: { notReady: NotReady | undefined; admission: Admission | undefined }): Response | undefined {
   if (path !== LIVE_PATH && path !== READY_PATH) return undefined;
   const { admission } = state;
   const counts = admission ? { drawing: admission.drawing, waiting: admission.waiting, limit: admission.settings.limit, queue: admission.settings.queue } : {};
-  const reason = path === LIVE_PATH ? undefined : !state.ready ? "starting" : admission?.full ? "full" : undefined;
-  return new Response(JSON.stringify({ ok: reason === undefined, ...(reason ? { reason } : {}), ...counts }), {
+  const why = path === LIVE_PATH ? undefined : (state.notReady ?? (admission?.full ? { reason: "full" } : undefined));
+  const reason = why?.reason;
+  return new Response(JSON.stringify({ ok: reason === undefined, ...why, ...counts }), {
     status: reason ? 503 : 200,
     headers: { "content-type": "application/json", "cache-control": NO_STORE, "cdn-cache-control": "no-store" },
   });

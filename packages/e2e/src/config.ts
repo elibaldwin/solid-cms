@@ -118,7 +118,7 @@ export function defineCmsPlaywrightConfig(options: CmsPlaywrightOptions): Playwr
             {
               // A run of verify builds into a directory of its own, and serves that build (TEST-2).
               command: `bun run db:reset && bun run build && bun ${dist}/server/node.js`,
-              env: { PORT: String(ports.prod), DATABASE_URL: e2eDatabase(options.app, "prod"), CMS_EXPLAIN_TAGS: "1", ...remoteEnv, ...moved(options.env?.prod) },
+              env: { PORT: String(ports.prod), DATABASE_URL: e2eDatabase(options.app, "prod"), CMS_EXPLAIN_TAGS: "1", CMS_STOP_GRACE_MS: "0", ...remoteEnv, ...moved(options.env?.prod) },
               port: ports.prod,
               reuseExistingServer: false,
               timeout,

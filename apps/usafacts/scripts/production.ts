@@ -38,7 +38,7 @@ export async function startProduction(options: { name: string; port: number; bui
   const log: LogLine[] = [];
   const server = Bun.spawn(["bun", `${dist}/server/node.js`], {
     cwd: app,
-    env: { ...process.env, ...options.env, PORT: String(options.port), DATABASE_URL: process.env.DATABASE_URL ?? databaseUrl, CMS_SCHEDULER_MS: "0" },
+    env: { ...process.env, ...options.env, PORT: String(options.port), DATABASE_URL: process.env.DATABASE_URL ?? databaseUrl, CMS_SCHEDULER_MS: "0", CMS_STOP_GRACE_MS: "0" },
     stdout: "pipe",
     stderr: "pipe",
   });

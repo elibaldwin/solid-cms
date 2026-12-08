@@ -1,6 +1,6 @@
 import { queryUrlParams, type CmsConfig, type Db } from "@cms/core";
 import { createAssetLibrary, fileStorage, sharpTransformer, type AssetLibrary } from "@cms/core/assets";
-import { assertInSync, migrate } from "@cms/core/migrate";
+import { migrate, migrationStatus, OutOfSyncError, type MigrationStatus } from "@cms/core/migrate";
 import { codePageClashes, createCms, createRedirectMap, createTaggedCache, ensureRegions, externalTag, type Cms, type ExternalSources, type RedirectMap, type TaggedCache } from "@cms/core/server";
 
 type Migrations = Parameters<typeof migrate>[2];
@@ -18,6 +18,31 @@ export interface CachedPage {
   until?: number;
 }
 
+/** Where a site is in starting (SHIP-4): a database behind the build is waited on, and a failure is final. */
+export type SiteStartup = { state: "starting" } | { state: "ready" } | { state: "behind"; pending: string[] } | { state: "failed" };
+
+/** How often a site whose database is behind looks again: CMS_MIGRATIONS_RECHECK_MS, or 5 seconds. */
+export const MIGRATIONS_RECHECK_MS = Number(process.env.CMS_MIGRATIONS_RECHECK_MS ?? 5000);
+
+/**
+ * Waits until the database has every migration the build has (SHIP-4), saying which it lacks meanwhile. A database
+ * ahead of the build, with a migration the build doesn't know, is taken: migrations keep working with the code before
+ * them, so a rollback and a deploy's older processes run on it. A config that no migration describes is a build's fault,
+ * and fails.
+ */
+export async function awaitMigrations(status: () => Promise<MigrationStatus>, known: readonly string[], behind: (pending: string[]) => void, everyMs = MIGRATIONS_RECHECK_MS): Promise<void> {
+  for (;;) {
+    const now = await status();
+    if (now.pending.length > 0) {
+      behind(now.pending);
+      await new Promise((done) => setTimeout(done, everyMs));
+      continue;
+    }
+    if (now.inSync || now.applied.some((id) => !known.includes(id))) return;
+    throw new OutOfSyncError('The database schema and cms.config.ts are out of sync. Run "cms migrate:generate", then "cms migrate".');
+  }
+}
+
 /** One running site: its CMS, its uploaded files, and its cache of rendered pages. */
 export interface Site {
   cms: Promise<Cms>;
@@ -27,6 +52,8 @@ export interface Site {
   redirectEnds?: Promise<RedirectMap>;
   /** The part of a query string that decides what a page shows: the parameters its queries read. Everything else is ignored. */
   queryParams(url: URL): Record<string, string>;
+  /** Where it is in starting, for the readiness check. */
+  startup?(): SiteStartup;
 }
 
 /** The tag every cached page carries, since any page's links may lead through a redirect (REDIR-7). */
@@ -102,10 +129,15 @@ export function createSite(options: {
   // Bounded, least recently used first out (ACCESS-3): its keys include the query parameters a page reads.
   const pageCache = createTaggedCache<CachedPage>({ maxBytes: PAGE_CACHE_BYTES, sizeOf: cachedPageBytes });
   watchSources(options.sources ?? {}, pageCache);
+  let startup: SiteStartup = { state: "starting" };
   const started = (async () => {
     const db = await options.openDb();
     if (options.throwaway) await migrate(db, options.config, options.migrations);
-    await assertInSync(db, options.config, options.migrations);
+    const known = options.migrations.map((migration) => migration.id);
+    await awaitMigrations(() => migrationStatus(db, options.config, options.migrations), known, (pending) => {
+      if (startup.state !== "behind") console.warn(`The database lacks migrations this build has: ${pending.join(", ")}. Run "cms migrate"; the site starts once it has.`);
+      startup = { state: "behind", pending };
+    });
     // Every server process on this database hears every publish, so none keeps serving a page that changed.
     const cms = createCms({ config: options.config, db, migrations: options.migrations, shareInvalidations: !options.throwaway, ...(options.sources ? { sources: options.sources } : {}) });
     const assets = mediaLibrary(cms, options.mediaDir);
@@ -126,14 +158,17 @@ export function createSite(options: {
     cms.onRedirectsChange(() => void redirectEnds.refresh());
     cms.onInvalidate(() => void redirectEnds.refresh());
     await redirectEnds.ready;
+    startup = { state: "ready" };
     return { cms, assets, redirectEnds };
   })();
+  started.catch(() => (startup = { state: "failed" }));
   const read = queryUrlParams(options.config);
   return (holder.__cmsSite = {
     cms: started.then((site) => site.cms),
     assets: started.then((site) => site.assets),
     redirectEnds: started.then((site) => site.redirectEnds),
     pageCache,
+    startup: () => startup,
     queryParams(url) {
       const params: Record<string, string> = {};
       for (const name of read) {
