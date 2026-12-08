@@ -242,6 +242,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0233 — Editing a text in the preview: the page draws what ProseMirror draws, and the preview draws the outlines](#0233--editing-a-text-in-the-preview-the-page-draws-what-prosemirror-draws-and-the-preview-draws-the-outlines) | active. 2026-12-04. PROSE-6, SAME-5, RING-1, RING-2 (v10's M85) |
 | [0235 — A process draws only so many pages at once, and says when it is full](#0235--a-process-draws-only-so-many-pages-at-once-and-says-when-it-is-full) | active. 2026-12-05. ADMIT-1 to ADMIT-4 (v10's M87) |
 | [0236 — An app as a container image, stopping cleanly, and migrations as a deploy's step](#0236--an-app-as-a-container-image-stopping-cleanly-and-migrations-as-a-deploys-step) | active. 2026-12-08. SHIP-1 to SHIP-5 (v10's M88) |
+| [0237 — Media, built files and kept copies in Azure Blob storage](#0237--media-built-files-and-kept-copies-in-azure-blob-storage) | active. 2026-12-08. BLOB-1 to BLOB-4 (v10's M89) |
 
 <!-- /index -->
 
@@ -3250,3 +3251,21 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - Until now a process started on a database behind its build stopped with "out of sync"; now it waits, and PG-4's test checks the wait. A process started on a database ahead of it now starts where it stopped before.
   - A platform's grace before it kills must be above 20 s (Azure Container Apps' default is 30 s; Docker's is 10 s, so `docker stop -t 30`).
   - The dependency layer carries build tools the `@cms` packages list as dependencies, 272 MB where a server needs perhaps 100 (FINDINGS' "v10 — M88").
+
+## 0237 — Media, built files and kept copies in Azure Blob storage
+
+**Status:** active. 2026-12-08. BLOB-1 to BLOB-4 (v10's M89).
+
+- **Context:** a site deployed on Azure runs several processes, each started fresh. The uploads, their sizes, the kept remote copies and the built files were in folders a process held for itself, and the server drew every image size and served every script.
+- **Decision:**
+  - **One adapter, in a package of its own (BLOB-1).** `@cms/azure-blob` implements `AssetStorage` (now with `has`, and a type and lifetime on `put`) on a container, with Azure's own library: it runs under Bun 1.4.4, every call checked against Azurite. It signs in with a connection string when `CMS_BLOB_CONNECTION_STRING` is set and with the managed identity at `CMS_BLOB_ACCOUNT_URL` otherwise, and makes a missing container (private) on its first file. Core's `openStorage(kind, folder)` returns the folder unless the environment names a store, and then loads the adapter from the app, as `cms import` loads the importer: core and the host take no Azure dependency. The site, the seeds, `cms` and the importer all open the media this way; an importer's dry run keeps its own folder.
+  - **The address is applied where content leaves the server (BLOB-2), never stored.** `asset.url` stays `/media/<key>` in the database, so a database moves between environments and an unset address changes nothing. With `CMS_MEDIA_URL`, a page's data and every editor call's answer are copied with each uploaded file's `url` at that address and its `route` kept for what the server still makes. With `CMS_STATIC_URL`, a page's quoted paths to a file of the build (from the build's own file list) are drawn there, which takes in links, scripts and the map hydration loads islands from (one copy of Solid), the editor's entries, and `url(/…)` in the stylesheet. Scripts find their chunks beside themselves (Vite's `renderBuiltUrl`, relative, for the client's JS).
+  - **`cms upload` adds and never deletes.** A file named by its content is put once; any other is put again. The stylesheet is made by the server from the config and the app's CSS, not by the build, so a server with a static address and a store puts its own there at start and links it once it is; one it can't put stays the server's.
+  - **Sizes are made with the image (BLOB-3),** before its entry is made, so no page asks the store for one that isn't there: every uncropped WebP width `imageSource` asks for it. A page links them in the store only when `cms_meta`'s `media_sizes` says every image has them, which `cms media sizes` writes after it has made them for all; until then, and for a crop, another format or a width added later, the server makes the size once and keeps it, as before. No migration: the widths are one value for the site, not a field of each asset. A server reads it at start.
+  - **Kept copies through a store (BLOB-4):** the folder by default and always under `CMS_REMOTE_DIR` (a test run's); the store's `kept` container, under the folder's name, when one is set.
+  - **Tested on Azurite only,** started by `compose.yaml` beside Postgres on 127.0.0.1:10009 with an account of its own, in memory.
+- **Consequences:**
+  - An upload or an import does about five resizes more per image: 0.24 s an image on USAFacts' (FINDINGS' "v10 — M89").
+  - A server started before `cms media sizes` finishes keeps asking the server for sizes until it is restarted.
+  - The account must let the site's origin read the containers (CORS), or scripts and fonts from the store fail; M90's infrastructure sets it.
+  - Files an app's own routes serve (USAFacts' fonts) and `url()`s in the editor's CSS stay the server's.

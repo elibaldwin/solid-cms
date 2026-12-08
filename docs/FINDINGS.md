@@ -2358,3 +2358,33 @@ The usafacts image, built by `bun scripts/image.ts usafacts` ("cms-guard image u
 ### Stopping, side by side, and a database behind (SHIP-2 to SHIP-4)
 
 Tested in the reference app's `e2e/ship.prod.spec.ts`, on production servers started for the test with pages made slow by the Slow block. With a grace of 1 s: ready fails within one check of SIGTERM, a held page and a new page are answered during the grace, a page asked after it is refused in under 300 ms with `Retry-After`, the pages in hand finish 200, and the process exits 0 within 5 s. With a bound of 500 ms and a page of 4 s in hand, the process exits 1 within 2.5 s and that request is cut off. Two processes with schedulers every 200 ms publish a scheduled change once, and a publish through one is drawn by the other. On an empty database a server answers `reason: "behind"` with the 37 migrations it lacks, answers pages 503, creates no table, and is ready at its next look after `cms migrate` (every 200 ms in the test); a `cms migrate` that can't reach its database exits non-zero.
+
+## v10 — M89: files in Blob storage (2026-12-08)
+
+BLOB-1 to BLOB-4. DECISIONS 0237 has the design; the README's "Files in Blob storage" has the settings. Everything here ran against Azurite 3.35.0 in Docker; nothing asked Azure.
+
+### Azure's library under Bun (BLOB-1)
+
+`@azure/storage-blob` 12.34.0 and `@azure/identity` 4.14.1 run under Bun 1.4.4 as they do under Node 22: a container made with public read, a file put with its type and cache lifetime, read back, listed, served to a plain GET with those headers, removed, and an add-only put refused (409). So the adapter uses the library, not the REST API. The managed identity can't be tried off Azure: its credential is made, and is first used in M90's environment. The two packages and theirs take 64 MB in an install (18 packages), which the usafacts image's dependency layer now carries.
+
+Azurite's documented development account refused my first signed request; `compose.yaml` gives it an account and key of its own (an emulator's, not a secret), in memory, 95 MB at rest.
+
+### The reference app on the store
+
+- The four specs of the asset library (`assets`, `asset-folders`, `asset-sizes`, `media`): 15 of 15 on the store in 23.1 s, 15 of 15 on the folder in 22.2 s. The store then held the seed's photo and 24 sizes.
+- `blob.prod.spec.ts` (in `verify`), on a production server of its own and a database of its own: the seed's photo and its sizes in the store; `cms upload` and `cms media sizes`; a page whose stylesheet, client entry and island chunk come from the store, whose island works, whose stored sizes are read from the store and whose crop is made by the server once and kept; the editor's library at the store's address; no failed request. Then a next build's file is added and the first build's stylesheet and entry are still served. 3.8 s.
+- Without the store's address for the islands' chunks, a page's island loaded its chunk from the site and the entry from the store, two copies of Solid, and didn't hydrate: the hydration map is rewritten with the rest.
+
+### The sizes of the images already held (BLOB-3)
+
+`cms media sizes --sample <n>` through the guard ("cms-guard media-sizes"), on the scratch copy cms_usafacts_m89 and a scratch folder holding the sample's originals, copied from the shared media folder (read only). Every size was made; none was there.
+
+| Sample | Sizes made | Time | At most held |
+|--:|--:|--:|--:|
+| 20 images | 103 | 4.3 s | 315 MB |
+| 100 images | 515 | 24.4 s | 561 MB |
+
+- USAFacts holds 2,217 images it resizes (1,460 JPEG, 562 WebP, 195 PNG; widths 300 at the 10th percentile, 1,200 the median, 1,920 the 90th, 2,000 the largest), 215 MB in all. The samples' median widths (1,240 and 1,214) are near the whole's.
+- At the larger sample's rate all would take about 9 minutes (541 s), and their sizes about 425 MB (19.2 MB per 100 images): about twice the originals. Not run: the sample was what was asked for. The guard's limit for the run is set to ten minutes, stopped at twenty.
+- What it held rose from 315 to 561 MB between the samples; the full run, under the guard's 2 GB, is where that is seen to level or not.
+- The same 0.24 s an image is what an upload and the importer now add.

@@ -368,6 +368,11 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - **SHIP-3:** `ship.prod.spec.ts`'s SHIP-3 test, two production servers; PG-7 in `packages/core/src/cache/share.test.ts` for the invalidations alone.
   - **SHIP-4:** `awaitMigrations` in `site.ts` (`startup.test.ts`) and `ship.prod.spec.ts`'s SHIP-4 test. A process now waits on a database behind it rather than stopping, and starts on one ahead of it; PG-4's test checks the wait. The rule for migrations is in the README.
   - **SHIP-5:** nothing a deploy runs purges; `cms purge --everything` is no longer called a deploy's step, and the README says what a deploy does.
+- **M89 as built (2026-12-08): BLOB-1 to BLOB-4.** Commit 59abc291 (the adapter, the addresses, the sizes, the kept copies and their tests) and the docs (DECISIONS 0237; FINDINGS' "v10 — M89"; the README's "Files in Blob storage"). `check` passed before each commit. No `verify` from this side; no migration in any app (the sizes' widths are a `cms_meta` value). Nothing written to cms_usafacts or to the shared media folder: the sample ran on the scratch copy cms_usafacts_m89 and a scratch folder, both removed. Nothing asked of any host but the local ones, the npm registry for Azure's two packages and Microsoft's registry for Azurite's image. :4600 was down throughout and wasn't started.
+  - **BLOB-1:** `packages/azure-blob`, Azure's library under Bun (FINDINGS); `openStorage` in core; Azurite in `compose.yaml`. Tests: `packages/azure-blob/src/blob.test.ts` (the store beside the folder), `blob.prod.spec.ts`, and the reference asset specs run on the store once (15 of 15).
+  - **BLOB-2:** `CMS_MEDIA_URL` (`addressMedia`, on pages and editor calls) and `CMS_STATIC_URL` (`packages/host/src/built.ts`); `cms upload`. Tests: `address.test.ts` and `blob.prod.spec.ts`, which also shows a page's files still served after the next build's upload.
+  - **BLOB-3:** sizes stored on upload and import, made on request otherwise, and `cms media sizes` with `--sample`. Tests: `assets.test.ts`, `address.test.ts` and `blob.prod.spec.ts`; its cost on samples of 20 and 100 of USAFacts' images (scratch copy and folder, through the guard) in FINDINGS, made from the real content and so not a test; the full run wasn't made.
+  - **BLOB-4:** `keptStore` in `remote.ts`; `remote.test.ts`'s BLOB-4 test, and the stand-in's test unchanged.
   - *For the owner:* where the usafacts fonts come from on a deployed site. The default is none: no font file is in git, so none is in the image, and the site draws in its fallback faces. A licensed copy could be uploaded with the site's built files once M89 gives them a store.
 - **M87 closed (2026-12-05), by the spec's owner.** `verify` at 58d063b2: 24 of 24 in 6m21s, through the guard, at most 3,283 MB; admit.prod.spec's two tests passed in it. The first run failed only because reference's browser tests found port 4100 taken: the build session was running the admit spec again while it started. Nothing to change; a verify starts only once the build session is idle. No migration of cms_usafacts (the reference app's 0037 is its own), no re-import, and no look in a browser: nothing a reader or an editor sees changed when the server isn't full.
   - *Read from FINDINGS by the spec's owner:* the two figures past the spec's words (election night's peak drawn 19% slower than M86, a refusal up to 845 ms after its request) are the one thread's, as ADMIT-2 now says, and are accepted. Nothing went unanswered in any case at 3x, against 17 to 21% in M86's newsletter.
@@ -558,10 +563,6 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 - ORG-3: the files cut and folded in M81, listed in FINDINGS' "v10 — M81" (DECISIONS 0227).
 - ORG-4: the scripts' five folders and the unit tests beside their code, read from the tree at M81's close.
 - ORG-5: the map in `apps/usafacts/README.md`, read at M81's close.
-- BLOB-1: not built. M89.
-- BLOB-2: not built. M89.
-- BLOB-3: not built. M89.
-- BLOB-4: not built. M89.
 - INFRA-1: not built. M90.
 - INFRA-2: not built. M90.
 - INFRA-3: not built. M90.
