@@ -21,7 +21,7 @@ COPY . .
 RUN test -n "$APP" && cd apps/$APP && bun run build
 # What the image takes besides its dependencies: the built app, the app's sources and the packages' (its "cms" commands
 # run from them), and nothing git ignores.
-RUN mkdir -p /out/apps && cp -r packages /out/ && cp -r apps/$APP /out/apps/
+RUN mkdir -p /out/apps && cp -r packages /out/ && cp -r apps/$APP /out/apps/ && find /out -name node_modules -prune -exec rm -rf {} +
 
 FROM oven/bun:${BUN_VERSION} AS dependencies
 ARG APP
@@ -32,6 +32,8 @@ RUN bun install --frozen-lockfile --production --filter "$APP" && rm -rf /root/.
 FROM dependencies
 ARG APP
 COPY --from=build --chown=bun:bun /out/ ./
+# The deploy's migrate step runs "cms migrate" in this image (SHIP-4).
+RUN printf '#!/bin/sh\nexec bun /app/packages/core/src/cli.ts "$@"\n' > /usr/local/bin/cms && chmod +x /usr/local/bin/cms
 WORKDIR /app/apps/$APP
 USER bun
 ENV NODE_ENV=production PORT=3000
