@@ -2388,3 +2388,67 @@ Azurite's documented development account refused my first signed request; `compo
 - At the larger sample's rate all would take about 9 minutes (541 s), and their sizes about 425 MB (19.2 MB per 100 images): about twice the originals. Not run: the sample was what was asked for. The guard's limit for the run is set to ten minutes, stopped at twenty.
 - What it held rose from 315 to 561 MB between the samples; the full run, under the guard's 2 GB, is where that is seen to level or not.
 - The same 0.24 s an image is what an upload and the importer now add.
+
+## v10 — M90: the infrastructure draft (2026-12-08)
+
+INFRA-1 to INFRA-5. DECISIONS 0238 has the design; `infra/README.md` has the stacks, their settings, the owner's steps and what is open. Nothing ran against Azure or Cloudflare. No Pulumi CLI was installed and no state was stored; the npm registry was the only host asked, for the four Pulumi packages.
+
+### The workspace
+
+- `@pulumi/pulumi` 3.279.0, `@pulumi/azure-native` 3.32.0 (136 MB on disk), `@pulumi/cloudflare` 6.25.0 (22 MB), `@pulumi/random` 4.21.6. Bun held back one install script, protobufjs's postinstall; the mocks run without it.
+- infra's tests: 15, in 1.8 s, under vitest on Node. `check` with them: 3m52s, at most 2,415 MB; its next run 3m49s, at most 2,781 MB.
+- In that next run, reference's FRAME-1 failed once. It passed alone in 3.5 s, and is unrelated to this change.
+
+### Each stack's resources
+
+Read from the mocks (`infra/src/__snapshots__/stacks.test.ts.snap`).
+
+| Stack | Resources |
+|---|---|
+| shared | 1 resource group, 1 Log Analytics workspace, 1 container registry (Basic), 1 storage account with its CORS and 6 containers (media, build and kept for each environment), 2 Key Vaults, 4 managed identities, 2 GitHub federated credentials, 13 role assignments |
+| prod | 1 resource group, 1 network with 2 subnets, 1 private DNS zone and its link, 1 Postgres flexible server (B2s) with 1 database and its extension setting, 1 Container Apps environment (consumption), 1 app and 3 jobs, 3 Key Vault secrets, 2 generated passwords, 1 role assignment, Cloudflare's tiered cache, cache rules and purge token |
+| nonprod | as prod, without Cloudflare, with a B1ms server, 3 databases (snapshot, dev, qa), 2 apps and 4 jobs |
+| a branch | 1 app, 4 jobs, 1 Key Vault secret |
+
+### The connection check (INFRA-4)
+
+| Server | max_connections, less 15 | Processes at once | Each (pool, pages, listener) | Needed |
+|---|--:|---|--:|--:|
+| prod, B2s | 414 | 8 replicas + 8 while a deploy's revision starts + 1 step | 16 (10, 5, 1) | 272 |
+| nonprod, B1ms | 35 | dev + qa + 1 revision starting + 1 step + 4 branches | 4 (2, 1, 1) | 32 |
+
+B1ms's 50 was read for M86. B2s's 429 is Azure's documented default and wasn't read; `setup-once.sh check` reads both from the servers. With M86's pool of 10, non-prod's server couldn't take dev and qa together with a deploy (64 needed).
+
+### Monthly cost at list price (INFRA-5)
+
+Prices: **Azure Retail Prices API, East US 2, consumption, USD, read 2026-12-05 by the spec's session**. Cloudflare's are from developers.cloudflare.com and cloudflare.com/rates, read 2026-12-05. The region is still open: East US 2 is only the region that was read. A month is 730 hours. "Open" is a price that wasn't read.
+
+| Stack | Item | Rate | A month |
+|---|---|---|--:|
+| shared | Container registry, Basic | $0.1666 a day | $5.07 |
+| shared | Registry storage beyond what Basic includes | $0.10 a GB-month; the included amount wasn't in the list | open |
+| shared | Blob storage, hot LRS: media, built files, kept copies | $0.0184 a GB-month; writes $0.05, reads $0.004 per 10,000 | about $0.02 a GB; USAFacts' stored sizes alone are about 425 MB (FINDINGS' "v10 — M89") |
+| shared | Log Analytics ingestion and retention | | open |
+| shared | Key Vault (2), operations | | open |
+| prod | Postgres, B2s | $0.068 an hour | $49.64 |
+| prod | Postgres storage, 32 GB | $0.115 a GB-month | $3.68 |
+| prod | Postgres backup storage, 14 days | $0.095 a GB-month; how much is free wasn't in the list | open |
+| prod | The site's one replica, always up, 1 vCPU and 2 GiB, active | $0.000024 a vCPU-second, $0.000003 a GiB-second | $78.84 ($23.65 if idle all month) |
+| prod | Each replica added at a peak | $0.108 a replica-hour, active | e.g. 7 more for 6 hours of election night: $4.54 |
+| prod | Requests | $0.40 a million | by traffic |
+| prod | Jobs (upload, migrate; the backfill once) | per second, as a replica | under $0.05 a deploy |
+| prod | Outbound traffic, origin and Blob to Cloudflare and readers | first 100 GB free, then $0.08 to $0.04 a GB by tier | by traffic |
+| prod | Private DNS zone | | open |
+| prod | Cloudflare: the zone's plan | | open |
+| prod | Cloudflare: tiered cache, cache rules, purge token | no rate on the pages read | |
+| nonprod | Postgres, B1ms | $0.017 an hour | $12.41 |
+| nonprod | Postgres storage, 32 GB | $0.115 a GB-month | $3.68 |
+| nonprod | dev, qa and branches, scaling to zero | $0.108 an active replica-hour | e.g. dev and qa awake 4 hours each working day (176 hours): $19.01 |
+| nonprod | Private DNS zone, backup storage | | open |
+| all | Container Apps' free grant, per subscription | 180,000 vCPU-s, 360,000 GiB-s, 2 million requests (Microsoft's billing page) | −$5.40, about 50 replica-hours |
+
+- **What's priced, together:** shared $5.07, prod $132.16, nonprod $16.09, so $153.32 a month before the free grant and everything open; with the nonprod example and the grant, $166.93. Prod's replica and database are 97% of prod's priced cost.
+- **The replica's cost is its being up.** Behind a CDN the site's one replica gets a steady trickle of requests and is billed as active; the idle rate ($23.65) applies only while it uses almost no CPU, which a revalidating CDN doesn't allow for long.
+- **App Service, the open alternative:** prod's floor on one P0v3 (1 vCPU, 4 GiB) is $56.58 a month, and on one P1v3 (2 vCPU, 8 GiB) $113.15. Scaling out adds whole instances by the hour. B1 is $12.41, but has too little memory for a process under load (M86).
+- **Container Apps' Dedicated plan** wasn't used. Its management fee ($0.10 an hour, $73.00 a month) is more than a consumption replica's whole cost.
+- **Cloudflare Cache Reserve** ($0.015 a GB-month, $4.50 a million writes, $0.36 a million reads) and Workers Paid ($5 a month) aren't used by the draft.

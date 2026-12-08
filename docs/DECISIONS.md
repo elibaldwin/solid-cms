@@ -243,6 +243,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0235 — A process draws only so many pages at once, and says when it is full](#0235--a-process-draws-only-so-many-pages-at-once-and-says-when-it-is-full) | active. 2026-12-05. ADMIT-1 to ADMIT-4 (v10's M87) |
 | [0236 — An app as a container image, stopping cleanly, and migrations as a deploy's step](#0236--an-app-as-a-container-image-stopping-cleanly-and-migrations-as-a-deploys-step) | active. 2026-12-08. SHIP-1 to SHIP-5 (v10's M88) |
 | [0237 — Media, built files and kept copies in Azure Blob storage](#0237--media-built-files-and-kept-copies-in-azure-blob-storage) | active. 2026-12-08. BLOB-1 to BLOB-4 (v10's M89) |
+| [0238 — The infrastructure as a Pulumi draft, run against nothing](#0238--the-infrastructure-as-a-pulumi-draft-run-against-nothing) | active. 2026-12-08. INFRA-1 to INFRA-5 (v10's M90) |
 
 <!-- /index -->
 
@@ -3269,3 +3270,21 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - A server started before `cms media sizes` finishes keeps asking the server for sizes until it is restarted.
   - The account must let the site's origin read the containers (CORS), or scripts and fonts from the store fail; M90's infrastructure sets it.
   - Files an app's own routes serve (USAFacts' fonts) and `url()`s in the editor's CSS stay the server's.
+
+## 0238 — The infrastructure as a Pulumi draft, run against nothing
+
+**Status:** active. 2026-12-08. INFRA-1 to INFRA-5 (v10's M90).
+
+- **Context:** the owner reads a description of the hosting before setting up Azure's credentials. M86 and M87 measured what a process takes, M88 made the image and its deploy steps, and M89 moved the files into Blob storage. Nothing could be tried against Azure or Cloudflare.
+- **Decision:**
+  - **One Pulumi project in TypeScript, `infra/`, a workspace of its own (INFRA-1).** It uses Azure's native provider (submodule imports, which keep the typecheck small) and Cloudflare's. `check` and `verify` read it as they read a package: its typecheck, its lint and its tests. `cms:role` picks one of four kinds of stack: `shared`, `prod`, `nonprod` or a branch's.
+  - **The app is one component, `CmsApp` in `src/app.ts` (INFRA-2).** It holds the Container App, its probes, scaling and settings, and its steps as manual jobs in the same image (`upload`, `migrate`, `media-sizes` and a branch's `db-copy` and `db-drop`). App Service would replace that file alone. A deploy changes images with the Azure CLI, and the component ignores later changes to its image, so the owner's next `pulumi up` never takes a deploy back.
+  - **Each environment is kept apart (INFRA-3).** Prod and non-prod each have their own Key Vault and Blob containers, made by the shared stack, and their own app and deploy identities, each given only its environment's. The spec says "Key Vault" in the shared stack; a vault per environment is what keeps non-prod's identities from reading prod's secrets, since a vault's roles reach all its secrets. Each environment has its own network, never peered, and its server takes no public connections. Every password and token is generated or set as a secret, kept in the vault, and read by the app's identity. The program and the committed files hold placeholders only, and a test checks that.
+  - **The connection check is part of the program (INFRA-4).** `src/connections.ts` counts every process that may run at once on a server: its replicas, as many again while a deploy's new revision starts, and one deploy step. Each process counts as its pool, plus half of it for pages, plus one connection that listens. A server keeps 15 connections back. When they don't fit, the program stops before anything is made. Prod fits with M86's pool of 10. Non-prod's B1ms doesn't, so its processes take `CMS_DB_POOL=2`, a new setting in core, and the branches are limited to what is left (4).
+  - **Branches are copied by the CMS, not by Pulumi.** Azure's database resource can't use a template, so `cms db:copy --from snapshot` and `cms db:drop --confirm <name>` (new in core) run as the branch's jobs. `scripts/branch.ts` drives the stack on Pulumi's Automation API and refuses a branch beyond the limit.
+  - **Tested on Pulumi's mocks only (INFRA-5).** The mocks keep secrets marked, so a test reads every resource's inputs with the secrets left out and finds no password, key or token in them.
+- **Consequences:**
+  - Nothing has run against Azure or Cloudflare. The program's resource arguments are checked by the providers' types and the tests, not by Azure. `Pulumi.yaml`'s runtime line is unchecked.
+  - Non-prod's processes run with a pool of 2. Dev and qa have few readers, but a page reads with fewer connections than M86 measured.
+  - Media and built files are read from the Blob account's own address, not through Cloudflare, until a proxied hostname is set (infra's README, "Open").
+  - What is still open: the region, how `snapshot` is filled, the site's hostname, a narrower database role, and the state container's write access. All are in infra's README.

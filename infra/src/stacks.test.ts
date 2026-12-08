@@ -214,7 +214,7 @@ describe("INFRA-2 and INFRA-5", () => {
     expect(outputs.prod.connections).toBe("8 × 16 (the site's replicas) + 8 × 16 (a new revision's, beside them during a deploy) + 1 × 16 (a deploy step) = 272 connections, of the 414 the server allows.");
     expect(outputs.nonprod.branchLimit).toBe(4);
     expect(checkConnections(nonprodBudget(4, 2))).toMatchObject({ needed: 32, available: 35, fits: true });
-    // With M86's pool of 10, non-prod's B1ms couldn't take dev and qa alone.
+    // With M86's pool of 10, non-prod's B1ms couldn't take dev and qa during a deploy.
     expect(checkConnections(nonprodBudget(0, 10)).fits).toBe(false);
     expect(() => requireConnections("Prod's database", prodBudget(14, 10))).toThrow("Use a smaller CMS_DB_POOL, fewer replicas, or a tier with more connections.");
   });
