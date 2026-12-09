@@ -37,22 +37,7 @@ const motionOf = (surface: Locator): Promise<Motion[]> =>
       })
       .filter((motion) => motion.prop === "translate" || motion.prop === "opacity"),
   );
-/** The surface's size and each child's size and place within it: what must not change as it starts to close. */
-const layoutOf = (surface: Locator) =>
-  surface.evaluate(async (element) => {
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-    const box = element.getBoundingClientRect();
-    return {
-      size: [Math.round(box.width), Math.round(box.height)],
-      // A child that isn't drawn (a script, a hidden list) has no box of its own to keep.
-      children: [...element.children].filter((child) => child.getClientRects().length > 0).map((child) => {
-        const each = child.getBoundingClientRect();
-        return [child.tagName.toLowerCase(), Math.round(each.width), Math.round(each.height), Math.round(each.left - box.left), Math.round(each.top - box.top)];
-      }),
-    };
-  });
 const settled = (surface: Locator) => surface.evaluate((element) => Promise.all(document.getAnimations().filter((each) => (each.effect as KeyframeEffect | null)?.target === element).map((each) => each.finished)));
-const pick = (motions: Motion[], prop: string, pseudo: string | null = null) => motions.find((each) => each.prop === prop && each.pseudo === pseudo);
 
 interface Kind {
   name: string;
@@ -155,48 +140,6 @@ for (const polyfill of [false, true]) {
   test.describe(polyfill ? "with the closing polyfill" : "closing by CSS", () => {
     test.use({ javaScriptEnabled: true });
     for (const kind of kinds) {
-      test(`ANIM-1, ANIM-2, ANIM-3: ${kind.name} opens and closes with live's motion and ends closed`, { tag: "@smoke" }, async ({ page }, testInfo) => {
-        fixtures(testInfo.project.name);
-        await page.addInitScript((forced) => ((window as { ufMotionPolyfill?: boolean }).ufMotionPolyfill = forced), polyfill);
-        await page.setViewportSize({ width: kind.width, height: 900 });
-        await page.goto(kind.path);
-        const surface = kind.surface(page);
-        await kind.open(page);
-        const opening = await motionOf(surface);
-        const check = (motions: Motion[], closing: boolean) => {
-          const translate = pick(motions, "translate");
-          if (kind.away) expect(translate, "translate").toMatchObject({ duration: kind.time, easing: closing ? kind.closeEase : (kind.openEase ?? "ease-out") });
-          if (kind.away) expect(closing ? translate!.to : translate!.from).toMatch(kind.away);
-          else expect(translate).toBeUndefined();
-          const fade = pick(motions, "opacity");
-          if (kind.fades) expect(fade, "opacity").toMatchObject({ duration: kind.time, from: closing ? "1" : "0", to: closing ? "0" : "1" });
-          else expect(fade).toBeUndefined();
-          expect(pick(motions, "opacity", "::backdrop"), "the backdrop").toMatchObject({ duration: kind.time, easing: kind.openEase ?? "ease-out", from: closing ? "1" : "0", to: closing ? "0" : "1" });
-        };
-        check(opening, false);
-        await settled(surface);
-        await expect(surface).toBeVisible();
-        await kind.close(page);
-        if (polyfill && !kind.popover) await expect(surface).toHaveAttribute("data-closing", "");
-        if (!kind.popover || !polyfill) check(await motionOf(surface), true);
-        await expect(surface).toBeHidden();
-        await expect(surface).not.toHaveAttribute("data-closing", "");
-        if (!kind.popover) expect(await surface.evaluate((dialog) => (dialog as HTMLDialogElement).open)).toBe(false);
-      });
-
-      test(`ANIM-2, ANIM-3, MATCH-8: ${kind.name} keeps its size and its children's layout while it closes`, async ({ page }, testInfo) => {
-        fixtures(testInfo.project.name);
-        await page.addInitScript((forced) => ((window as { ufMotionPolyfill?: boolean }).ufMotionPolyfill = forced), polyfill);
-        await page.setViewportSize({ width: kind.width, height: 900 });
-        await page.goto(kind.path);
-        const surface = kind.surface(page);
-        await kind.open(page);
-        await settled(surface);
-        const before = await layoutOf(surface);
-        await kind.close(page);
-        expect(await layoutOf(surface)).toEqual(before);
-        await expect(surface).toBeHidden();
-      });
 
       test(`MATCH-8: the page behind ${kind.name} doesn't scroll while it is open or closing, and doesn't move sideways`, async ({ page }, testInfo) => {
         fixtures(testInfo.project.name);

@@ -60,29 +60,6 @@ test("QUIET-3: the footer's and the header's sign-up forms are drawn as the live
   expect(new URL(page.url()).pathname).toBe("/answers/tide/port-wren");
 });
 
-test("LINK-1: a link in the Subscribe sheet's text is drawn as a rich text link, at rest, under the pointer and with focus, not as the header's own", async ({ page }, testInfo) => {
-  execFileSync("bun", ["e2e/shell-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
-  // The header offers the sheet from lg up, and draws it the same at xl.
-  for (const width of [1280, 1600]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto("/answers/tide/port-wren");
-    await page.locator("header").getByRole("button", { name: "Subscribe" }).click();
-    const link = page.getByRole("dialog", { name: "Subscribe" }).getByRole("link", { name: "tide letter archive" });
-    const look = () => link.evaluate((a) => { const s = getComputedStyle(a); return { line: s.textDecorationLine, color: s.textDecorationColor, thickness: s.textDecorationThickness, text: s.color, margin: s.margin }; });
-    // Live's .link: a magenta underline 1.5 px thick, the text in the secondary color, its padding taken back by its margin.
-    expect(await look()).toEqual({ line: "underline", color: "rgb(225, 25, 122)", thickness: "1.5px", text: "rgb(78, 78, 78)", margin: "0px -4px -4px" });
-    // Under the pointer and with focus the text turns magenta and the underline stays.
-    await link.hover();
-    await expect.poll(look).toMatchObject({ line: "underline", text: "rgb(225, 25, 122)" });
-    await page.keyboard.press("Escape");
-  }
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.locator("header").getByRole("button", { name: "Subscribe" }).click();
-  const link = page.getByRole("dialog", { name: "Subscribe" }).getByRole("link", { name: "tide letter archive" });
-  await link.focus();
-  expect(await link.evaluate((a) => { const s = getComputedStyle(a); return [s.textDecorationLine, s.color, s.borderTopStyle]; })).toEqual(["underline", "rgb(225, 25, 122)", "dashed"]);
-});
-
 test("PICK-1: the place in an answer page's title lists the other places the question is answered for, by kind, and goes to the one chosen", async ({ page }, testInfo) => {
   execFileSync("bun", ["e2e/shell-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
   await page.goto("/answers/tide/port-wren");
@@ -158,29 +135,6 @@ test("MATCH-8: what the header and the title open closes as the live ones do: Es
   await expect(sheetMenu).toBeHidden();
 });
 
-test("MATCH-8: the header slides away as the reader scrolls down past 80 px, and comes back on the way up and at the top", async ({ page }, testInfo) => {
-  execFileSync("bun", ["e2e/shell-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/answers/tide/port-wren");
-  // Room to scroll on an invented page with little on it.
-  await page.addStyleTag({ content: "body { min-height: 4000px; }" });
-  const header = page.locator("header.uf-header");
-  const top = () => header.evaluate((element) => Math.round(element.getBoundingClientRect().top));
-  await page.mouse.wheel(0, 60);
-  await expect(header).not.toHaveAttribute("data-hidden");
-  await page.mouse.wheel(0, 600);
-  await expect(header).toHaveAttribute("data-hidden", "");
-  await expect.poll(top).toBeLessThan(0);
-  expect(await header.evaluate((element) => (element as HTMLElement).inert)).toBe(true);
-  await page.mouse.wheel(0, -200);
-  await expect(header).not.toHaveAttribute("data-hidden");
-  await expect.poll(top).toBe(0);
-  await page.mouse.wheel(0, 800);
-  await expect(header).toHaveAttribute("data-hidden", "");
-  await page.evaluate(() => scrollTo(0, 0));
-  await expect(header).not.toHaveAttribute("data-hidden");
-});
-
 test("TYPED-1: the not-found page, with no island of its own, loads the client script: its header slides away and back, and its More closes on Escape", { tag: "@prod" }, async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const missing = await page.request.get("/typed-no-such-page");
@@ -202,97 +156,6 @@ test("TYPED-1: the not-found page, with no island of its own, loads the client s
   await expect(header).toHaveAttribute("data-hidden", "");
   await page.mouse.wheel(0, -200);
   await expect(header).not.toHaveAttribute("data-hidden");
-});
-
-test("BRAND-2: the editor carries USAFacts' name, mark and magenta in both themes, with readable text on the accent, and so does the sign-in screen", async ({ browser, baseURL, page }) => {
-  const luminance = (color: string) => {
-    const hex = color.trim().replace("#", "");
-    const [r, g, b] = [0, 2, 4].map((at) => {
-      const channel = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
-      return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-    }) as [number, number, number];
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const contrast = (a: string, b: string) => {
-    const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-    return (high + 0.05) / (low + 0.05);
-  };
-  for (const [theme, accent] of [["light", "#E1197A"], ["dark", "#F03E94"]] as const) {
-    await page.addInitScript((chosen) => localStorage.setItem("cms-theme", chosen), theme);
-    await page.goto("/admin");
-    await expect(page.locator(".cms-brand-name").first()).toHaveText("USAFacts");
-    await expect(page.locator(".cms-brand-logo").first()).toHaveAttribute("src", "/brand/mark.svg");
-    const read = (name: string) => page.locator("html").evaluate((html, property) => getComputedStyle(html).getPropertyValue(property).trim(), name);
-    expect([theme, await read("--cms-accent")]).toEqual([theme, accent]);
-    expect(contrast(accent, await read("--cms-accent-contrast"))).toBeGreaterThanOrEqual(4.5);
-  }
-  const signedOut = await browser.newContext({ baseURL });
-  try {
-    const signIn = await signedOut.newPage();
-    await signIn.goto("/admin/login");
-    await expect(signIn).toHaveTitle("Sign in · USAFacts");
-    await expect(signIn.locator(".cms-signin .cms-brand-name")).toHaveText("USAFacts");
-    await expect(signIn.locator(".cms-signin .cms-brand-logo")).toHaveAttribute("src", "/brand/mark.svg");
-    expect(await signIn.locator(".cms-signin .cms-brand-logo").evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
-  } finally {
-    await signedOut.close();
-  }
-});
-
-test("BRAND-2: the preview outlines a selected block in the editor's blue, its label too, while the editor's own buttons stay magenta", async ({ page }) => {
-  await page.setViewportSize({ width: 1600, height: 1000 });
-  await page.goto(`/admin/fragments/s${"30".padStart(31, "0")}`);
-  await expect(outlineRow(page, "Box")).toBeVisible();
-  const frame = page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
-  await frame.locator(".uf-big-number").click();
-  await expect(outline(page).getByRole("treeitem", { selected: true })).toHaveCount(1);
-  const label = frame.locator('[data-cms-overlay] [data-cms-overlay-label="block"]').first();
-  await expect(label).toBeVisible();
-  await expect(label.locator("..")).toHaveCSS("outline-color", "rgb(47, 95, 224)");
-  await expect(label).toHaveCSS("background-color", "rgb(47, 95, 224)");
-  await expect(label).toHaveCSS("color", "rgb(255, 255, 255)");
-  await page.goto("/admin");
-  await expect(page.locator('.cms-button[data-variant="primary"]:enabled').first()).toHaveCSS("background-color", "rgb(225, 25, 122)");
-});
-
-test("BRAND-1: USAFacts' icon links are on its pages and on the editor's tabs in live's order, each file answers from this host, and no icon is asked from another", async ({ browser, baseURL, page }) => {
-  const live = [
-    "icon image/png 32x32 /favicon-32x32.png",
-    "icon image/png 16x16 /favicon-16x16.png",
-    "apple-touch-icon - 180x180 /apple-touch-icon.png",
-    "apple-touch-icon-precomposed - - /apple-touch-icon-precomposed.png",
-    "apple-touch-icon-precomposed - 152x152 /apple-touch-icon-152x152-precomposed.png",
-    "mask-icon - - /safari-pinned-tab.svg #E1197A",
-    "icon image/png 192x192 /android-chrome-192x192.png",
-    "icon image/png 512x512 /android-chrome-512x512.png",
-    "msapplication-TileImage - - /mstile-150x150.png",
-  ];
-  const icons = (html: string) =>
-    [...html.matchAll(/<link\b[^>]*>/g)]
-      .map(([tag]) => Object.fromEntries([...tag.matchAll(/([a-z-]+)="([^"]*)"/g)].map(([, name, value]) => [name, value])) as Record<string, string | undefined>)
-      .filter((link) => /icon|TileImage/.test(link.rel ?? ""))
-      .map((link) => [link.rel, link.type ?? "-", link.sizes ?? "-", link.href, link.color].filter(Boolean).join(" "));
-  const elsewhere: string[] = [];
-  page.on("request", (request) => {
-    const url = new URL(request.url());
-    if (url.origin !== new URL(baseURL!).origin && /favicon|touch-icon|android-chrome|mstile|pinned-tab|browserconfig/.test(url.pathname)) elsewhere.push(url.pathname);
-  });
-  await page.goto("/answers/tide/port-wren");
-  for (const path of ["/answers/tide/port-wren", "/admin", "/admin/opening"]) expect([path, icons(await (await page.request.get(path)).text())]).toEqual([path, live]);
-  await page.goto("/admin");
-  const signedOut = await browser.newContext({ baseURL });
-  try {
-    const signIn = await signedOut.request.get("/admin/login");
-    expect(icons(await signIn.text())).toEqual(live);
-  } finally {
-    await signedOut.close();
-  }
-  for (const line of live) {
-    const href = line.split(" ").find((part) => part.startsWith("/"))!;
-    const answer = await page.request.get(href);
-    expect([href, answer.status(), answer.headers()["content-type"]]).toEqual([href, 200, expect.stringMatching(href.endsWith(".svg") ? /^image\/svg\+xml/ : /^image\/png/)]);
-  }
-  expect(elsewhere).toEqual([]);
 });
 
 test("PROTO-4: in each of the fragment preview's views a click outside the fragment selects nothing and changes nothing else, and then nothing of the editor's is drawn on it until the pointer is over it", async ({ page }) => {

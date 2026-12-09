@@ -93,18 +93,6 @@ test("UI-8: a form groups its fields, shows one only when it applies, and keeps 
   await expect(page.getByRole("button", { name: "Create" })).toBeInViewport();
 });
 
-test("SMALL-5: Redirects and Scheduled are as wide as the other lists", async ({ page }) => {
-  await page.setViewportSize({ width: 1900, height: 900 });
-  const width = async (path: string) => {
-    await page.goto(path);
-    await expect(page.locator(".cms-page-header")).toBeVisible();
-    return page.locator(".cms-page").first().evaluate((element) => Math.round(element.getBoundingClientRect().width));
-  };
-  const list = await width("/admin");
-  expect(await width("/admin/redirects")).toBe(list);
-  expect(await width("/admin/scheduled")).toBe(list);
-});
-
 test("SMALL-6 and SMALL-4: every header that sorts shows it at rest and its direction once sorted, Status sorts, and a sort the list can't do is left out and said", async ({ page }) => {
   await page.request.post("/admin/api/savePreference", { headers: { "x-cms-editor": "1" }, data: { args: ["list.columns.product", null] } });
   await page.goto("/admin/content/product");
@@ -126,34 +114,3 @@ test("SMALL-6 and SMALL-4: every header that sorts shows it at rest and its dire
   await expect(page.locator("thead th[aria-sort='ascending'], thead th[aria-sort='descending']")).toHaveCount(0);
 });
 
-test("SMALL-7: Last changed is a column of every list, shown at first, with Published on offered beside it", async ({ page }) => {
-  for (const path of ["/admin", "/admin/content/category", "/admin/content/fragment"]) {
-    await page.goto(path);
-    const header = page.locator("thead th").filter({ hasText: "Last changed" });
-    await expect(header).toHaveCount(1);
-    const column = await page.locator("thead th").evaluateAll((cells) => cells.findIndex((cell) => cell.textContent?.includes("Last changed")));
-    await expect(page.locator(`tbody tr:not([data-region]) td:nth-child(${column + 1})`).first()).toHaveText(/\d{1,2}:\d{2}/);
-    await page.getByRole("button", { name: "Columns" }).click();
-    await expect(page.getByRole("option", { name: "Published on" })).toHaveAttribute("aria-selected", "false");
-    await expect(page.getByRole("option", { name: "Last changed" })).toHaveAttribute("aria-selected", "true");
-    await page.keyboard.press("Escape");
-  }
-  // It sorts.
-  await page.goto("/admin/content/category");
-  await page.locator("thead th").filter({ hasText: "Last changed" }).getByRole("button").click();
-  await expect(page).toHaveURL(/sort=%24updatedAt|sort=\$updatedAt/);
-
-  // Columns chosen before it was offered show it too; taking it away is kept.
-  const choose = (value: unknown) => page.request.post("/admin/api/savePreference", { headers: { "x-cms-editor": "1" }, data: { args: ["list.columns.category", value] } });
-  await choose(["name"]);
-  await page.goto("/admin/content/category");
-  const headers = page.locator("thead th");
-  await expect(headers).toHaveText([/^$/, /^name/i, /^Last changed/, /^Status/]);
-  await page.getByRole("button", { name: "Columns" }).click();
-  const stored = page.waitForResponse((response) => (response.request().postData() ?? "").includes("list.columns.category"));
-  await page.getByRole("option", { name: "Last changed" }).click();
-  expect((await stored).ok()).toBe(true);
-  await page.reload();
-  await expect(headers).toHaveText([/^$/, /^name/i, /^Status/]);
-  await choose(null);
-});

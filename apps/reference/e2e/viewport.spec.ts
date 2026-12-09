@@ -261,37 +261,3 @@ test("VIEW-9 and VIEW-3: the view is kept in the URL, and a size can be saved as
   await page.getByRole("radiogroup", { name: "Preview color scheme" }).getByRole("radio", { name: "Preview in the system's color scheme" }).click();
 });
 
-test("SMALL-15: in a window narrower than 900px both panels start closed, each opens over the preview and closes again; a wide window keeps its panels", async ({ page }) => {
-  await openEditor(page, "page-home");
-  // A closed panel is inert, out of the accessibility tree.
-  const structure = page.locator('.cms-panel[data-side="left"]');
-  const properties = page.locator('.cms-panel[data-side="right"]');
-  await expect(structure).not.toHaveAttribute("data-collapsed");
-  await page.setViewportSize({ width: 820, height: 800 });
-  await page.reload();
-  await expect(structure).toHaveAttribute("data-collapsed");
-  await expect(properties).toHaveAttribute("data-collapsed");
-  const canvas = page.locator(".cms-canvas");
-  const wide = (await canvas.boundingBox())!.width;
-  expect(wide).toBeGreaterThan(780);
-
-  // Opened, it lies over the preview, which keeps its width.
-  await page.getByRole("button", { name: "Show structure" }).click();
-  await expect(structure).not.toHaveAttribute("data-collapsed");
-  await expect(structure).toHaveClass(/cms-panel-over/);
-  expect((await canvas.boundingBox())!.width).toBe(wide);
-  // Escape in it closes it; so does its button.
-  await outlineRow(page, "Hero").focus();
-  await page.keyboard.press("Escape");
-  await expect(structure).toHaveAttribute("data-collapsed");
-  await page.getByRole("button", { name: "Show properties" }).click();
-  await expect(properties).toHaveClass(/cms-panel-over/);
-  await page.getByRole("button", { name: "Hide properties" }).click();
-  await expect(properties).toHaveAttribute("data-collapsed");
-
-  // Wide again, the panels are as they were.
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(structure).not.toHaveAttribute("data-collapsed");
-  await expect(properties).not.toHaveAttribute("data-collapsed");
-  await expect(structure).not.toHaveClass(/cms-panel-over/);
-});

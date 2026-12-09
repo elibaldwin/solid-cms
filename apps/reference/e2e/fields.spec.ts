@@ -80,43 +80,6 @@ test("the M22 SHOULDs: a multi-select, hosts an image may come from, a file from
   expect(html).toContain("--highlight-theme-mint:var(--highlight-mint)");
 });
 
-test("RT-6: paragraphs are set in and back out from the toolbar and the keyboard, and the page says how far", async ({ page, request }, testInfo) => {
-  const path = `/indent-${testInfo.project.name}${attempt(testInfo)}`;
-  await page.goto("/admin");
-  await page.getByRole("button", { name: "New page" }).click();
-  const dialog = page.getByRole("dialog", { name: "New page" });
-  await dialog.getByLabel("Type", { exact: true }).selectOption("landingPage");
-  await dialog.getByLabel("Title", { exact: true }).fill("Indent");
-  await dialog.getByLabel("Address", { exact: true }).fill(path);
-  await dialog.getByRole("button", { name: "Create page" }).click();
-  await expect(page).toHaveURL(/\/admin\/pages\/[\w-]{8,}(\?|$)/);
-  await expect.poll(() => page.frames().some((candidate) => candidate.url().includes("/admin/preview"))).toBe(true);
-  const frame = () => page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
-  await (await showInsert(page)).getByRole("button", { name: "Add Rich text", exact: true }).click();
-  await showOutline(page);
-  await outlineRow(page, "Rich text").click();
-  const toolbar = panel(page).getByRole("toolbar", { name: "Body formatting" });
-  await panel(page).getByRole("textbox", { name: "Body" }).click();
-  await page.keyboard.type("Flush");
-  await page.keyboard.press("Enter");
-  await page.keyboard.type("Set in");
-
-  const indents = toolbar.getByRole("group", { name: "Indent" });
-  await indents.getByRole("button", { name: "Indent" }).click();
-  await page.keyboard.press("ControlOrMeta+]");
-  await page.keyboard.press("ControlOrMeta+]");
-  await expect(frame().locator('main p[data-indent="3"]')).toHaveText("Set in");
-  await page.keyboard.press("ControlOrMeta+[");
-  await expect(frame().locator('main p[data-indent="2"]')).toHaveText("Set in");
-  await expect(frame().locator("main p", { hasText: "Flush" })).not.toHaveAttribute("data-indent");
-
-  await publish(page);
-  await expect(page.locator(".cms-publication")).toHaveText("Published");
-  const html = (await (await request.get(path)).text()).replace(/<!--.*?-->/g, "");
-  expect(html).toMatch(/<p data-indent="2" style="--cms-indent: ?2;?">Set in<\/p>/);
-  expect(html).toContain("<p>Flush</p>");
-});
-
 test("RT-4: a table of a header row and rows of cells, its rows and columns added and removed from the keyboard", async ({ page, request }, testInfo) => {
   const path = `/table-${testInfo.project.name}${attempt(testInfo)}`;
   await page.goto("/admin");

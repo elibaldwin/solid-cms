@@ -81,35 +81,6 @@ test("an archive with its arrow folds its cards away and opens them; without one
   await expect(reports.getByRole("link", { name: "The harbor in 2025" })).toBeVisible();
 });
 
-test("SIGNUP-1: from md the sign-up header has live's swoosh along its bottom and 100 px under the form; a phone has no picture and 80 px; the magenta contact form has its own from lg", async ({ page }, testInfo) => {
-  ready(testInfo.project.name);
-  const look = (selector: string) => page.locator(selector).first().evaluate((element) => { const s = getComputedStyle(element); return { image: s.backgroundImage, repeat: s.backgroundRepeat, position: s.backgroundPosition, size: s.backgroundSize, bottom: s.paddingBottom }; });
-  // An SVG file, inlined by the build or by its address; one by its address is served.
-  const svg = expect.stringMatching(/^url\("(data:image\/svg\+xml|[^"]*cropped-logo)/);
-  const loads = async (image: string) => (image.includes("data:") ? 200 : (await page.request.get(/url\("?([^")]+)"?\)/.exec(image)![1]!)).status());
-  let swoosh = "";
-  for (const width of [768, 1280]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto(PATH);
-    const header = await look(".uf-swooshy");
-    expect(header).toMatchObject({ image: svg, repeat: "no-repeat", position: "50% 100%", size: "100% auto", bottom: "100px" });
-    expect(await loads(header.image)).toBe(200);
-    swoosh = header.image;
-  }
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(PATH);
-  expect(await look(".uf-swooshy")).toMatchObject({ image: "none", bottom: "80px" });
-
-  await page.goto("/harbor/petition");
-  expect((await look(".uf-contact")).image).toBe("none");
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/harbor/petition");
-  const contact = await look(".uf-contact");
-  expect(contact).toMatchObject({ image: svg, repeat: "no-repeat", position: "50% 100%", size: "100% auto" });
-  expect(contact.image).not.toBe(swoosh);
-  expect(await loads(contact.image)).toBe(200);
-});
-
 test("SIGNUP-2: from md an open archive has live's Previous and Next buttons, which step the row by the cards in view without folding it; a phone has none", async ({ page }, testInfo) => {
   ready(testInfo.project.name);
   await page.setViewportSize({ width: 1280, height: 900 });

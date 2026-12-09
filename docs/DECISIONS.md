@@ -244,6 +244,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0236 — An app as a container image, stopping cleanly, and migrations as a deploy's step](#0236--an-app-as-a-container-image-stopping-cleanly-and-migrations-as-a-deploys-step) | active. 2026-12-08. SHIP-1 to SHIP-5 (v10's M88) |
 | [0237 — Media, built files and kept copies in Azure Blob storage](#0237--media-built-files-and-kept-copies-in-azure-blob-storage) | active. 2026-12-08. BLOB-1 to BLOB-4 (v10's M89) |
 | [0238 — The infrastructure as a Pulumi draft, run against nothing](#0238--the-infrastructure-as-a-pulumi-draft-run-against-nothing) | active. 2026-12-08. INFRA-1 to INFRA-5 (v10's M90) |
+| [0239 — Requirements sorted by what they are for, and tests only where they matter](#0239--requirements-sorted-by-what-they-are-for-and-tests-only-where-they-matter) | active. 2026-12-09. The requirements audit (docs/REQUIREMENTS-AUDIT.md); narrows 0127 |
 
 <!-- /index -->
 
@@ -3288,3 +3289,18 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - Non-prod's processes run with a pool of 2. Dev and qa have few readers, but a page reads with fewer connections than M86 measured.
   - Media and built files are read from the Blob account's own address, not through Cloudflare, until a proxied hostname is set (infra's README, "Open").
   - What is still open: the region, how `snapshot` is filled, the site's hostname, a narrower database role, and the state container's write access. All are in infra's README.
+
+## 0239 — Requirements sorted by what they are for, and tests only where they matter
+
+**Status:** active. 2026-12-09. The requirements audit (docs/REQUIREMENTS-AUDIT.md); narrows 0127.
+
+- **Context:** ten versions of requirements grew to 779, and `requirements.ts` asked a test of every one marked done. Fixes from the owner's reviews and matches to live's exact look each grew a pinned browser test, and those were among the tests that needed retries.
+- **Decision:**
+  - **Each requirement has a class:** core, supporting, incidental or archived, judged against the project's goals; the owner made the calls that weren't clear.
+  - **Incidental ones are judged by eye** (PROGRESS' "Gallery and QA"); **done-once ones are archived** (PROGRESS' "Archived", read by `requirements.ts` like the other lists).
+  - **Fidelity to live is held by the fidelity report's "nothing gets worse",** not by browser tests pinning live's sizes or motion.
+  - **The demos are tested lightly** and **the QA tool is removed.**
+  - **Ids used twice are renamed:** UMODEL (v8), CLOAD and SLINK-1 (v10).
+- **Consequences:**
+  - About 65 browser test titles are gone, with nine spec files and two demo stories. A layout regression in the editor is found by the owner's eye or the gallery, not by `verify`.
+  - Unit tests that name incidental requirements stay; they are quick and don't flake.

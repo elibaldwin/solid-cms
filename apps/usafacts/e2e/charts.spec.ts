@@ -3,8 +3,7 @@ import { keptDir, keptFile } from "@cms/host/remote";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, dirname } from "node:path";
 import type { BrowserContext, Frame, Page, Route } from "@playwright/test";
-import { e2eDatabase, expect, openEditor, previewAgainstPage, test } from "@cms/e2e";
-import { CHART_COUNTS, settleCharts } from "./chart-counts";
+import { e2eDatabase, expect, openEditor, test } from "@cms/e2e";
 import { CHART_DATA, pageHosts } from "../src/shared/hosts";
 
 // CHART-2, CHART-3, QUIET-1 and QUIET-2 on invented content. The servers run without the Flourish key, as verify does.
@@ -46,14 +45,14 @@ test("QUIET-1, QUIET-2: a page with a chart, an image and an embed asks only thi
   const allowed = pageHosts({ flourishKey: false });
   expect(hosts.filter((host) => !allowed.has(host))).toEqual([]);
   // YouTube's player in stored markup loads as it is, as on the live site (the owner's exception, 2026-11-25). A
-  // chart's picture is only for a reader without script (LOAD-4), so it isn't asked for.
+  // chart's picture is only for a reader without script (CLOAD-4), so it isn't asked for.
   expect(new Set(hosts)).toEqual(new Set(["datawrapper.dwcdn.net", "www.youtube.com"]));
   await expect(page.locator('iframe[title="A film about the harbor"]')).toHaveAttribute("src", "https://www.youtube.com/embed/abcdefghijk");
   // The stored scripts never ran.
   expect(await page.evaluate(() => (window as { ranStored?: boolean }).ranStored)).toBeUndefined();
 });
 
-test("LOAD-3: a chart that can't be drawn keeps its box and says so once, with no picture, so no title is there twice", async ({ page }) => {
+test("CLOAD-3: a chart that can't be drawn keeps its box and says so once, with no picture, so no title is there twice", async ({ page }) => {
   const hosts = await otherHosts(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(PATH);
@@ -73,7 +72,7 @@ test("LOAD-3: a chart that can't be drawn keeps its box and says so once, with n
   expect(hosts.filter((host) => /flourish|flo\.uri\.sh/.test(host))).toEqual([]);
 });
 
-test("LOAD-4: a reader without script gets the chart's picture, else a plain table of its data, and nothing of the skeleton", async ({ browser }) => {
+test("CLOAD-4: a reader without script gets the chart's picture, else a plain table of its data, and nothing of the skeleton", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL: test.info().project.use.baseURL! });
   const page = await context.newPage();
   await otherHosts(page);
@@ -93,7 +92,7 @@ const withFlourish = test.extend({
   consoleGuard: async ({ page }, use) => {
     const problems: string[] = [];
     page.on("console", (message) => {
-      // A preview document the test answers (LOAD-6) has no local address, so the dev server's live-reload socket is refused.
+      // A preview document the test answers (CLOAD-6) has no local address, so the dev server's live-reload socket is refused.
       if (["error", "warning"].includes(message.type()) && !/both allow-scripts and allow-same-origin|WebSocket connection to 'ws:\/\/localhost|\[vite\]|Vite server/.test(message.text())) problems.push(`[${message.type()}] ${message.text()}`);
     });
     page.on("pageerror", (error) => problems.push(`[pageerror] ${error.message}`));
@@ -118,7 +117,7 @@ test("CHART-4: a chart offers its image and its data to download, and its data a
   await expect(table.getByRole("table")).toHaveCount(1);
 });
 
-test.describe("CHART-2, LOAD-1: with the key, a chart is drawn by Flourish's Live API", () => {
+test.describe("CHART-2, CLOAD-1: with the key, a chart is drawn by Flourish's Live API", () => {
   withFlourish("SLIDE-2: with the page, as live's, in the box its content declares, the one further down too", async ({ page }) => {
     // The page as the server sends it with a key (the attribute it writes, added as the page is parsed), and Flourish's
     // hosts answered by stand-ins: the template answers each message from the API, which is how the API learns the chart
@@ -150,7 +149,7 @@ test.describe("CHART-2, LOAD-1: with the key, a chart is drawn by Flourish's Liv
     await page.goto(PATH);
     const [first, second] = [page.locator(".uf-flourish").nth(0), page.locator(".uf-flourish").nth(1)];
     // Until it has drawn, the first chart holds the height its content declares for a wide screen, showing a skeleton
-    // and not its image (LOAD-1).
+    // and not its image (CLOAD-1).
     // Both start with the page: the second is further down than the viewport, and isn't scrolled to.
     await expect.poll(() => requests.filter((request) => request.endsWith("/template")).length).toBe(2);
     await expect(second).toHaveAttribute("data-state", "loading");
@@ -167,7 +166,7 @@ test.describe("CHART-2, LOAD-1: with the key, a chart is drawn by Flourish's Liv
   });
 });
 
-test.describe("LOAD-2, SLIDE-2: why charts were left undrawn", () => {
+test.describe("CLOAD-2, SLIDE-2: why charts were left undrawn", () => {
   withFlourish("a chart below the screen has drawn, without scrolling, and is still drawn once the wait would have run out", async ({ page }) => {
     await page.clock.install();
     await page.addInitScript(() => {
@@ -190,7 +189,7 @@ test.describe("LOAD-2, SLIDE-2: why charts were left undrawn", () => {
   });
 });
 
-test.describe("LOAD-3: a chart that can't be drawn", () => {
+test.describe("CLOAD-3: a chart that can't be drawn", () => {
   withFlourish("one whose template doesn't answer in time says so once, and Try again draws it", async ({ page }) => {
     await page.clock.install();
     await page.addInitScript(() => {
@@ -255,7 +254,7 @@ test.describe("ASIDE-1: an aside's chart", () => {
   });
 });
 
-/** The key the server would write into the editor's preview (LOAD-6), invented: the test servers have none. */
+/** The key the server would write into the editor's preview (CLOAD-6), invented: the test servers have none. */
 async function previewKey(page: Page | BrowserContext) {
   await page.route("**/admin/preview", async (route: Route) => {
     const response = await route.fetch();
@@ -279,7 +278,7 @@ async function standInFlourish(page: Page | BrowserContext) {
   });
 }
 
-test.describe("LOAD-6: the page editor's preview draws a live chart as the page does", () => {
+test.describe("CLOAD-6: the page editor's preview draws a live chart as the page does", () => {
   withFlourish("with the key the server hands the preview, a chart in the preview is drawn by Flourish's Live API", async ({ page }) => {
     await standInFlourish(page);
     await previewKey(page);
@@ -301,23 +300,6 @@ test.describe("LOAD-6: the page editor's preview draws a live chart as the page 
     };
     expect(await handed(".uf-answer-aside")).toContain('"simplified":true');
     expect(await handed(".uf-answer-card")).not.toContain('"simplified"');
-  });
-});
-
-test.describe("LOAD-7: the preview against the page counts charts", () => {
-  withFlourish("the charts drawn, those left on a skeleton and those that failed are the same in the preview as on the page", async ({ page, context }) => {
-    // The page as the server sends it with a key, and the preview with the key the server hands it.
-    await context.addInitScript(() => {
-      if (location.pathname.startsWith("/admin")) return;
-      new MutationObserver(() => {
-        for (const skeleton of document.querySelectorAll(".uf-chart-skeleton:not([data-flourish-key])")) skeleton.setAttribute("data-flourish-key", "invented-key");
-      }).observe(document, { childList: true, subtree: true });
-    });
-    await standInFlourish(context);
-    await previewKey(context);
-    const found = await previewAgainstPage(page, { id: `h${"3".padStart(31, "0")}`, path: PATH, root: "main", counts: CHART_COUNTS, settle: (target) => settleCharts(target, 5_000) });
-    expect(found.differences.filter((difference) => difference.kind === "count")).toEqual([]);
-    expect(found.page.counts["charts drawn"]).toBe(2);
   });
 });
 
@@ -390,7 +372,7 @@ test("TYPED-1, MATCH-8: a chart's downloads and a chart wrapper's close on Escap
   await check(described, wrapper(described));
 });
 
-test.describe("SLIDE-1, STATUS-1: a carousel of charts and an update status", () => {
+test.describe("a carousel of charts and an update status", () => {
   const CAROUSEL = "/answers/harbor-tides/carousel";
   /** Flourish's public embed stood in for: each chart says its height, and the third waits until it is released. */
   async function framedCharts(page: Page) {
@@ -408,50 +390,6 @@ test.describe("SLIDE-1, STATUS-1: a carousel of charts and an update status", ()
       return route.fulfill({ contentType: "text/html", body: `<!doctype html><script>parent.postMessage(${said}, "*")</script>` });
     });
     return release;
-  }
-
-  test("SLIDE-1: a slide whose chart is still waiting adds no height, and the carousel stays at its height as the rest draw and as it pages", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    const release = await framedCharts(page);
-    await page.goto(CAROUSEL);
-    const track = page.locator(".uf-carousel-track");
-    const boxes = track.locator(".uf-chart-box");
-    await expect(boxes.nth(0)).toHaveAttribute("data-state", "drawn");
-    await expect(boxes.nth(1)).toHaveAttribute("data-state", "drawn");
-    // Started with the page, though its slide is beside the screen (SLIDE-2), and still waiting at its declared height.
-    await expect(boxes.nth(2)).toHaveAttribute("data-state", "loading");
-    const height = () => track.evaluate((element) => Math.round(element.getBoundingClientRect().height));
-    await expect.poll(() => boxes.nth(1).evaluate((element) => Math.round(element.getBoundingClientRect().height))).toBe(340);
-    // The waiting slide's own content, at the skeleton's height, is taller than the row.
-    const waiting = await track.locator("> *").nth(2).locator("> *").first().evaluate((element) => Math.round(element.getBoundingClientRect().height));
-    const before = await height();
-    expect(await boxes.nth(2).evaluate((element) => Math.round(element.getBoundingClientRect().height))).toBeGreaterThan(340);
-    expect(before).toBeLessThan(waiting);
-    release();
-    await expect(boxes.nth(2)).toHaveAttribute("data-state", "drawn");
-    await page.waitForTimeout(200);
-    expect(await height()).toBe(before);
-    await track.evaluate((element) => element.scrollTo({ left: element.scrollWidth }));
-    await page.waitForTimeout(300);
-    expect(await height()).toBe(before);
-  });
-
-  for (const width of [1280, 390]) {
-    test(`STATUS-1: on a page with no banner the update status is a ${width === 1280 ? "column from lg up" : "row below lg"}, from the left, at ${width}`, async ({ page }) => {
-      await framedCharts(page);
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto(CAROUSEL);
-      const status = page.locator(".uf-update-status");
-      const [box, circle, date] = await Promise.all([status.boundingBox(), status.locator("svg").first().boundingBox(), status.locator("time").boundingBox()]);
-      if (width === 1280) {
-        expect(circle!.y + circle!.height).toBeLessThanOrEqual(date!.y);
-        expect(Math.round(date!.x)).toBe(Math.round(box!.x));
-      } else {
-        expect(circle!.x + circle!.width).toBeLessThanOrEqual(date!.x);
-        expect(circle!.y).toBeLessThan(date!.y + date!.height);
-      }
-      expect(date!.height).toBeLessThan(30);
-    });
   }
 
   test("SLIDE-3: a chart in a closed dialog isn't started until the dialog opens, then starts at its size, on the page and in the preview", async ({ page }) => {

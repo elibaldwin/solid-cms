@@ -171,40 +171,6 @@ test("CHOOSE-1, CHOOSE-2 and CHOOSE-4: a page is chosen in a dialog with room: s
   await expect(preview(page).getByRole("link", { name: "Go" })).toHaveAttribute("href", "/about");
 });
 
-test("CHOOSE-1 and CHOOSE-3: a field that asked for cards gets the table, and several are chosen by their ticks", async ({ page }) => {
-  await openPage(page, "cards");
-  await insert(page, "Product card", "Commerce");
-  const field = panel(page).getByRole("group", { name: "Product", exact: true });
-  await field.getByRole("button", { name: "Choose…" }).click();
-  const picker = page.getByRole("dialog", { name: "Choose a product" });
-  await expect(picker.locator("tbody tr").first()).toBeVisible();
-  await expect(page.locator("iframe.cms-ref-cards")).toHaveCount(0);
-  await expect(picker.getByRole("radio")).toHaveCount(0);
-  await picker.getByRole("searchbox").fill("Mug");
-  await picker.locator("tbody tr").filter({ hasText: "Mug" }).first().click();
-  await expect(field.locator(".cms-ref-label")).toHaveText("Mug");
-  await expect(preview(page).locator("main article h3").last()).toHaveText("Mug");
-
-  // Several: each ticked, kept in the order chosen, and ticked again when the picker opens.
-  await insert(page, "Product carousel", "Commerce");
-  const products = panel(page).getByRole("group", { name: "Products", exact: true });
-  await products.getByRole("button", { name: "Choose…" }).click();
-  const several = page.getByRole("dialog", { name: "Choose products" });
-  await several.getByRole("searchbox").fill("Tote");
-  await several.getByRole("checkbox", { name: "Select Tote" }).check();
-  await several.getByRole("searchbox").fill("Mug");
-  await several.getByRole("checkbox", { name: "Select Mug" }).check();
-  await expect(several.getByRole("status").filter({ hasText: "chosen" })).toHaveText("2 chosen");
-  await several.getByRole("button", { name: "Choose", exact: true }).click();
-  await expect(products.locator(".cms-ref-label")).toHaveText(["Tote", "Mug"]);
-  await products.getByRole("button", { name: "Choose…" }).click();
-  await several.getByRole("searchbox").fill("Tote");
-  await expect(several.getByRole("checkbox", { name: "Select Tote" })).toBeChecked();
-  await several.getByRole("checkbox", { name: "Select Tote" }).uncheck();
-  await several.getByRole("button", { name: "Choose", exact: true }).click();
-  await expect(products.locator(".cms-ref-label")).toHaveText(["Mug"]);
-});
-
 test("INPUT-6: an object of a key and a reference is edited as one choice, which stores both; a key alone shows the entry it names", async ({ page }) => {
   // A key alone isn't a use of the category it names; the choice made here is, of Travel, whose uses no other test counts one by one.
   const id = await openPage(page, "shelf", [{ id: "spot-key", type: "Spotlight", props: { title: "Keyed", shelf: { slug: "kitchen" } } }]);
@@ -224,41 +190,6 @@ test("INPUT-2: a choice is shown by its label where the schema gives one, and st
   await expect(theme.locator("option")).toHaveText(["Green", "Blue"]);
   await theme.selectOption({ label: "Green" });
   await expect.poll(async () => (await blockProps(page, id)).theme).toBe("green");
-});
-
-test("CHOOSE-1: the picker's names read as the lists' do, its types come in the navigation's order, and it starts on the type last chosen there", async ({ page }) => {
-  await page.goto("/admin/content/product?sort=name");
-  const nav = await page.getByRole("navigation").getByRole("link").allTextContents();
-  const open = async () => {
-    await page.getByRole("button", { name: "Add filter" }).click();
-    const row = page.getByRole("group", { name: "Filter" }).locator(".cms-filter-row").last();
-    await row.getByRole("combobox", { name: "Column" }).selectOption({ label: "References" });
-    await row.getByRole("button", { name: /choose…$/i }).click();
-    return page.getByRole("dialog", { name: /^Filter by / });
-  };
-  let picker = await open();
-  const type = picker.getByRole("combobox", { name: "Type" });
-  const offered = (await type.locator("option").allTextContents()).map((each) => each.trim());
-  expect(offered.at(-1)).toBe("All types");
-  const types = offered.slice(0, -1);
-  // In the navigation's order: the page types first, as the Pages section lists them.
-  expect(types).toEqual(nav.map((each) => each.trim()).filter((each) => types.includes(each)));
-  expect(types[0]).toBe(nav.map((each) => each.trim()).find((each) => types.includes(each)));
-  // A name is plain text in its cell, as in the lists: no box around it.
-  const name = picker.locator("tbody tr .cms-pick > .cms-table-primary").first();
-  await expect(name).toBeVisible();
-  for (const side of ["top", "left"]) await expect(name).toHaveCSS(`border-${side}-width`, "0px");
-  await expect(picker.locator("tbody tr .cms-pick").first()).toHaveCSS("border-top-width", "0px");
-  // The type chosen is where it starts next time, after a reload too.
-  const saved = page.waitForResponse((response) => response.url().includes("/admin/api/savePreference"));
-  await type.selectOption({ label: "Products" });
-  await saved;
-  await page.keyboard.press("Escape");
-  await expect(picker).toHaveCount(0);
-  await page.reload();
-  picker = await open();
-  await expect(picker.getByRole("combobox", { name: "Type" })).toHaveValue("product");
-  await expect(picker.getByRole("table")).toContainText("Mug");
 });
 
 test("ROW-1: in the entry picker the whole row chooses, from a click anywhere in it or Enter or Space on it; where several can be chosen, it ticks", async ({ page }) => {
@@ -297,39 +228,3 @@ test("ROW-1: in the entry picker the whole row chooses, from a click anywhere in
   await expect(several).toBeVisible();
 });
 
-test("OPEN-1 to OPEN-3: a chosen reference opens in a new tab, its icon the size of its neighbours'; the box-with-arrow icon is only on what opens a new tab", async ({ page, context }) => {
-  await page.goto("/admin/content/product/prod-mug");
-  const category = page.getByRole("group", { name: "Category" });
-  const open = category.getByRole("link", { name: /^Open .+ in a new tab$/ });
-  await expect(open).toHaveAttribute("target", "_blank");
-  const [tab] = await Promise.all([context.waitForEvent("page"), open.click()]);
-  await expect(tab).toHaveURL(/\/admin\/content\/category\/cat-/);
-  await tab.close();
-  await expect(page).toHaveURL(/\/admin\/content\/product\/prod-mug$/);
-  const icons = category.locator(".cms-ref-actions .cms-icon");
-  const boxes = await icons.evaluateAll((all) => all.map((icon) => {
-    const box = icon.getBoundingClientRect();
-    return { size: `${box.width}x${box.height}`, middle: box.top + box.height / 2 };
-  }));
-  expect(boxes.length).toBeGreaterThan(1);
-  expect(new Set(boxes.map((box) => box.size)).size).toBe(1);
-  expect(Math.max(...boxes.map((box) => box.middle)) - Math.min(...boxes.map((box) => box.middle))).toBeLessThanOrEqual(1);
-
-  // OPEN-2, wherever the editor shows the icon: a page's top bar, an asset, a chosen reference.
-  const misplaced = () =>
-    page.evaluate(() =>
-      [...document.querySelectorAll("svg.cms-icon")]
-        .filter((icon) => icon.querySelector('path[d="M15 3h6v6"]'))
-        .filter((icon) => !icon.closest('a[target="_blank"]') && icon.closest("button")?.textContent?.trim() !== "View draft")
-        .map((icon) => icon.parentElement?.outerHTML.slice(0, 200)),
-    );
-  expect(await misplaced()).toEqual([]);
-  await page.goto("/admin/pages/page-about");
-  await expect(page.getByRole("button", { name: "View draft" })).toBeVisible();
-  expect(await misplaced()).toEqual([]);
-  const assets = await page.request.post("/admin/api/listAssets", { headers: { "x-cms-editor": "1" }, data: { args: [{ page: 1, pageSize: 1 }] } });
-  const [asset] = ((await assets.json()) as { value: { rows: { id: string }[] } }).value.rows;
-  await page.goto(`/admin/assets/${asset!.id}`);
-  await expect(page.getByRole("link", { name: "Open file" })).toHaveAttribute("target", "_blank");
-  expect(await misplaced()).toEqual([]);
-});

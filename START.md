@@ -63,7 +63,8 @@ Repeat until every milestone through the current document's last required milest
 2. Implement it, with the evidence its kind needs (v6's GATE-5):
    - **behavior and data safety** (saving, autosave, publish, discard, schedule, access, migrations, the import, fetch SQL, cache invalidation): a test in `verify`, strict. Prefer a unit or integration test on Postgres to a browser test;
    - **mechanical sweeps** (contrast, overflow, row gaps, preview equals published): the page sweep, one load per page;
-   - **visual polish** (alignment, spacing, type styles, wording): no pinned test. The gallery's before and after, and the owner's QA round. List it under "Gallery and QA" in `docs/PROGRESS.md`.
+   - **visual polish** (alignment, spacing, type styles, wording, matching the live site's sizes and motion): no pinned test. The gallery's before and after, and the owner's QA round. List it under "Gallery and QA" in `docs/PROGRESS.md`. A fix from the owner's review that is layout gets no browser test; one with deterministic behavior (a key that cancels, a choice that is kept, an address that still works) gets one (docs/REQUIREMENTS-AUDIT.md);
+   - **done once** (a measurement, a sweep, a one-off migration): its record in FINDINGS, listed under "Archived" in `docs/PROGRESS.md`.
 3. While iterating, run only what the change touches. `bun run check` passes before every commit.
 4. Commit with a conventional commit message.
 5. Update `docs/PROGRESS.md`: the requirement's status and the next step.

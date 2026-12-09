@@ -210,22 +210,3 @@ test("FILTER-4 and FILTER-3: the page list is the same list, its page type a con
   expect(asked.filter((path) => path.endsWith("/listView")).length).toBeGreaterThan(2);
 });
 
-test("SMALL-9: a menu with room doesn't scroll, and one that scrolls shows there is more", async ({ page }) => {
-  await page.setViewportSize({ width: 1400, height: 1100 });
-  await page.goto("/admin/content/product");
-  const menu = page.getByRole("dialog", { name: "Columns" });
-  const read = () => menu.evaluate((panel) => ({ scrolls: panel.scrollHeight > panel.clientHeight + 1, more: panel.dataset.more ?? "" }));
-  await page.getByRole("button", { name: "Columns" }).click();
-  await expect(menu.getByRole("option").first()).toBeVisible();
-  expect(await read()).toEqual({ scrolls: false, more: "" });
-  await page.keyboard.press("Escape");
-
-  await page.setViewportSize({ width: 1400, height: 300 });
-  await page.getByRole("button", { name: "Columns" }).click();
-  await expect(menu).toHaveAttribute("data-more", /below/);
-  await menu.evaluate((panel) => panel.scrollTo({ top: 0 }));
-  await expect(menu).toHaveAttribute("data-more", "below");
-  expect((await read()).scrolls).toBe(true);
-  await menu.evaluate((panel) => panel.scrollTo({ top: panel.scrollHeight }));
-  await expect(menu).toHaveAttribute("data-more", "above");
-});

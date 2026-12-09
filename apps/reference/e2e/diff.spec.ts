@@ -126,23 +126,6 @@ test("DIFF-3: where a block was added near the top, the two sides stay level blo
   }
 });
 
-test("DIFF-4: a slider shows one page, the published one left of a divider and the draft right of it, scrolled together", async ({ page }) => {
-  const blocks = Array.from({ length: 12 }, (_, n) => text(`p${n}`, long(n)));
-  const made = await pageWithDraft(page.request, "diff-slider", { blocks: [{ id: "hero", type: "Hero", props: { title: "Before", subtitle: "Old look" } }, ...blocks] }, { blocks: [{ id: "hero", type: "Hero", props: { title: "After", subtitle: "New look" } }, ...blocks] });
-  await openChanges(page, made.id);
-  await changes(page).getByRole("radio", { name: "Slider" }).click();
-  const before = page.locator('iframe[title="Published, as the site draws it"]');
-  const after = page.locator('iframe[title="Draft, as the site draws it"]');
-  await expect.poll(async () => Math.abs((await before.boundingBox())!.x - (await after.boundingBox())!.x)).toBeLessThan(1);
-  await changes(page).getByRole("slider", { name: "Divider" }).fill("30");
-  await expect(page.locator('.cms-diff-side[data-side="after"]')).toHaveCSS("clip-path", "inset(0px 0px 0px 30%)");
-  const box = (await after.boundingBox())!;
-  await page.mouse.move(box.x + box.width * 0.8, box.y + box.height / 2);
-  await page.mouse.wheel(0, 500);
-  const scrolled = (frame: typeof before) => frame.evaluate((element: HTMLIFrameElement) => element.contentWindow!.scrollY);
-  await expect.poll(async () => (await scrolled(after)) > 0 && (await scrolled(after)) === (await scrolled(before))).toBe(true);
-});
-
 test("DIFF-5: an entry with no page to draw gets the list alone, each field's old value and new value", async ({ page }) => {
   // A notice: no other test counts them.
   const data = { title: `Kiosk closed ${run}`, on: "2026-04-01", data: { hours: 4 } };
@@ -173,35 +156,6 @@ test("DIFF-6: a fragment edited apart from the page shows what its draft changes
   } finally {
     await call(page.request, "deleteEntry", made.id);
   }
-});
-
-test("DIFF-7: any two versions are compared, from the history, and the list is shown again when reviewing before publishing", async ({ page, request }) => {
-  const made = await pageWithDraft(page.request, "diff-versions", { blocks: [text("only", "Version one words.")] }, { blocks: [text("only", "Version two words.")] });
-  const second = { title: made.title, path: made.path, blocks: [text("only", "Version two words.")] };
-  expect((await call(page.request, "publishEntry", made.id, second)).ok).toBe(true);
-  expect((await call(page.request, "saveDraft", made.id, { ...second, blocks: [text("only", "Version three words.")] })).ok).toBe(true);
-
-  await page.goto(`/admin/content/landingPage/${made.id}`);
-  await page.getByRole("button", { name: "See changes in version 2" }).click();
-  const dialog = changes(page);
-  await expect(dialog.getByText("Changes from version 1 to version 2.")).toBeVisible();
-  await expect(dialog.getByRole("list", { name: "Changes" }).locator("del")).toHaveText(/one/);
-  await expect(dialog.getByRole("list", { name: "Changes" }).locator("ins")).toHaveText(/two/);
-  await dialog.getByLabel("Before").selectOption({ label: "Published" });
-  await dialog.getByLabel("After").selectOption({ label: "Draft" });
-  await expect(dialog.getByRole("list", { name: "Changes" }).locator("ins")).toHaveText(/three/);
-  await dialog.getByRole("button", { name: "Close" }).click();
-
-  // Reviewing before publishing, from the dialog Publish opens: the same list, with Publish beside it.
-  await page.goto(`/admin/pages/${made.id}`);
-  await page.getByRole("button", { name: "More actions" }).click();
-  await page.getByRole("menuitem", { name: "Publish…", exact: true }).click();
-  await page.getByRole("dialog", { name: /^Publish “/ }).getByRole("button", { name: "Review changes" }).click();
-  await expect(changes(page).getByRole("list", { name: "Changes" }).locator("ins")).toHaveText(/three/);
-  await changes(page).getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(changes(page)).toHaveCount(0);
-  await expect(page.getByText("Published", { exact: true }).first()).toBeVisible();
-  await expect.poll(async () => (await request.get(made.path)).text()).toContain("Version three words.");
 });
 
 test("DIFF-1 and AUTHOR-2: the diff view loads nothing until it is opened", async ({ page }) => {

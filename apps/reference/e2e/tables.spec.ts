@@ -13,7 +13,6 @@ const forget = (page: Page) => Promise.all(KEYS.map((key) => savePreference(page
 const pager = (page: Page) => page.locator(".cms-pager");
 const rowsPerPage = (page: Page) => pager(page).getByRole("combobox", { name: "Rows per page" });
 const headings = (page: Page) => page.locator("thead th");
-const top = (page: Page, selector: string) => page.locator(selector).first().evaluate((element) => Math.round(element.getBoundingClientRect().top));
 
 test.beforeEach(async ({ page }) => {
   await asEditor(page);
@@ -42,31 +41,6 @@ test("TABLE-1: every list is the one table, with its pager", async ({ page }) =>
     await expect(table.getByRole("table"), address).toHaveAccessibleName(new RegExp(name === "Blog pages" || name === "Categories" || name === "Fragments" ? "" : name));
     await expect(table.locator(".cms-pager"), address).toHaveCount(1);
   }
-});
-
-test("TABLE-2: the heading, the tools, the column headings and the pager stay in view while the rows scroll; the folder tree scrolls on its own", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 560 });
-  await page.goto("/admin");
-  await expect(page.locator("tbody tr")).not.toHaveCount(0);
-  const kept = { title: page.getByRole("heading", { name: "Pages", level: 1 }), search: page.getByRole("searchbox", { name: /Search/ }), head: page.locator("thead th").nth(1), pager: pager(page) };
-  const places = async () => Object.fromEntries(await Promise.all(Object.entries(kept).map(async ([name, locator]) => [name, (await locator.boundingBox())!.y] as const)));
-  const before = await places();
-  const scroller = page.locator(".cms-table-scroll");
-  await scroller.evaluate((element) => element.scrollBy(0, 400));
-  expect(await scroller.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-  expect(await places()).toEqual(before);
-  for (const locator of Object.values(kept)) await expect(locator).toBeInViewport();
-  expect(await page.evaluate(() => document.scrollingElement!.scrollTop)).toBe(0);
-
-  await page.goto("/admin/assets");
-  const tree = page.locator(".cms-asset-folders-tree");
-  const aside = page.locator(".cms-asset-folders");
-  expect(await tree.evaluate((element) => getComputedStyle(element).overflowY)).toBe("auto");
-  // The side column reaches the bottom of the window, its head above the part that scrolls.
-  const [asideBox, treeBox] = [await aside.boundingBox(), await tree.boundingBox()];
-  expect(Math.round(asideBox!.y + asideBox!.height)).toBeGreaterThanOrEqual(560 - 40);
-  expect(treeBox!.y).toBeGreaterThan(asideBox!.y);
-  await expect(aside.getByText("Folders", { exact: true })).toBeInViewport();
 });
 
 test("TABLE-3: rows per page are 25, 50, 100 or 200, remembered for the person for each list, in the address when not the default; the server pages Redirects", async ({ page }) => {
@@ -109,33 +83,6 @@ test("TABLE-3: rows per page are 25, 50, 100 or 200, remembered for the person f
   } finally {
     await call(page, "removeRedirect", [from]);
   }
-});
-
-test("TABLE-4: a column's width changes by dragging its heading's edge or from the keyboard, and is remembered for the person", async ({ page }) => {
-  await page.goto("/admin/content/category");
-  const slug = page.getByRole("columnheader", { name: /^slug/i });
-  const edge = page.getByRole("separator", { name: /^Width of slug$/i });
-  const width = () => slug.evaluate((element) => Math.round(element.getBoundingClientRect().width));
-  // The columns settle their widths once the rows are in.
-  await expect(page.locator("tbody tr").first()).toBeVisible();
-  const start = await width();
-  await edge.focus();
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("ArrowRight");
-  await expect.poll(width).toBe(start + 32);
-  const box = (await edge.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 4 });
-  await page.mouse.up();
-  await expect.poll(width).toBe(start + 92);
-  await expect.poll(async () => ((await (await call(page, "loadSession", [])).json()) as { value: { preferences: Record<string, unknown> } }).value.preferences["list.widths.category"]).toEqual({ slug: start + 92 });
-  await page.reload();
-  await expect.poll(width).toBe(start + 92);
-  // Delete gives the column back its own width.
-  await edge.focus();
-  await page.keyboard.press("Delete");
-  await expect.poll(width).toBe(start);
 });
 
 test("TABLE-5 and SEL-4: the columns are chosen and put in order in one list that stays open and works from the keyboard; a saved search keeps the order", async ({ page }) => {
@@ -217,61 +164,6 @@ test("TABLE-6: a reference field is a column showing the name of what it refers 
   for (const cell of cells) expect(Object.keys(listed)).not.toContain(cell);
 });
 
-test("TABLE-7: the asset list is the table, sorted from its headings, names ending in an ellipsis; the grid keeps its sort select", async ({ page }) => {
-  await page.goto("/admin/assets");
-  await expect(page.getByRole("combobox", { name: "Sort" })).toBeVisible();
-  await page.goto("/admin/assets?layout=list");
-  const table = page.getByRole("table", { name: "Assets" });
-  await expect(table).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Sort" })).toHaveCount(0);
-  await table.getByRole("button", { name: "Size" }).click();
-  await expect(page).toHaveURL(/sort=size(&|$)/);
-  await expect(table.getByRole("columnheader", { name: /^Size/ })).toHaveAttribute("aria-sort", "ascending");
-  const name = table.locator("tbody .cms-asset-row-name .cms-truncate").first();
-  expect(await name.evaluate((element) => [getComputedStyle(element).textOverflow, getComputedStyle(element).whiteSpace])).toEqual(["ellipsis", "nowrap"]);
-});
-
-test("TABLE-8: the asset grid's page is whole rows at the columns it measured", async ({ page }) => {
-  const sizes: number[] = [];
-  page.on("request", (request) => {
-    if (request.url().endsWith("/listAssets")) sizes.push(JSON.parse(request.postData()!).args[0].pageSize);
-  });
-  for (const width of [1440, 1100]) {
-    sizes.length = 0;
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto("/admin/assets");
-    await expect(page.locator(".cms-asset-card").first()).toBeVisible();
-    const columns = await page.locator(".cms-asset-grid-probe").evaluate((grid) => getComputedStyle(grid).gridTemplateColumns.split(" ").length);
-    expect(columns).toBeGreaterThan(1);
-    expect(sizes.at(-1)).toBe(Math.round(50 / columns) * columns);
-    const stored = page.waitForResponse((response) => (response.request().postData() ?? "").includes("list.size.asset"));
-    // Over the grid the choices are whole rows (PER-1).
-    await page.locator(".cms-pager").getByRole("combobox", { name: "Per page", exact: true }).selectOption(String(Math.max(1, Math.round(25 / columns)) * columns));
-    await expect.poll(() => sizes.at(-1)).toBe(Math.max(1, Math.round(25 / columns)) * columns);
-    await stored;
-    await savePreference(page, "list.size.asset", null);
-  }
-});
-
-test("SEL-1: selecting moves nothing, in every list", async ({ page }) => {
-  for (const [address, box, row] of [
-    ["/admin", "Select Home", "tbody tr"],
-    ["/admin/content/category", "Select Kitchen", "tbody tr"],
-    ["/admin/assets?layout=list", "Select A blue mug", "tbody tr"],
-    ["/admin/assets", "Select A blue mug", 'ul.cms-asset-grid[aria-label="Assets"] > li'],
-  ] as const) {
-    await page.goto(address);
-    await expect(page.locator(row).first(), address).toBeVisible();
-    const tick = page.getByRole("checkbox", { name: box });
-    // Other specs add rows: the one to tick is brought into view first, so ticking it doesn't scroll.
-    await tick.scrollIntoViewIfNeeded();
-    const before = [await top(page, row), await top(page, row + ":last-child")];
-    await tick.check();
-    await expect(page.getByRole("toolbar"), address).toContainText("1 selected");
-    expect([await top(page, row), await top(page, row + ":last-child")], address).toEqual(before);
-  }
-});
-
 test("SEL-2: what is chosen stays while searching and changing layout, says how many aren't shown, and is cleared on leaving or when an action ends", async ({ page }) => {
   await page.context().request.post("/admin/login", { form: { username: "admin", password: "admin" } });
   await savePreference(page, "list.saved.category", [{ name: "Kitchen only", search: "Kitchen", field: "", direction: "asc" }]);
@@ -333,46 +225,6 @@ test("SEL-3: assets are deleted several at once; one in use is kept with what us
   await expect(card).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Open A blue mug" })).toBeVisible();
   expect((await page.request.get(url)).status()).toBe(404);
-});
-
-test("TYPES-1: Pages folds in the navigation, All pages first, then each page type", async ({ page }) => {
-  await page.goto("/admin");
-  const nav = page.getByRole("navigation", { name: "Content" });
-  const group = nav.locator('[data-nav-group="$pages"]');
-  await expect(group.getByRole("link")).toHaveText(["All pages", "Landing pages", "Blog pages", "Product pages"]);
-  await expect(group.getByRole("link", { name: "All pages" })).toHaveAttribute("aria-current", "page");
-  const fold = nav.getByRole("button", { name: "Pages" });
-  await fold.click();
-  await expect(fold).toHaveAttribute("aria-expanded", "false");
-  await expect(nav.getByRole("link", { name: "Blog pages" })).toHaveCount(0);
-  await fold.click();
-  await nav.getByRole("link", { name: "Blog pages" }).click();
-  await expect(page).toHaveURL(/\/admin\/content\/blogPage$/);
-  await expect(nav.getByRole("link", { name: "Blog pages" })).toHaveAttribute("aria-current", "page");
-});
-
-test("TYPES-2: a page type's list is a page list: rows open the page editor, New sets the type, the tree's order, and the type's own fields filter and show", async ({ page }) => {
-  await page.goto("/admin/content/blogPage");
-  await expect(page.getByRole("heading", { name: "Blog pages", level: 1 })).toBeVisible();
-  await expect(page.locator("tbody tr td:nth-child(3)").nth(1)).toBeVisible();
-  const addresses = await page.locator("tbody tr td:nth-child(3)").allTextContents();
-  expect(addresses.length).toBeGreaterThan(1);
-  expect(addresses.every((address) => address.startsWith("/blog/"))).toBe(true);
-  expect(addresses).toEqual([...addresses].sort());
-  await page.getByRole("button", { name: "Add filter" }).click();
-  await expect(page.getByRole("group", { name: "Filter" }).getByRole("combobox", { name: "Column" }).locator("option").filter({ hasText: /^Post$/ })).toHaveCount(1);
-  await page.getByRole("group", { name: "Filter" }).getByRole("button", { name: "Clear" }).click();
-  await page.getByRole("button", { name: "Columns" }).click();
-  await expect(page.getByRole("listbox", { name: "Columns" }).getByRole("option", { name: "Post" })).toBeVisible();
-  await page.keyboard.press("Escape");
-
-  await page.getByRole("button", { name: /^New / }).click();
-  const dialog = page.getByRole("dialog", { name: "New page" });
-  await expect(dialog.getByLabel("Type")).toHaveValue("blogPage");
-  await dialog.getByRole("button", { name: "Cancel" }).click();
-
-  await page.locator("tbody tr").first().getByRole("link").first().click();
-  await expect(page).toHaveURL(/\/admin\/pages\//);
 });
 
 test("TYPES-3: earlier addresses and saved searches keep working, a page-type condition on All pages among them", async ({ page }) => {

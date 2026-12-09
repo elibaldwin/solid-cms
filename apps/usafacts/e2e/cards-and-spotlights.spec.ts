@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { basename, dirname } from "node:path";
-import type { Frame, Page, Route } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { keptDir, keptFile } from "@cms/host/remote";
 import { describeNested, nestedControls } from "@cms/e2e/nested";
 import { e2eDatabase, expect, openEditor, test } from "@cms/e2e";
@@ -152,38 +152,6 @@ test("NEST-2: a linked card whose words hold a link is one box: a press on it go
   await page.goBack();
   await page.mouse.click(cardBox.x + 12, cardBox.y + 12);
   await expect(page).toHaveURL(/\/shore\/tide-pools$/);
-});
-
-test("MARK-1: a highlight on words with a size of their own is as tall as them, one highlight, on the page, in the preview and while the text is edited", async ({ page }) => {
-  await otherHosts(page);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  const check = async (root: Page | Frame) => {
-    const words = root.locator("#mark-heading h2").getByText("the tides");
-    await expect(words).toBeVisible();
-    return words.evaluate((element) => {
-      const marks = [...element.closest("h2")!.querySelectorAll("mark")].filter((mark) => getComputedStyle(mark).backgroundColor !== "rgba(0, 0, 0, 0)");
-      const mark = marks[0]!;
-      const size = parseFloat(getComputedStyle(mark).fontSize);
-      return { highlights: marks.length, size, tall: mark.getBoundingClientRect().height >= size, sized: parseFloat(getComputedStyle(mark.parentElement!).fontSize) === size };
-    });
-  };
-  await page.goto("/shore/spotlights");
-  const drawn = await check(page);
-  expect(drawn).toEqual({ highlights: 1, size: 64, tall: true, sized: true });
-  const frame = await openEditor(page, `p${"22".padStart(31, "0")}`, { fresh: true });
-  expect(await check(frame)).toEqual(drawn);
-  await frame.getByText("Data about").click();
-  await expect(frame.locator("#mark-heading[contenteditable=true]")).toHaveCount(1);
-  expect(await check(frame)).toEqual(drawn);
-});
-
-test("WRAP-1: a basic header's title takes all the width its picture leaves, with no gap between them", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/shore/spotlights");
-  const header = page.locator("#wrap-header");
-  const [inner, text, image] = await Promise.all([".uf-basic-header-inner", ".uf-basic-header-text", ".uf-basic-header-image"].map((part) => header.locator(part).boundingBox()));
-  expect(Math.round(text!.x + text!.width)).toBe(Math.round(image!.x));
-  expect(Math.round(text!.width)).toBe(Math.round(inner!.width - image!.width));
 });
 
 test.describe("with no script", () => {

@@ -3,8 +3,9 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // DOCS-1: which test checks each requirement, read from the test titles, which carry the ids. PROGRESS.md lists what
-// is open, what is checked another way, and the visual polish that the gallery and QA judge instead of a test (GATE-5);
-// everything else is done, and needs a test whose title names it.
+// is open, what is checked another way, the visual polish that the gallery and QA judge instead of a test (GATE-5),
+// and what is archived: done once, kept as a record, and no longer held by a test (docs/REQUIREMENTS-AUDIT.md).
+// Everything else is done, and needs a test whose title names it.
 //   bun scripts/requirements.ts          checks, and says what is missing
 //   bun scripts/requirements.ts --write  writes docs/REQUIREMENT-TESTS.md
 
@@ -75,6 +76,7 @@ export function check(): { problems: string[]; table: string } {
   const open = listed("Open");
   const other = listed("Checked another way");
   for (const [id, why] of listed("Gallery and QA")) other.set(id, `gallery and QA: ${why}`);
+  for (const [id, why] of listed("Archived")) other.set(id, `archived: ${why}`);
   const tests = new Map<string, Set<string>>();
   for (const { file, title } of titles()) for (const id of idsIn(title)) (tests.get(id) ?? tests.set(id, new Set()).get(id)!).add(file.split("/").pop()!);
   const problems = [

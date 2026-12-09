@@ -797,7 +797,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   The filters choose the same pages; what differs is which come first. Live's call sends no order, so its search service's own decides; REL-1 sorts newest first, which the spec's owner kept. The difference shows where the list holds fewer than its category has (/elections 390 to choose from, / 764).
 - Issue 58 (BrandRefreshWrapper): done. The import lifts every wrapper's blocks into its place, whatever its flags, and leaves out the empty ones, each counted in its report (the import config's `unwrap`, 9b641b9; import-builder blocks.test.ts). Live no longer registers the component, so it draws the blocks inside whatever the flags say: the Puerto Rico unemployment answer's heading was in its kept recording, where this site drew nothing, as all three of that page's wrappers were marked for the old design only. The component and its two preview notes left the schema with migration 0029 (fe7bf71), which also lifts a stored wrapper's blocks on answer pages, for a database migrated rather than re-imported. The re-import at fe7bf71 (55,970 of 55,970) counted 1 wrapper unwrapped and 2 empty ones left out; the spec's owner saw the heading on the page and in the preview, and 0029 was applied to the measure copy.
 - A tag index's head (seen by the spec's owner on /tags/amendments/index): titled from its tag, "US Amendments articles", with its description or live's sentence, in ea00cf3 (seo.spec). Its canonical address stays its own: live's is made from the tag, which for /tags/government-agencies/index names an address no page has.
-- LOAD-1, LOAD-2, LOAD-3, LOAD-4, LOAD-5, LOAD-6, LOAD-7, TOP-1, TOP-2, TOP-3, TOP-4: M64 (v10.8), the site against live, from issues 47 and 48 and the look at M63's end. Done, each with its test (under M64's build), the way the analysis below chose but for what the build found: LOAD-6 and LOAD-2's fix in 71e8634, LOAD-7 in dd425c0, LOAD-1, LOAD-3, LOAD-4 and LOAD-5 in 1a10fc4, TOP-1 to TOP-4 in 98530d0, and the batch after the look at M64's end (the video banner's trail, the report's panel) under M64's build. `verify` passed at cb3c6c5 (24 of 24). ASIDE-1's preview part is closed by LOAD-6: the aside's chart in the preview is the small form. LOAD-5's clause that the fidelity quick run's chart rows don't fall is settled by the owner, who kept Datawrapper's skeleton ("keep the datawrapper skeleton for consistency"): both falls are kept in the tool as the owner's decision (e545475), scored and shown adjusted as OWN-4's grey is, and nothing the site does changed. THUMB-3's six articles take their Builder image as their share image on the next re-import (c197cb9), which the spec's owner runs. No migration. M64's re-import, run by the spec's owner after cb3c6c5: 3m47s, 55,970 of 55,970 entries, exit 0; cms_refs 325,265 → 325,638; article pages 683 → 682; 682 of 682 articles have a share image; the header's 51 links and the footer's 30; the audit's 224 differences, every one accepted. The measure copy (cms_usafacts_measure) predates that re-import, so readings on it are of the content before it, until it is made again.
+- CLOAD-1, CLOAD-2, CLOAD-3, CLOAD-4, CLOAD-5, CLOAD-6, CLOAD-7, TOP-1, TOP-2, TOP-3, TOP-4: M64 (v10.8), the site against live, from issues 47 and 48 and the look at M63's end. Done, each with its test (under M64's build), the way the analysis below chose but for what the build found: LOAD-6 and LOAD-2's fix in 71e8634, LOAD-7 in dd425c0, LOAD-1, LOAD-3, LOAD-4 and LOAD-5 in 1a10fc4, TOP-1 to TOP-4 in 98530d0, and the batch after the look at M64's end (the video banner's trail, the report's panel) under M64's build. `verify` passed at cb3c6c5 (24 of 24). ASIDE-1's preview part is closed by LOAD-6: the aside's chart in the preview is the small form. LOAD-5's clause that the fidelity quick run's chart rows don't fall is settled by the owner, who kept Datawrapper's skeleton ("keep the datawrapper skeleton for consistency"): both falls are kept in the tool as the owner's decision (e545475), scored and shown adjusted as OWN-4's grey is, and nothing the site does changed. THUMB-3's six articles take their Builder image as their share image on the next re-import (c197cb9), which the spec's owner runs. No migration. M64's re-import, run by the spec's owner after cb3c6c5: 3m47s, 55,970 of 55,970 entries, exit 0; cms_refs 325,265 → 325,638; article pages 683 → 682; 682 of 682 articles have a share image; the header's 51 links and the footer's 30; the audit's 224 differences, every one accepted. The measure copy (cms_usafacts_measure) predates that re-import, so readings on it are of the content before it, until it is made again.
 - SAME-1, SAME-2, SAME-3, THUMB-2, THUMB-3, FILL-1, PER-1, PER-2: M63 (v10.6), the third round's first part, from issues 40 to 42. Done, each the way the analysis below chose: SAME-1 to SAME-3 in e8b9b0a, with the preview's two faults SAME-3 found on the real content in 11cc307 and d7cfb72; THUMB-2 in 12047c2; FILL-1 in c2f63a8; PER-1 and PER-2 in 4264111. THUMB-3 is accounted for under M63's build, with no re-import. No migration. The tests, the readings and SAME-3's table are under M63's build, and the defaults under For the owner (M63).
 - ASIDE-1 (issue 43): an answer page drawn as an aside asks Flourish for its chart's small form (`state.simplified: true`). Done in 078daba on the site. The preview part waits on M64: the preview draws no live chart at all (the key stays on the server), so its aside shows the large chart's picture; M64 draws a live chart in the preview as the page does.
 - ASIDE-2 (issue 43): each place live hands a chart to Flourish was gone through; what was brought over and what is listed for the owner is under M63's build.
@@ -1592,10 +1592,10 @@ M48 (GRID-1 to GRID-6, v8.25 and v8.26, 2026-11-26): one LayoutGrid and GridItem
   - Live reads the stored string "false" for the guide grid's sideways phone layout as on; this build reads it as meant, off (/newsletter-signup, +31 px).
   - 30 entries of the between-blocks list are "Not looked into", the largest /the-viz-lab's (−1,687 px at 390, a related list only live draws), then /claude-connector and /mcp (about −190 px, a symbol on live against a box here), the answer pages' last 24 to 56 px before the sources where their endings differ, and the do-you-qualify pages' Columns (+9 px at 390).
   - The M48 save against M47 rescored by today's rules: carousel timing (AutoplayCarousel's color 100 → 81.3 at 1280, DotCarousel's interaction 100 → 86.8, Answer Card's layout at 390 99.4 → 97.5, all in carousels caught on another slide); RichText's interaction 97 → 96.4 and state:collapsible's color and presence (about 1 point) not looked into.
-- MODEL-6 (v8.33, v8.34, 2026-11-26), done: the importer's `discard` setting. After `import:full --reset`: 192 `scale-content-template` entries discarded, 36,447 template references dropped (36,137 answer pages, 310 explainers; the copies inside reference snapshots were never kept), and the 3 `ScaleContentAiIndicatorButton` blocks left out (each in its page's top box between two Spacers, so no empty wrapper; live draws nothing there). Every other type's count is unchanged. Migrations 0019 and 0020; the type, its route, the six components, `privatePageTypes` and `isExcludedComponent` are gone (DECISIONS 0171). The three answer pages sampled for the button left the fidelity sample, and /just-the-facts/do-you-qualify/education joined it, for the chart wrapper's paginated kind (recorded once).
-- MODEL-5: done with MODEL-1 to MODEL-4 (DECISIONS 0170).
-- MODEL-4 (v8.29), done with MODEL-1 to MODEL-3 (DECISIONS 0170).
-- MODEL-1, MODEL-2, MODEL-3 (v8.27), done (DECISIONS 0170).
+- UMODEL-6 (v8.33, v8.34, 2026-11-26), done: the importer's `discard` setting. After `import:full --reset`: 192 `scale-content-template` entries discarded, 36,447 template references dropped (36,137 answer pages, 310 explainers; the copies inside reference snapshots were never kept), and the 3 `ScaleContentAiIndicatorButton` blocks left out (each in its page's top box between two Spacers, so no empty wrapper; live draws nothing there). Every other type's count is unchanged. Migrations 0019 and 0020; the type, its route, the six components, `privatePageTypes` and `isExcludedComponent` are gone (DECISIONS 0171). The three answer pages sampled for the button left the fidelity sample, and /just-the-facts/do-you-qualify/education joined it, for the chart wrapper's paginated kind (recorded once).
+- UMODEL-5: done with UMODEL-1 to UMODEL-4 (DECISIONS 0170).
+- UMODEL-4 (v8.29), done with UMODEL-1 to UMODEL-3 (DECISIONS 0170).
+- UMODEL-1, UMODEL-2, UMODEL-3 (v8.27), done (DECISIONS 0170).
 - REDIR-8 (v8.28), done (b7c8473): a redirect can be edited, on the Redirects screen and in a page's panel.
 - PLACES-3, PLACES-5: held by the owner (v8.16). A performance target comes first.
 - AUTHOR-2: the editor is ready on the largest answer page in 499 ms (3,185 places in its picker), against 364 ms with placeholders and the 500-place cap; the article and basic page are as fast. The drawn components and the full picker cost it.
@@ -1767,6 +1767,56 @@ Visual polish, judged in the gallery's before and after and in the owner's QA ro
 - COMP-1: rich text in the site's styles, judged in the side-by-side.
 - AUTHOR-3: the labels and help tidied where a component is drawn, judged in the editor by the owner.
 
+The requirements audit (2026-12-09, docs/REQUIREMENTS-AUDIT.md) moved these here: the owner judges layout, wording and the live site's exact look by eye.
+
+- UI-7: shortcut overlay and command palette.
+- REVIEW-2: screenshot comparisons of @cms/ui.
+- RT-6: indentation.
+- SITE-1, SITE-2, SITE-4: demo site polish.
+- ED-1: ellipsis on long titles.
+- ED-2: editor polish from QA round 1.
+- INLINE-5: cOULD.
+- ANIM-2, ANIM-5: motion matches live's.
+- DUR-1, DUR-3: video lengths.
+- FILTER-5: building a filter is quick (UI).
+- DIFF-4: slider between versions.
+- DIFF-7: any two versions.
+- INSERT-1, INSERT-2, INSERT-4: insert panel groups and icons as live's.
+- INSERT-5: fragments section in Insert.
+- ASSET-2: folders first.
+- ASSET-9: row layout.
+- OUTLINE-1, OUTLINE-4: outline row detail.
+- SMALL-2, SMALL-3, SMALL-5, SMALL-7, SMALL-8, SMALL-9, SMALL-10, SMALL-11, SMALL-12, SMALL-13, SMALL-15, SMALL-17, SMALL-18: small editor faults and labels.
+- WORDS-1, WORDS-2: wording.
+- OFFER-2: offers exactly what Builder offers.
+- CHANGED-5: review changes placement.
+- HIST-2: history as a table, not a drawer.
+- ABOUT-1, ABOUT-2, ABOUT-3, ABOUT-4: page editor vs About screen layout.
+- TABLE-2, TABLE-4, TABLE-7, TABLE-8: list table features.
+- SEL-1: selection in tables.
+- TYPES-1, TYPES-2: pages section in the nav.
+- CHOOSE-3: no card view.
+- BP-4: panel wording for where an edit applies.
+- PARAM-2: explainer copy.
+- PARAM-3: parameter marker.
+- NOTES-2: caret drawing.
+- BAR-3: top bar and scrollbar layout.
+- TILE-1: gallery tile preview on scroll.
+- FILL-2: list and form heads stay.
+- RANK-1, RANK-2, RANK-3: search result order.
+- THUMB-4: card thumbnails.
+- TZ-4: other-day hint.
+- SLINK-1: links in the header's sheets.
+- SIGNUP-1: sign-up page parts.
+- BRAND-1: favicon and editor marks.
+- BRAND-2: editor marks.
+- PICK-3: picked phrase underline.
+- MARK-1: highlight height.
+- WRAP-1: header title width.
+- PROSE-6: empty heading.
+- RING-1: editing outline placement.
+- RING-2: outline around overflow.
+
 ## Checked another way
 
 - PEAK-2: `apps/usafacts/scripts/measuring/load-replay.ts` ("cms-guard load <part>"), run alone on a copy of the full import: the slice, the two ramps, the page types alone, the starts and the four scenarios at 1x and 3x, cold and warm; FINDINGS' "v10 — M86". Made from the real content and the owner's profile, so it isn't a test in `verify`.
@@ -1854,3 +1904,21 @@ Visual polish, judged in the gallery's before and after and in the owner's QA ro
 - SIDE-1, SIDE-2, SIDE-3: the fixed sample (src/sample.ts) and `bun run side-by-side`, redone at each milestone; never in git.
 - SEO-7: FINDINGS' "v8 — M47: SEO metadata (2026-11-26)": the counts on the shared database before and after migration 0016 and after the import, the lists' counts, and the import report's fold notes.
 - DUR-2, DUR-4: record.log's video-lengths lines and .data/video-lengths/answers.json (3 videos asked once, 3 lengths, 2026-11-26), and the import report's filled.* notes (4 blocks: 3 VideoBanners, 1 FeaturedVideo). FINDINGS' "v8 — after M47: video lengths and what the scores don't see".
+- DEMO-6, DEMO-NEWS-1, DEMO-NEWS-2, DEMO-NEWS-4, DEMO-NEWS-6, DEMO-STORE-5, DEMO-FOOD-4, DEMO-FOOD-6, DEMO-FOOD-8: the demo's smoke test, its platform specs and the page sweep. The owner keeps the demos as sites to check migrations against, tested lightly (docs/REQUIREMENTS-AUDIT.md).
+
+## Archived
+
+Done once and kept as a record: a measurement, a sweep, a one-off migration or import step, a process rule, or the QA tool the owner retired. No test holds them (docs/REQUIREMENTS-AUDIT.md).
+
+- TEST-3, TEST-4, TEST-7: process: how verify runs.
+- OWN-6: eject, done.
+- DOCS-1, DOCS-2: process: status and decision docs.
+- QA-1, QA-3, QA-4, QA-5, QA-6: the QA feedback tool, not the CMS.
+- QAT-4: qA tool fixes.
+- NAV-4: evidence policy.
+- FLOW-1: qA round handover.
+- COVER-1, COVER-3: coverage report and sweep, run by hand.
+- SEARCH-5: measured.
+- UMODEL-1, UMODEL-2, UMODEL-4, UMODEL-6: one-off USAFacts model decision.
+- AUDIT-4, AUDIT-5, IMP-8: one-off.
+- LEGACY-4: after re-import, checked.

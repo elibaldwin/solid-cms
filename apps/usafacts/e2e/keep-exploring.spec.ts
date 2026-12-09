@@ -22,13 +22,6 @@ test("MORE-1: an answer whose blocks hold no related list ends with Keep explori
   expect(await page.getByText("Coral Bay has eleven reefs.").evaluate((lead, section) => !!(lead.compareDocumentPosition(section!) & Node.DOCUMENT_POSITION_FOLLOWING), await keepExploring(page).elementHandle())).toBe(true);
 });
 
-test("THUMB-4: a card's banner icon is drawn in its page's banner color, indigo's where the page names no theme", async ({ page }, testInfo) => {
-  ready(testInfo.project.name);
-  await page.goto("/answers/reefs/reefs-in-coral-bay");
-  await expect(iconOf(keepExploring(page), "Water in Coral Bay")).toHaveAttribute("src", /arrowhead--down\.svg\?color=428D7D$/);
-  await expect(iconOf(keepExploring(page), "Water in the United States")).toHaveAttribute("src", /arrowhead--down\.svg\?color=5F70FF$/);
-});
-
 test("MORE-1: an explainer's list leaves out answers for a place, and holds what its category has when that is fewer than four", async ({ page }, testInfo) => {
   ready(testInfo.project.name);
   await page.goto("/explainers/reefs/reefs-explained");
