@@ -45,7 +45,7 @@ v7's standing rules, from its sections 0 and 2:
 
 The source material:
 
-- **The export:** `builder-export-2026-11-19.zip` and `builder-assets-2026-11-19.zip` in the repository root. They're gitignored and must stay that way.
+- **The export:** `builder-export-2026-12-02.zip` and `builder-assets-2026-12-02.zip` in the repository root. `import:full` reads the newest pair there. They're gitignored and must stay that way. The export of 2026-11-19, which older notes cite, has been deleted.
   - Never commit their content, or copy it into fixtures, snapshots or test expectations.
   - `verify` must pass on a checkout that doesn't have them. It uses the synthetic fixtures (IMP-5).
   - Extract them into `.tmp-*` directories or the system temp directory, never into a tracked path.
