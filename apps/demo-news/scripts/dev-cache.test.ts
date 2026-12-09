@@ -49,7 +49,7 @@ test("DEV-1: a spec run beside the app's dev server on its usual port leaves tha
     // A single spec run in the same app, as one is started by hand: no run id, its own ports. It opens the editor. Its
     // settings differ from the server's (here NODE_ENV, as a test runner sets it), so a cache shared with the server would
     // be built anew under it.
-    const spec = Bun.spawn(["bunx", "playwright", "test", "e2e/story.spec.ts"], { cwd: app, env: { ...env, NODE_ENV: "test", CMS_E2E_SCOPE: "dev", CMS_PORT_OFFSET: "900" }, stdout: "ignore", stderr: "ignore" });
+    const spec = Bun.spawn(["bunx", "playwright", "test", "e2e/inline.spec.ts"], { cwd: app, env: { ...env, NODE_ENV: "test", CMS_E2E_SCOPE: "dev", CMS_PORT_OFFSET: "900" }, stdout: "ignore", stderr: "ignore" });
     expect(await spec.exited).toBe(0);
     expect(cache()).toEqual(served);
     expect(caches().filter((name) => !kept.includes(name)).length).toBeLessThanOrEqual(1);
