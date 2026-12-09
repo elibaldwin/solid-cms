@@ -85,7 +85,7 @@ describe("PLAT-2: the asset library", () => {
     const script = new TextEncoder().encode("<script>alert(1)</script>");
     await expect(library.upload({ name: "page.html", data: script })).rejects.toThrow(UploadError);
     // Calling it an image doesn't make it one.
-    await expect(library.upload({ name: "photo.jpg", data: script })).rejects.toThrow(/can't be uploaded/);
+    await expect(library.upload({ name: "photo.jpg", data: script })).rejects.toThrow("This file isn't a valid JPG, so it can't be uploaded.");
     await expect(library.upload({ name: "empty.png", data: new Uint8Array() })).rejects.toThrow(/empty/);
     await expect(library.upload({ name: "big.pdf", data: new Uint8Array(3 * 1024 * 1024) })).rejects.toThrow(/larger than 2 MB/);
     expect(await ctx.cms.count("asset")).toBe(before);

@@ -33,7 +33,7 @@ test("PLAT-6: a page is made from a type and a template, at an address that foll
   await expect(dialog.getByRole("group", { name: "Post" })).toBeVisible();
   await expect(dialog.getByRole("radio")).toHaveCount(0);
   await dialog.getByRole("button", { name: "Create page" }).click();
-  await expect(dialog.getByRole("alert")).toContainText("Post: is required");
+  await expect(dialog.getByRole("alert")).toContainText("Post is required.");
 
   await dialog.getByLabel("Type", { exact: true }).selectOption("landingPage");
   await expect(dialog.getByRole("radio")).toHaveCount(2);
@@ -41,7 +41,7 @@ test("PLAT-6: a page is made from a type and a template, at an address that foll
   // An address that is taken is refused, with the reason.
   await dialog.getByLabel("Address", { exact: true }).fill("/about");
   await dialog.getByRole("button", { name: "Create page" }).click();
-  await expect(dialog.getByRole("alert")).toContainText("Path: is the address of another page");
+  await expect(dialog.getByRole("alert")).toContainText("Path is the address of another page.");
   await dialog.getByLabel("Address", { exact: true }).fill(first);
   await dialog.getByRole("button", { name: "Create page" }).click();
 

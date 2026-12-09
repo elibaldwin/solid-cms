@@ -2,7 +2,7 @@ import { applyOp, fixedOf, labelOf, type FieldMap, type Issue, type PropPath } f
 import { Button, Callout, Dialog, Field, Input, Select } from "@cms/ui";
 import { For, Loading, Show, createMemo, createStore, snapshot } from "solid-js";
 import { useEnv } from "../shell/env";
-import { typeLabel } from "../shell/labels";
+import { fieldProblem, typeLabel } from "../shell/labels";
 import type { FieldContext } from "../fields/FieldInput";
 import { WhereUsed } from "./UsageList";
 import { PropsPanel } from "../page-editor/PropsPanel";
@@ -92,7 +92,7 @@ export function NewPageDialog(props: { open: boolean; onClose: () => void; type?
         <Show when={state.issues.length > 0}>
           <Callout tone="danger" title="Couldn't create the page" role="alert">
             <ul class="cms-issues" aria-label="Problems">
-              <For each={state.issues}>{(issue) => <li>{`${issue.path ? `${labelOf(def()?.fields[issue.path], issue.path)}: ` : ""}${issue.message}`}</li>}</For>
+              <For each={state.issues}>{(issue) => <li>{fieldProblem(issue.path ? labelOf(def()?.fields[issue.path], issue.path) : "", issue.message)}</li>}</For>
             </ul>
           </Callout>
         </Show>
@@ -196,12 +196,12 @@ export function DeletePageDialog(props: { page: { id: string; title: string } | 
                 when={(loaded()?.usage.total ?? 0) > 0}
                 fallback={<p>{noun() === "page" ? "Nothing links to this page." : `Nothing references this ${noun()}.`} Deleting it removes its draft, what is published and its history, and can't be undone.</p>}
               >
-                <Callout tone="warning" title={noun() === "page" ? "This page is linked to" : `This ${noun()} is in use`} role="note">
+                <Callout tone="warning" title={noun() === "page" ? "This page is linked to" : `Other content references this ${noun()}`} role="note">
                   {noun() === "page"
                     ? "A page can't be deleted while other pages link to it. Remove these links first."
                     : noun() === "fragment"
-                      ? "A fragment can't be deleted while it's in use. Remove or detach it in these places first."
-                      : "This can't be deleted while it's in use. Remove it from these places first."}
+                      ? "A fragment can't be deleted while other content references it. Remove or detach it in these places first."
+                      : `This ${noun()} is still being referenced in other places. Remove those references before deleting.`}
                 </Callout>
                 <WhereUsed id={page().id} usage={loaded()!.usage} label="Referenced by" />
               </Show>
@@ -293,7 +293,7 @@ export function DuplicateDialog(props: { page: { id: string; type: string; title
         <Show when={state.issues.length > 0}>
           <Callout tone="danger" title={`Couldn't duplicate the ${props.noun ?? "page"}`} role="alert">
             <ul class="cms-issues" aria-label="Problems">
-              <For each={state.issues}>{(issue) => <li>{`${issue.path ? `${labelOf(fields()[issue.path], issue.path)}: ` : ""}${issue.message}`}</li>}</For>
+              <For each={state.issues}>{(issue) => <li>{fieldProblem(issue.path ? labelOf(fields()[issue.path], issue.path) : "", issue.message)}</li>}</For>
             </ul>
           </Callout>
         </Show>

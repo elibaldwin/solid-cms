@@ -137,14 +137,14 @@ export function BulkDeleteDialog(props: {
           <div class="cms-fields">
             <p>{done().deleted.length === 0 ? `Nothing was deleted.` : `Deleted ${done().deleted.length} ${noun(done().deleted.length)}.`}</p>
             <Show when={done().kept.length > 0}>
-              <Callout tone="warning" title={`${done().kept.length} ${done().kept.length === 1 ? "is" : "are"} still in use, so ${done().kept.length === 1 ? "it was" : "they were"} kept`} role="note">
+              <Callout tone="warning" title={`${done().kept.length} ${done().kept.length === 1 ? "is" : "are"} still referenced, so ${done().kept.length === 1 ? "it" : "they"} can't be deleted`} role="note">
                 Remove them from these places first.
               </Callout>
               <For each={done().kept}>
                 {(kept) => (
                   <section class="cms-fields" aria-label={kept.label}>
                     <p class="cms-table-primary">{kept.label}</p>
-                    <WhereUsed id={kept.id} usage={kept.usage} label={`Where “${kept.label}” is used`} />
+                    <WhereUsed id={kept.id} usage={kept.usage} label={`“${kept.label}” is referenced in/on:`} />
                   </section>
                 )}
               </For>

@@ -244,7 +244,7 @@ test.describe("fragments in the editor", () => {
     // In use, so it can't be deleted from under the page.
     await page.getByRole("button", { name: "Delete fragment…" }).click();
     const deleting = page.getByRole("dialog", { name: /^Delete/ });
-    await expect(deleting).toContainText("This fragment is in use");
+    await expect(deleting).toContainText("Other content references this fragment");
     await expect(deleting.getByRole("button", { name: "Delete fragment" })).toBeDisabled();
     await deleting.getByRole("button", { name: "Cancel" }).click();
   });

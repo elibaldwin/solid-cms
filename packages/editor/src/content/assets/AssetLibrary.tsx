@@ -5,6 +5,7 @@ import { For, Show, createEffect, createMemo, createSignal, createStore, onSettl
 import type { AssetRow, LoadedAsset } from "../../api";
 import { PageHead, PageHeader } from "../../shell/AppShell";
 import { useEnv } from "../../shell/env";
+import { fieldProblem } from "../../shell/labels";
 import { AssetBrowser } from "./AssetBrowser";
 import { WhereUsed } from "../UsageList";
 import { ConfirmDialog } from "../ConfirmDialog";
@@ -172,7 +173,7 @@ export function AssetDetail(props: { id: string }) {
                     </Button>
                     <ConfirmDialog open={deleting()} title={`Delete “${assetName(asset())}”?`} confirm="Delete asset" blocked={state.usage.total > 0} onConfirm={() => void remove()} onClose={() => setDeleting(false)}>
                       <Show when={state.usage.total > 0} fallback={<p>Nothing references this asset. Deleting it can't be undone.</p>}>
-                        <p>This asset is in use, so it can't be deleted yet. Remove it from these places first.</p>
+                        <p>This asset can't be deleted while other content references it. Remove the references in these places first.</p>
                         <WhereUsed id={asset().id} usage={state.usage} label="Referenced by" />
                       </Show>
                     </ConfirmDialog>
@@ -184,9 +185,9 @@ export function AssetDetail(props: { id: string }) {
               </div>
             </PageHead>
             <Show when={state.issues.length > 0}>
-              <Callout tone="danger" title="That didn't go through" role="alert">
+              <Callout tone="danger" title="Failed to save your changes" role="alert">
                 <ul class="cms-issues" aria-label="Problems">
-                  <For each={state.issues}>{(issue) => <li>{`${issue.path ? `${issue.path}: ` : ""}${issue.message}`}</li>}</For>
+                  <For each={state.issues}>{(issue) => <li>{fieldProblem(issue.path, issue.message)}</li>}</For>
                 </ul>
               </Callout>
             </Show>

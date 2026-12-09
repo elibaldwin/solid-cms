@@ -18,7 +18,7 @@ import { CommandPalette, ShortcutsDialog } from "../shell/CommandPalette";
 import { useEnv } from "../shell/env";
 import { actionOf, editorKeys, isTyping, keysOf, type KeyPress } from "../shell/keys";
 import { regionUrl, rememberPage } from "../shell/regions";
-import { componentLabel, describeIssue, slotLabel } from "../shell/labels";
+import { componentLabel, describeIssue, fieldProblem, slotLabel } from "../shell/labels";
 import { BlockToolbar } from "./BlockToolbar";
 import { Canvas } from "./Canvas";
 import { aboutUrl, blockMenu, pageCommands, pageMenu, type PageActions } from "./commands";
@@ -814,14 +814,14 @@ export function PageEditor(props: {
                               fallback={
                                 <Show when={said().where} fallback={issue.message}>
                                   <button type="button" class="cms-issue-link" onClick={() => goToField(issue.path)}>
-                                    {said().where}: {issue.message}
+                                    {fieldProblem(said().where, issue.message)}
                                   </button>
                                 </Show>
                               }
                             >
                               {(block) => (
                                 <button type="button" class="cms-issue-link" onClick={() => session.select(block())}>
-                                  {said().where}: {issue.message}
+                                  {fieldProblem(said().where, issue.message)}
                                 </button>
                               )}
                             </Show>

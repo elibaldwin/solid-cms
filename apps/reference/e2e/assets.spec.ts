@@ -145,7 +145,7 @@ test("PLAT-2 and PLAT-3: an asset field picks from the library, the page shows r
   // The delete dialog says where, and doesn't offer to go ahead (USED-2).
   await page.getByRole("button", { name: "Delete" }).click();
   const deleting = page.getByRole("dialog", { name: "Delete “Lighthouse.jpeg”?" });
-  await expect(deleting).toContainText("This asset is in use, so it can't be deleted yet.");
+  await expect(deleting).toContainText("This asset can't be deleted while other content references it.");
   await expect(deleting.getByRole("listitem")).toHaveText(["Asset lab · Landing page › a block (draft)"]);
   await expect(deleting.getByRole("button", { name: "Delete asset" })).toBeDisabled();
   await deleting.getByRole("button", { name: "Cancel" }).click();

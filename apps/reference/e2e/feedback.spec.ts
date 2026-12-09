@@ -7,8 +7,8 @@ const toasts = (page: import("@playwright/test").Page) => page.getByRole("region
 test("UI-9: a form's problems are listed, each a link to its field, and a save is confirmed by a toast", async ({ page }) => {
   await page.goto("/admin/content/category/new");
   await page.getByRole("button", { name: "Create" }).click();
-  const summary = page.getByRole("alert").filter({ hasText: "That didn't go through" });
-  const nameProblem = summary.getByRole("button", { name: /Name: is required/ });
+  const summary = page.getByRole("alert").filter({ hasText: "Failed to save your changes" });
+  const nameProblem = summary.getByRole("button", { name: /Name is required\./ });
   await expect(nameProblem).toBeVisible();
   // The same problem is shown beside the field.
   await expect(page.locator('[data-field-path="name"]').getByRole("note")).toHaveText("is required");
@@ -35,7 +35,7 @@ test("UI-9: on the canvas, a problem with a page field leads to the Page tab and
   await page.getByRole("tab", { name: "Page" }).click();
   await page.getByLabel("Title", { exact: true }).fill("");
   await page.getByRole("button", { name: "Save draft" }).click();
-  const problem = page.getByRole("list", { name: "Problems" }).getByRole("button", { name: /Title: is required/ });
+  const problem = page.getByRole("list", { name: "Problems" }).getByRole("button", { name: /Title is required\./ });
   await expect(problem).toBeVisible();
   // From anywhere in the editor, the problem leads to its field.
   await page.getByRole("tab", { name: "Outline" }).click();

@@ -47,8 +47,7 @@ export function DiscardDialog(props: { open: boolean; entry: string; noun: strin
   return (
     <ConfirmDialog open={props.open} title="Discard unpublished changes?" confirm="Discard draft" onConfirm={props.onConfirm} onClose={props.onClose}>
       <p>
-        You'll lose every change made since this {props.noun} was last published{props.publishedAt ? ` on ${showWhen(props.publishedAt)}` : ""}. The {props.noun} reverts to its
-        published version.
+        This removes every change made since this {props.noun} was last published{props.publishedAt ? ` on ${showWhen(props.publishedAt)}` : ""}.
       </p>
       <Show when={publishes().length > 0}>
         <Callout tone="warning" title={publishes().length === 1 ? "This also cancels its scheduled publish" : "This also cancels its scheduled publishes"} role="note">
@@ -81,8 +80,8 @@ export function UnpublishDialog(props: { open: boolean; entry: string; title: st
   return (
     <ConfirmDialog open={props.open} title={props.title} confirm="Unpublish" blocked={used() === null || inUse()} onConfirm={props.onConfirm} onClose={props.onClose}>
       <Show when={inUse()} fallback={props.children}>
-        <Callout tone="warning" title={`This ${props.noun} is in use`} role="note">
-          Published content uses it, so it can't be unpublished yet. Remove it from these places first.
+        <Callout tone="warning" title={`Other content references this ${props.noun}`} role="note">
+          This {props.noun} is still being referenced in other places. Remove those references before unpublishing.
         </Callout>
         <WhereUsed id={props.entry} usage={used()!} label="Referenced by" />
       </Show>

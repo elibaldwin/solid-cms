@@ -100,7 +100,7 @@ test("styles are validated: tokens, breakpoints, states, property names and raw 
   expect(validateBlocks(make(), bad).map((issue) => `${issue.path} ${issue.message}`)).toEqual([
     'blocks/x/styles/base/color uses unknown token "color.nope"',
     "blocks/x/styles/base/Bad Prop is not a CSS property name",
-    "blocks/x/styles/base/width is not a valid raw value",
+    "blocks/x/styles/base/width isn't a valid CSS value",
     'blocks/x/styles/xl uses unknown breakpoint "xl"',
     'blocks/x/styles/:visited uses unknown state "visited"',
   ]);

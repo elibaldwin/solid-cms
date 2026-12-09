@@ -96,8 +96,8 @@ test("BULK-2 and BULK-3: one something else uses is kept, and said with what use
   await page.getByRole("dialog", { name: "Delete 2 authors?" }).getByRole("button", { name: "Delete 2 authors" }).click();
   const done = page.getByRole("dialog", { name: "Deleted" });
   await expect(done).toContainText("Deleted 1 author.");
-  await expect(done.getByRole("note")).toContainText("1 is still in use, so it was kept");
-  await expect(done.getByRole("list", { name: `Where “Pantry ${run} used” is used` }).getByRole("listitem")).toContainText(`Jar ${run}`);
+  await expect(done.getByRole("note")).toContainText("1 is still referenced, so it can't be deleted");
+  await expect(done.getByRole("list", { name: `“Pantry ${run} used” is referenced in/on:` }).getByRole("listitem")).toContainText(`Jar ${run}`);
   await done.getByRole("button", { name: "Done" }).click();
   await expect(rows(page)).toHaveCount(1);
   // Once the action is done, nothing stays selected, what was kept included (SEL-2).

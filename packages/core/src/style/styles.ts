@@ -309,7 +309,7 @@ export function validateStyles(config: Config, styles: unknown, path: string): I
       else if (typeof value !== "object" || value === null) issues.push({ path: where, message: "must be a token or a raw value" });
       else if ("token" in value) {
         if (checkTokens && !(value.token in config.tokens)) issues.push({ path: where, message: `uses unknown token "${value.token}"` });
-      } else if (typeof value.raw !== "string" || value.raw === "" || UNSAFE.test(value.raw)) issues.push({ path: where, message: "is not a valid raw value" });
+      } else if (typeof value.raw !== "string" || value.raw === "" || UNSAFE.test(value.raw)) issues.push({ path: where, message: "isn't a valid CSS value" });
     }
   }
   return issues;

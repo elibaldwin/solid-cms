@@ -325,8 +325,8 @@ test("SEL-3: assets are deleted several at once; one in use is kept with what us
   await dialog.getByRole("button", { name: "Delete 2 assets" }).click();
   const done = page.getByRole("dialog", { name: "Deleted" });
   await expect(done).toContainText("Deleted 1 asset.");
-  await expect(done.getByRole("note")).toContainText("1 is still in use, so it was kept");
-  await expect(done.getByRole("list", { name: "Where “A blue mug” is used" }).getByRole("listitem")).not.toHaveCount(0);
+  await expect(done.getByRole("note")).toContainText("1 is still referenced, so it can't be deleted");
+  await expect(done.getByRole("list", { name: "“A blue mug” is referenced in/on:" }).getByRole("listitem")).not.toHaveCount(0);
   await done.getByRole("button", { name: "Done" }).click();
   await expect(card).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Open A blue mug" })).toBeVisible();

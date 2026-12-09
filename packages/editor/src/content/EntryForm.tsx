@@ -14,7 +14,7 @@ import { HistoryTable } from "./HistoryTable";
 import { PublishDialog } from "./PublishDialog";
 import { PageHead, PageHeader } from "../shell/AppShell";
 import { useEnv } from "../shell/env";
-import { describeIssue, typeLabel } from "../shell/labels";
+import { describeIssue, fieldProblem, typeLabel } from "../shell/labels";
 import type { FieldContext } from "../fields/FieldInput";
 import { PropsPanel } from "../page-editor/PropsPanel";
 import { ScheduleDialog } from "./ScheduleDialog";
@@ -220,7 +220,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
   };
   const said = (issue: Issue) => {
     const where = describeIssue(env.config, props.type, issue, () => "").where;
-    return `${where ? `${where}: ` : ""}${issue.message}`;
+    return fieldProblem(where, issue.message);
   };
 
   return (
@@ -318,7 +318,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
           </Callout>
         </Show>
         <Show when={state.issues.length > 0}>
-          <Callout tone="danger" title="That didn't go through" role="alert">
+          <Callout tone="danger" title="Failed to save your changes" role="alert">
             <ul class="cms-issues" aria-label="Problems">
               <For each={state.issues}>
                 {(issue) => (

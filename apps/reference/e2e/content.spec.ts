@@ -110,7 +110,7 @@ test("EDIT-11 and DATA-3: a form made from the schema creates, validates, publis
   await expect(usage).not.toContainText("prod-");
   await page.getByRole("button", { name: "Delete" }).click();
   const deleting = page.getByRole("dialog", { name: "Delete “Travel”?" });
-  await expect(deleting).toContainText("This category is in use");
+  await expect(deleting).toContainText("Other content references this category");
   await expect(deleting.getByRole("button", { name: "Delete category" })).toBeDisabled();
   await deleting.getByRole("button", { name: "Cancel" }).click();
 

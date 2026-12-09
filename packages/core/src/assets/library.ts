@@ -41,6 +41,7 @@ const IMAGE_EXTENSIONS: Record<string, string> = {
   "image/tiff": "tiff",
   "image/svg+xml": "svg",
 };
+const IMAGE_NAMES = new Set(Object.values(IMAGE_EXTENSIONS));
 const FORMAT_MIMES: Record<string, string> = { webp: "image/webp", avif: "image/avif", jpeg: "image/jpeg", png: "image/png" };
 /** What an editor may change about an asset. Its file, type and size are facts about the upload. */
 const EDITABLE = ["alt", "credit", "license", "folder", "focalX", "focalY", "filename"] as const;
@@ -235,6 +236,7 @@ export function createAssetLibrary(options: {
       const named = dot > 0 ? file.name.slice(dot + 1).toLowerCase() : "";
       const extension = image ? IMAGE_EXTENSIONS[image.mime] : named in UPLOAD_TYPES ? named : undefined;
       const mime = image ? image.mime : UPLOAD_TYPES[named];
+      if (!image && (IMAGE_NAMES.has(named) || named === "jpeg")) throw new UploadError(`This file isn't a valid ${named.toUpperCase()}, so it can't be uploaded.`);
       if (!extension || !mime) throw new UploadError(`${named ? `.${named} files` : "Files of this kind"} can't be uploaded. Images, PDF, CSV, MP4, WebM, MP3, WOFF2 and Word documents can.`);
       if (extension === "docx" && !ZIP_SIGNATURE.every((byte, at) => file.data[at] === byte)) throw new UploadError("This file isn't a Word document.");
 

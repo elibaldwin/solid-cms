@@ -407,7 +407,7 @@ test.describe("editing the sandbox page", () => {
     await page.getByRole("button", { name: "Save draft" }).click();
     await expect(page.getByRole("status")).toHaveText("Not saved");
     // The problem is named in the editor's own words, and leads to the block.
-    await expect(page.getByRole("list", { name: "Problems" })).toHaveText("Hero › Title: is required");
+    await expect(page.getByRole("list", { name: "Problems" })).toHaveText("Hero › Title is required.");
   });
 
   test("EXT-1: a plugin's input replaces the default one for the fields it claims", async ({ page }) => {

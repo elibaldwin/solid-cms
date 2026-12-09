@@ -1,4 +1,5 @@
-import { FRAGMENT_TYPE, fieldsOf, humanize, labelOf, type AnyField, type CmsConfig, type Issue } from "@cms/core";
+import { FRAGMENT_TYPE, fieldsOf, humanize, labelOf, sectionOf, type AnyField, type CmsConfig, type Issue } from "@cms/core";
+import { STYLE_SECTION_TITLES, STYLE_STATE_LABELS } from "../page-editor/style/titles";
 
 export const fieldLabel = (name: string, field: AnyField | undefined) => labelOf(field, name);
 export const typeLabel = (config: CmsConfig, name: string) => labelOf(config.types.get(name), name);
@@ -45,6 +46,18 @@ export function usagePlace(config: CmsConfig, usage: { type: string; path: strin
   return fieldPath(config.types.get(usage.type)?.fields, path.replaceAll("/", "."));
 }
 
+/** A stored style's place in the Style tab's words: "Style › Custom CSS › md › Hover › --q". */
+function styleWhere(condition: string, property: string): string {
+  const [breakpoint = "", state = ""] = (condition === "base" ? "" : condition).split(":");
+  return ["Style", STYLE_SECTION_TITLES[sectionOf(property)], breakpoint, STYLE_STATE_LABELS[state] ?? state, property].filter(Boolean).join(" › ");
+}
+
+/** A field's label and its problem as one sentence: "Name is required." (round 4, s02). */
+export function fieldProblem(where: string, message: string): string {
+  if (!where) return message;
+  return /[.?!:]$/.test(message) ? `${where} ${message}` : `${where} ${message}.`;
+}
+
 /**
  * A validation issue as a person would say it: the block or page field it is about, in the editor's own labels,
  * never the stored path. Also returns the block to select, when the issue is inside one.
@@ -53,7 +66,8 @@ export function describeIssue(config: CmsConfig, type: string, issue: Issue, blo
   const inBlock = /^blocks\/([^/]+)\/?(.*)$/.exec(issue.path);
   if (inBlock) {
     const name = blockType(inBlock[1]!);
-    const within = fieldPath(config.components.get(name)?.props, inBlock[2] ?? "");
+    const style = /^styles\/([^/]*)\/(.+)$/.exec(inBlock[2] ?? "");
+    const within = style ? styleWhere(style[1]!, style[2]!) : fieldPath(config.components.get(name)?.props, inBlock[2] ?? "");
     return { where: [componentLabel(config, name), within].filter(Boolean).join(" › "), block: inBlock[1]! };
   }
   return { where: fieldPath(config.types.get(type)?.fields, issue.path) };

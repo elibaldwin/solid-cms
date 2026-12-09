@@ -6,21 +6,11 @@ import { For, Show, createEffect, createSignal, createStore } from "solid-js";
 import type { Breakpoint } from "../viewport";
 import { AllStyles } from "./AllStyles";
 import { StyleProvider, type StyleContext } from "./context";
+import { STYLE_SECTION_TITLES } from "./titles";
 import { anySet, changesFor, conditionOf, overriddenAt, resolveStyle, type Scope } from "./model";
 import { BackgroundSection, BorderSection, CustomSection, EffectsSection, LayoutSection, PositionSection, SizeSection, SpacingSection, TypographySection, VisibilitySection } from "./sections";
 
-const TITLES: Record<StyleSection, string> = {
-  layout: "Layout",
-  size: "Size",
-  spacing: "Spacing",
-  position: "Position",
-  typography: "Typography",
-  background: "Background",
-  border: "Border",
-  effects: "Effects",
-  visibility: "Visibility",
-  custom: "Custom CSS",
-};
+const TITLES = STYLE_SECTION_TITLES;
 /** The states the panel offers. "focus" is still compiled for content that has it, but new work uses focus-visible. */
 const STATES = [
   { value: "", label: "Default" },

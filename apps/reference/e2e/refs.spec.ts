@@ -87,7 +87,7 @@ test("USED-2 and WORDS-1: the dialogs that refuse a delete or an unpublish list 
   await page.goto("/admin/content/product/prod-mug");
   await page.getByRole("button", { name: "Delete" }).click();
   const deleting = page.getByRole("dialog", { name: "Delete “Mug”?" });
-  await expect(deleting.getByRole("note")).toContainText("This product is in use");
+  await expect(deleting.getByRole("note")).toContainText("Other content references this product");
   await expect(deleting.getByRole("list", { name: "Referenced by" })).toBeVisible();
   await expect(deleting.getByRole("link", { name: "Products (2)", exact: true })).toBeVisible();
   await expect(deleting.getByRole("button", { name: "Delete product" })).toBeDisabled();
@@ -95,7 +95,7 @@ test("USED-2 and WORDS-1: the dialogs that refuse a delete or an unpublish list 
 
   await page.getByRole("button", { name: "Unpublish" }).click();
   const unpublishing = page.getByRole("dialog", { name: "Unpublish “Mug”?" });
-  await expect(unpublishing.getByRole("note")).toContainText("Published content uses it, so it can't be unpublished yet.");
+  await expect(unpublishing.getByRole("note")).toContainText("This product is still being referenced in other places. Remove those references before unpublishing.");
   await expect(unpublishing.getByRole("link", { name: /^Landing pages \(\d+\)$/ })).toBeVisible();
   await expect(unpublishing.getByRole("button", { name: "Unpublish" })).toBeDisabled();
   await unpublishing.getByRole("button", { name: "Cancel" }).click();
