@@ -1,5 +1,5 @@
 /*
- * LOAD-1, LOAD-3, LOAD-4 (ChartLoad.tsx): a chart in a frame keeps the height its content gives until it has drawn,
+ * CLOAD-1, CLOAD-3, CLOAD-4 (ChartLoad.tsx): a chart in a frame keeps the height its content gives until it has drawn,
  * showing a skeleton as live's (flourish-live.module.css: a pale ground with a lighter band passing across, in the
  * site's two lightest greys), then takes the chart's own height. One that can't be drawn keeps the height and says so.
  * Without script none of this shows: the noscript's picture or table stands at its own height.

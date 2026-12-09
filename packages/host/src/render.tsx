@@ -76,7 +76,7 @@ export interface SiteRendererOptions<Globals> {
   meta?(result: PageResult<Globals>, request: { origin: string; query?: URLSearchParams }): PageHead;
   /**
    * Values the server reads for the editor's preview each time it serves the preview's document, which is drawn in the
-   * browser: what a published page's markup carries from the server (a chart's public key, LOAD-6). The preview reads
+   * browser: what a published page's markup carries from the server (a chart's public key, CLOAD-6). The preview reads
    * one with `previewValue(name)` from `@cms/solid/edit`. A value left undefined isn't written.
    */
   previewValues?(): Readonly<Record<string, string | undefined>>;

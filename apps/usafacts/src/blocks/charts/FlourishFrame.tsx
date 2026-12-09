@@ -8,8 +8,8 @@ import { flourishHeight, startFrame } from "./frame";
 
 /**
  * A Flourish visualisation or story through Flourish's public embed (CHART-6), which needs no key: framed as it nears the
- * viewport, in the box the content declares with a skeleton in it (LOAD-1), then at the height the chart says it needs.
- * One that doesn't answer says so, with a way to try again (LOAD-3); without script, the wrapper's image (LOAD-4).
+ * viewport, in the box the content declares with a skeleton in it (CLOAD-1), then at the height the chart says it needs.
+ * One that doesn't answer says so, with a way to try again (CLOAD-3); without script, the wrapper's image (CLOAD-4).
  * `started` frames it at once and doesn't follow its height, for a part of the page that isn't an island (the viz lab's
  * banner).
  */

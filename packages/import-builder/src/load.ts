@@ -69,11 +69,11 @@ export interface LoadOptions {
   fill?: TransformContext["fill"];
   /** Components replaced by the blocks they hold (ImportConfig's unwrap). */
   unwrap?: import("./config").ImportConfig["unwrap"];
-  /** MODEL-2, MODEL-3: models left out by name, with why (ImportConfig's leaveOut). */
+  /** UMODEL-2, UMODEL-3: models left out by name, with why (ImportConfig's leaveOut). */
   leaveOut?: import("./config").ImportConfig["leaveOut"];
-  /** MODEL-6: models whose entries are discarded, with why (ImportConfig's discard). */
+  /** UMODEL-6: models whose entries are discarded, with why (ImportConfig's discard). */
   discard?: import("./config").ImportConfig["discard"];
-  /** MODEL-4: layout regions filled from a model's entry (ImportConfig's regions). */
+  /** UMODEL-4: layout regions filled from a model's entry (ImportConfig's regions). */
   regions?: import("./config").ImportConfig["regions"];
   /** IMP-7, IMP-8: entries merged into one, and entries nothing refers to left out (ImportConfig's merge and dropUnreferenced). */
   merge?: import("./config").ImportConfig["merge"];
@@ -225,7 +225,7 @@ async function* everyEntryOf(source: ExportSource, model: string): AsyncGenerato
 }
 
 /**
- * MODEL-5: the pictures Builder's editor made of entries (an entry's `screenshot`, the editor's own and not content),
+ * UMODEL-5: the pictures Builder's editor made of entries (an entry's `screenshot`, the editor's own and not content),
  * and the asset ids the content names anywhere else.
  */
 async function editorThumbnails(source: ExportSource, models: readonly BuilderModel[]): Promise<{ shots: Set<string>; named: Set<string> }> {
@@ -276,7 +276,7 @@ async function loadAssets(options: LoadOptions, source: ExportSource, report: Lo
   };
   add(files, manifest);
   for (const more of options.assets.more ?? []) if (await more.has("assets/download-manifest.json")) add(more, JSON.parse(await more.text("assets/download-manifest.json")) as Record<string, Download>);
-  // MODEL-5: an entry's editor thumbnail isn't an asset, nor a file with the same bytes that content doesn't name. One
+  // UMODEL-5: an entry's editor thumbnail isn't an asset, nor a file with the same bytes that content doesn't name. One
   // the content does name is kept, whatever it shows. Those already in the library go, unless something uses them.
   const bytesOf = async (asset: string) => {
     const at = downloads.get(asset);
@@ -364,12 +364,12 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   const leftOut = (key: string, about: string, names: readonly string[], sample: (name: string) => string) => {
     if (names.length > 0) report.issues[key] = { kind: "unmapped", about, count: names.reduce((sum, name) => sum + countOf(name), 0), samples: names.slice(0, 10).map(sample) };
   };
-  // MODEL-2, MODEL-3: a model left out by name holds no entry, or the load stops before it writes anything.
+  // UMODEL-2, UMODEL-3: a model left out by name holds no entry, or the load stops before it writes anything.
   const leaveOut = options.leaveOut ?? {};
   const held = Object.keys(leaveOut).filter((name) => countOf(name) > 0);
   if (held.length > 0) throw new Error(`The export holds entries of ${held.map((name) => `"${name}" (${countOf(name)})`).join(", ")}, which import.config.ts leaves out (${held.map((name) => leaveOut[name]).join("; ")}). Give the model a type, or take it out of leaveOut, then load again.`);
   if (Object.keys(leaveOut).length > 0) report.issues["schema.left-out"] = { kind: "unmapped", about: "models left out by import.config.ts, with why", count: 0, samples: Object.entries(leaveOut).map(([name, why]) => `${name}: ${why}`) };
-  // MODEL-6: a model discarded by name: its entries aren't loaded, and references to them are dropped.
+  // UMODEL-6: a model discarded by name: its entries aren't loaded, and references to them are dropped.
   const discard = options.discard ?? {};
   const discardedModels = new Set(Object.keys(discard));
   if (discardedModels.size > 0) report.issues["schema.discarded"] = { kind: "unmapped", about: "entries of models import.config.ts discards, with why, not loaded", count: [...discardedModels].reduce((sum, name) => sum + countOf(name), 0), samples: Object.entries(discard).map(([name, why]) => `${name} (${countOf(name)} entries): ${why}`) };
@@ -772,7 +772,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
     else counts.unchanged++;
   }
 
-  // MODEL-4: each region from its model's entry, as one fragment the import owns. A region made empty, or holding what
+  // UMODEL-4: each region from its model's entry, as one fragment the import owns. A region made empty, or holding what
   // this import would write, is taken over; one edited in the CMS since is kept and said.
   for (const [name, from] of Object.entries(options.regions ?? {})) {
     const region = config.regions.get(name);

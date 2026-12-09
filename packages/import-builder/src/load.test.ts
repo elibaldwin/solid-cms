@@ -275,7 +275,7 @@ test("MAP-6: with --dangling=stub, a reference to an entry the export doesn't ha
   // A database of its own and the whole schema: slow when verify runs every suite on the server at once.
 }, 30_000);
 
-test("MODEL-5: an entry's editor thumbnail isn't an asset, nor a file of its bytes that nothing names; the report counts both", async () => {
+test("UMODEL-5: an entry's editor thumbnail isn't an asset, nor a file of its bytes that nothing names; the report counts both", async () => {
   const fresh = await createTestDb({ template: schema });
   try {
     const other = createCms({ config, db: fresh });
@@ -291,7 +291,7 @@ test("MODEL-5: an entry's editor thumbnail isn't an asset, nor a file of its byt
   }
 });
 
-test("MODEL-6: a discarded model's entries aren't loaded, and a reference to one is dropped and counted", async () => {
+test("UMODEL-6: a discarded model's entries aren't loaded, and a reference to one is dropped and counted", async () => {
   const fresh = await createTestDb({ template: schema });
   try {
     const other = createCms({ config, db: fresh });
@@ -352,13 +352,13 @@ test("UNIQUE-1: a value a unique field holds in two entries is loaded as Builder
   }
 });
 
-test("MODEL-2, MODEL-3: a model left out by name is listed with why, and one holding entries stops the load", async () => {
+test("UMODEL-2, UMODEL-3: a model left out by name is listed with why, and one holding entries stops the load", async () => {
   const listed = await load(source, { cms, mapping, analysis, index, state, models: ["theme-color"], leaveOut: { "empty-model": "nothing reads it" } });
   expect(listed.issues["schema.left-out"]?.samples).toEqual(["empty-model: nothing reads it"]);
   expect(load(source, { cms, mapping, analysis, index, state, leaveOut: { station: "a test" } })).rejects.toThrow('The export holds entries of "station" (1)');
 });
 
-test("MODEL-4: a region is filled from its model's entry through its component's fields, and kept once edited in the CMS", async () => {
+test("UMODEL-4: a region is filled from its model's entry through its component's fields, and kept once edited in the CMS", async () => {
   const hill = { name: "HillBanner", mode: "static" as const, props: { name: f.text(), elevation: f.number() }, slots: {}, impl: null };
   const module = (await import(join(app, "src/generated/config.ts"))) as Record<string, never>;
   const withRegion = defineConfig({ components: [...(module.components as unknown as readonly never[]), hill], types: module.types, pages: module.pages, tokens: module.tokens, richText: { highlightThemes: module.highlightThemes }, layout: { regions: { banner: region({ label: "Site banner", component: hill }) } } });

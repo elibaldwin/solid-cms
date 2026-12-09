@@ -1,5 +1,5 @@
 /*
- * A chart in another site's frame (CHART-5, CHART-6): the frame loads unseen in the box load.css keeps (LOAD-1), and
+ * A chart in another site's frame (CHART-5, CHART-6): the frame loads unseen in the box load.css keeps (CLOAD-1), and
  * once the chart has said its height, or loaded, it takes the box's place at that height.
  */
 .uf-embed-frame {

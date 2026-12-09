@@ -84,7 +84,7 @@ test("SHELL-4: a viz lab page has its own banner and byline, and brand content i
   await expect(page.locator(".uf-published")).toContainText("by the USAFacts team");
 });
 
-test("CHART-9, LOAD-1: a Datawrapper chart is framed from Datawrapper's host and takes the height it says; until it says, a skeleton holds its box and its image isn't drawn; the stored code never runs", async ({ page }) => {
+test("CHART-9, CLOAD-1: a Datawrapper chart is framed from Datawrapper's host and takes the height it says; until it says, a skeleton holds its box and its image isn't drawn; the stored code never runs", async ({ page }) => {
   const requests = await standIns(page);
   await page.goto(PATH);
   const charts = page.locator('.uf-embed[data-kind="datawrapper"]');
@@ -109,7 +109,7 @@ test("CHART-9, LOAD-1: a Datawrapper chart is framed from Datawrapper's host and
   expect(requests.map((request) => request.split("/")[0]).filter((host) => !allowed.has(host!))).toEqual([]);
 });
 
-test("CHART-5, CHART-6, LOAD-4: without script, a Datawrapper chart shows its image, and a Flourish chart with no picture shows nothing", async ({ browser }) => {
+test("CHART-5, CHART-6, CLOAD-4: without script, a Datawrapper chart shows its image, and a Flourish chart with no picture shows nothing", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL: test.info().project.use.baseURL! });
   const page = await context.newPage();
   await standIns(page);

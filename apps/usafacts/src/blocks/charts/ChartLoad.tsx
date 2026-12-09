@@ -3,7 +3,7 @@ import { isServer } from "@solidjs/web";
 import { NoHydration, Show, untrack } from "solid-js";
 
 /**
- * What a chart in a frame shows besides itself, for every kind (LOAD-1, LOAD-3, LOAD-4). Its box carries the class
+ * What a chart in a frame shows besides itself, for every kind (CLOAD-1, CLOAD-3, CLOAD-4). Its box carries the class
  * `uf-chart-box` and the state the chart has reached (`data-state`); the styles in load.css show one of these:
  * - until it has drawn, a skeleton at the height the content gives, as live's;
  * - when it can't be drawn, one line saying so, with a button to try again when that could help. A chart in a card

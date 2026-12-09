@@ -129,14 +129,14 @@ export function entries(): Record<string, unknown[]> {
       // SAFE-12: a JSON field that holds a reference.
       entry(4, "question", { title: "Do rivers rise in spring?", topic: ref("topic", IDS.topicRivers), seeAlso: ref("topic", IDS.topicRain), legacyNote: "kept from an old schema" }),
     ],
-    // MODEL-5: the entry's editor thumbnail, which nothing in its content names.
+    // UMODEL-5: the entry's editor thumbnail, which nothing in its content names.
     station: [{ ...entry(5, "station", { name: { "@type": "@builder.io/core:LocalizedValue", Default: "Hilltop" }, elevation: 412, photo: asset(ASSETS.ok) }), screenshot: asset(ASSETS.thumbnail) }],
     "answer-page": [
       page(6, "answer-page", "/answers/rain-on-the-hill", {
         title: "Rain on the hill",
         // A stale snapshot, with a reference nested inside it: neither is the entry's own.
         question: ref("question", IDS.question, { data: { title: "An old title", topic: ref("topic", IDS.topicRivers) } }),
-        // A reference's snapshot carries the station's editor thumbnail with it (MODEL-5).
+        // A reference's snapshot carries the station's editor thumbnail with it (UMODEL-5).
         station: ref("station", IDS.station, { screenshot: asset(ASSETS.thumbnail) }),
         url: "/answers/rain-on-the-hill",
         blocks: [
@@ -224,7 +224,7 @@ export const EXPECTED = {
   unregistered: { LegacyBanner: 1 },
   assetUrls: 4,
   assetsNotInManifest: 1,
-  // The hill chart, and an editor thumbnail with its copy (MODEL-5).
+  // The hill chart, and an editor thumbnail with its copy (UMODEL-5).
   downloads: { downloaded: 3, notFound: 1, errors: 1 },
   remoteImages: 1,
   inlineColors: 4,
@@ -250,7 +250,7 @@ export async function writeFixtureExport(dir: string, options: { assets?: string
     [asset(ASSETS.ok)]: { url: asset(ASSETS.ok), file: `${SPACE}_${ASSETS.ok}.png`, contentType: "image/png", bytes: 68, status: 200 },
     [asset(ASSETS.gone)]: { url: asset(ASSETS.gone), file: null, contentType: null, bytes: 0, status: 404 },
     [asset(ASSETS.failed)]: { url: asset(ASSETS.failed), file: null, contentType: null, bytes: 0, status: "error" },
-    // MODEL-5: an editor thumbnail, and a file of the same bytes that no entry names.
+    // UMODEL-5: an editor thumbnail, and a file of the same bytes that no entry names.
     [asset(ASSETS.thumbnail)]: { url: asset(ASSETS.thumbnail), file: `${SPACE}_${ASSETS.thumbnail}.jpg`, contentType: "image/jpeg", bytes: 9, status: 200 },
     [asset(ASSETS.thumbnailCopy)]: { url: asset(ASSETS.thumbnailCopy), file: `${SPACE}_${ASSETS.thumbnailCopy}.jpg`, contentType: "image/jpeg", bytes: 9, status: 200 },
   };

@@ -43,23 +43,23 @@ const NONE_YET = "offered as in Builder; no page uses one yet";
 export default {
   // LINK-3: the site's hosts, and Builder's preview hosts, whose links an editor left by mistake.
   site: { hosts: ["usafacts.org", "www.usafacts.org"], previewHosts: ["builder.usafacts.org", "builder.qa.usafacts.org"], redirects: "redirects.csv" },
-  // SEO-1, MODEL-1: models that are only a group of fields, kept as an object on the page types (live's
+  // SEO-1, UMODEL-1: models that are only a group of fields, kept as an object on the page types (live's
   // PageCardDataSchema, "formerly AnswerCardDataSchema", is the answer page's answerCard).
   fieldGroups: ["seo-metadata", "answer-card"],
-  // MODEL-2: models with no entries that nothing here draws. An export that holds an entry of one stops the import.
+  // UMODEL-2: models with no entries that nothing here draws. An export that holds an entry of one stops the import.
   leaveOut: {
     banner: "live's sticky banner (sticky-banner.tsx); none is published and this site doesn't draw one",
     "search-experience-contact": "the partner contact box on live's search page; its model has no fields, so live shows its built-in text",
     "page-tags": "nothing in live's source or its Builder plugin reads it; a page's tags come from its category",
     "insights-dashboard": "nothing in live's source or its Builder plugin names it",
   },
-  // MODEL-6: the scale process's templates, out of scope: discarded, and every reference to one dropped.
+  // UMODEL-6: the scale process's templates, out of scope: discarded, and every reference to one dropped.
   discard: {
     "scale-content-template": "the scale process's templates, which only its own editor preview drew; the owner discards them for now",
     // AUDIT-4: Builder's own default model; its one entry (a test page holding the only Counter block) isn't the site's.
     page: "Builder's default page model, which the site doesn't route to; its one entry is a test page",
   },
-  // MODEL-4: the header and footer models fill the layout's regions, as their one entry each has them (SHELL-1).
+  // UMODEL-4: the header and footer models fill the layout's regions, as their one entry each has them (SHELL-1).
   regions: {
     header: {
       model: "header",

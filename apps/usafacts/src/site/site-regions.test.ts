@@ -4,7 +4,7 @@ import { paragraphsOf } from "./index";
 
 const { header: fromHeader, footer: fromFooter } = config.regions;
 
-test("SHELL-1, MODEL-4: the header and footer regions are filled from the export's header and footer entries", () => {
+test("SHELL-1, UMODEL-4: the header and footer regions are filled from the export's header and footer entries", () => {
   const header = fromHeader.props({
     newsletterText: "Facts, weekly.",
     primaryMenuItemsDesktop: [{ title: "Rivers", url: "/rivers/" }],

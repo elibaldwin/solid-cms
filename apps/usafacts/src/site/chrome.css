@@ -48,7 +48,7 @@ html:has(.uf-viz-banner[data-grey]) .uf-header:not([data-viz-away]) {
   margin: 0;
   padding: 0;
 }
-/* LINK-1: the header's rules are for its own links; a link in a rich text the header or the phone menu draws keeps the
+/* SLINK-1: the header's rules are for its own links; a link in a rich text the header or the phone menu draws keeps the
    rich text's look, at rest, under the pointer, with focus and while pressed. */
 .uf-header a:not(:is(.uf-rich-text, .cms-rich-text) a) {
   text-decoration: none;

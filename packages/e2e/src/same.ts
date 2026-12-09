@@ -12,7 +12,7 @@ export interface Drawn {
   /** How many of the site's fallback marks are drawn. */
   marks: number;
   /**
-   * How many of each thing the site names are drawn: its charts drawn, waiting and failed, say (LOAD-7). The links a
+   * How many of each thing the site names are drawn: its charts drawn, waiting and failed, say (CLOAD-7). The links a
    * reader can see are always counted, so a fold open in one and closed in the other differs (SAME-4).
    */
   counts: Record<string, number>;
@@ -105,7 +105,7 @@ export function compareDrawn(page: Drawn, preview: Drawn): DrawnDifference[] {
  * Opens a page in the page editor and on its own (its published address, as wide as the preview draws it), and
  * compares what the two draw (SAME-3). `root` is what is compared: the body where the preview draws the site's layout
  * around the page, else the element the page's blocks are drawn in. `counts` names what else is counted on both sides,
- * and `settle` runs on each before it is read: bringing each chart into view and waiting until it has drawn (LOAD-7).
+ * and `settle` runs on each before it is read: bringing each chart into view and waiting until it has drawn (CLOAD-7).
  */
 export async function previewAgainstPage(
   page: Page,

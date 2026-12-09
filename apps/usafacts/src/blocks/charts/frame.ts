@@ -4,7 +4,7 @@ const DRAW_MS = 15_000;
 /**
  * Starts an embed's frame with the page, as live's are (SLIDE-2), once its box is drawn (SLIDE-3), and follows the heights its own page sends. Until then
  * the box keeps the height the content declares. A frame that hasn't loaded in time, or with `answers` one that hasn't said its
- * height, is given up on (data-state "failed", LOAD-3): Datawrapper's charts always say it, Flourish's only when their
+ * height, is given up on (data-state "failed", CLOAD-3): Datawrapper's charts always say it, Flourish's only when their
  * height changes. Called again after a failure, it starts afresh.
  */
 export function startFrame(root: HTMLElement, frame: HTMLIFrameElement, address: string, heightOf: (data: unknown) => number | undefined, answers: boolean): () => void {

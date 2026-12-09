@@ -109,7 +109,7 @@ export interface CollectOptions {
   items?: string;
   /** What this site draws where a card's image is missing (its mark): collected as a stand-in, which a picture never pairs with. */
   standIns?: string;
-  /** A chart's box this site holds while its chart loads or once it couldn't be drawn (LOAD-1, LOAD-3): collected as held. */
+  /** A chart's box this site holds while its chart loads or once it couldn't be drawn (CLOAD-1, CLOAD-3): collected as held. */
   heldCharts?: string;
 }
 

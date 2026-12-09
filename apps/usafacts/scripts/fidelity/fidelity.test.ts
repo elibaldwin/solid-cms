@@ -198,7 +198,7 @@ test("FID-11: a difference the owner's decision keeps is counted apart, only whe
   expect(row.meets[1280]).toBe(false);
 });
 
-test("FID-11 and LOAD-5: Datawrapper's skeleton where live's frame is empty, and a held chart's box where live's frame drew, are kept, on Datawrapper's ground only", async () => {
+test("FID-11 and CLOAD-5: Datawrapper's skeleton where live's frame is empty, and a held chart's box where live's frame drew, are kept, on Datawrapper's ground only", async () => {
   const held: CollectOptions = { ...HERE, heldCharts: '.uf-chart-box:not([data-state="drawn"])' };
   const charts = (side: "live" | "here") => {
     const box = (id: string, name: string) =>
@@ -212,12 +212,12 @@ test("FID-11 and LOAD-5: Datawrapper's skeleton where live's frame is empty, and
   expect(here.images.map((image) => image.kind)).toEqual(["held", "held"]);
   const score = scorePage(live, here, new Map([["builder-d1", "Datawrapper"], ["builder-c1", "Chart"]]));
   expect(score.mismatches.map(({ component, kind, kept }) => ({ component, kind, kept }))).toEqual([
-    { component: "Datawrapper", kind: "background", kept: "LOAD-5's Datawrapper skeleton" },
-    { component: "Datawrapper", kind: "radius", kept: "LOAD-5's Datawrapper skeleton" },
-    { component: "Datawrapper", kind: "missing", kept: "LOAD-5's held chart" },
+    { component: "Datawrapper", kind: "background", kept: "CLOAD-5's Datawrapper skeleton" },
+    { component: "Datawrapper", kind: "radius", kept: "CLOAD-5's Datawrapper skeleton" },
+    { component: "Datawrapper", kind: "missing", kept: "CLOAD-5's held chart" },
     { component: "Chart", kind: "background", kept: undefined },
     { component: "Chart", kind: "radius", kept: undefined },
-    { component: "Chart", kind: "missing", kept: "LOAD-5's held chart" },
+    { component: "Chart", kind: "missing", kept: "CLOAD-5's held chart" },
   ]);
   expect(score.components["Datawrapper"]!.extra).toBe(0);
   const datawrapper = rowScores(new Map([[1280, score.components["Datawrapper"]!]])).widths[1280]!;

@@ -43,7 +43,7 @@ export interface TransformContext {
   available(id: string): boolean;
   /** Whether the export has the entry at all. One it has that isn't available yet is waited for, not lost. */
   exists(id: string): boolean;
-  /** MODEL-6: whether an entry is of a model the import discards, by its id or the model a reference names. */
+  /** UMODEL-6: whether an entry is of a model the import discards, by its id or the model a reference names. */
   discarded?(id: string, model?: string): boolean;
   /** MAP-7: the imported page at a path, and the model an entry is of, for links that should have been references. */
   pages?: { at(path: string): { id: string; model: string } | undefined; model(id: string): string | undefined };
@@ -465,7 +465,7 @@ export function transformEntry(model: BuilderModel, entry: BuilderEntry, ctx: Tr
     });
   }
   for (const key of PAGE_CODE) if (source[key] !== undefined && source[key] !== null && source[key] !== "" && !(key in def.fields)) ctx.notes.add("page-code.dropped", "lossy", "page-level code (CSS, scripts, requests, fonts), dropped", at(key), { entry: entry.id, path: key });
-  // MODEL-6: a reference to a discarded entry is dropped with the field that held it, and counted as such.
+  // UMODEL-6: a reference to a discarded entry is dropped with the field that held it, and counted as such.
   for (const key of Object.keys(source)) {
     const raw = unwrap(source[key]);
     if (used.has(key) || !isReference(raw) || typeof raw.id !== "string" || !ctx.discarded?.(raw.id, typeof raw.model === "string" ? raw.model : undefined)) continue;

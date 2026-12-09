@@ -34,7 +34,7 @@ export interface Tally {
    * differently (REL-1), counted apart from presence.
    */
   keptPresence?: number;
-  /** FID-11 and LOAD-5: live frames missing where this site holds the chart's box, counted apart from presence. */
+  /** FID-11 and CLOAD-5: live frames missing where this site holds the chart's box, counted apart from presence. */
   keptHeld?: number;
 }
 
@@ -120,8 +120,8 @@ export const RULES: readonly Rule[] = [
   { name: "entries behind a flag", reason: "The live site shows one branch of a test; this one draws its control. The recordings hold PostHog back, so the live side shows neither branch.", hiddenInside: ["ABTestWrapper"], branches: ["PCMEntry"] },
   { name: "inert parts", reason: "QUIET-3: what this site says in place of a form that would send something.", hereOnlyText: /^(Sign-up is off in this demo\.|The contact form is off in this demo\. Nothing was sent\.)$/ },
   { name: "newer live content", reason: "FID-3: the MCP list of changes (a fragment, on /mcp and /claude-connector) has entries live that are newer than the export, so what only one side lists isn't scored on those pages; its type, color and boxes are. /mcp stays in the sample for ContentModal and DividerBlock.", components: ["Accordion List"], paths: ["/mcp", "/claude-connector"] },
-  { name: "LOAD-5's Datawrapper skeleton", reason: "Owner's decision (LOAD-5, v10.9): a Datawrapper chart's box shows the skeleton while its chart loads, as every chart's does (LOAD-1), where live's frame shows nothing yet.", keptGround: { components: ["Datawrapper"], live: { bg: "transparent", radius: "0px" }, here: { bg: "rgb(247, 247, 243)", radius: "12px" } } },
-  { name: "LOAD-5's held chart", reason: "Owner's decision (LOAD-5, v10.9): a chart that can't be drawn in the measurement, its host not recorded or not reached yet, keeps its box and its line (LOAD-1, LOAD-3) where live's frame drew.", keptHeld: true },
+  { name: "CLOAD-5's Datawrapper skeleton", reason: "Owner's decision (CLOAD-5, v10.9): a Datawrapper chart's box shows the skeleton while its chart loads, as every chart's does (CLOAD-1), where live's frame shows nothing yet.", keptGround: { components: ["Datawrapper"], live: { bg: "transparent", radius: "0px" }, here: { bg: "rgb(247, 247, 243)", radius: "12px" } } },
+  { name: "CLOAD-5's held chart", reason: "Owner's decision (CLOAD-5, v10.9): a chart that can't be drawn in the measurement, its host not recorded or not reached yet, keeps its box and its line (CLOAD-1, CLOAD-3) where live's frame drew.", keptHeld: true },
   { name: "OWN-4's retired grey", reason: "Owner's decision (v8 section 2, row 12): rich text stores the retired grey #54555b; the live site draws it, this build draws grey 700.", keptColor: { live: "rgb(84, 85, 91)", here: "rgb(78, 78, 78)", inRichText: true } },
 ];
 /** Components that draw nothing of their own. */

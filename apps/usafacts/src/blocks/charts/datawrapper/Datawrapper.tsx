@@ -8,8 +8,8 @@ import { datawrapperFrames } from "../../../shared/hosts";
 /**
  * A Datawrapper chart (CHART-5): its id is read out of the stored embed code, which itself never runs, and the chart's
  * own page is framed from Datawrapper's host with the page (SLIDE-2), taking the height the chart says it needs. Until
- * then its box holds the height the code gives, else live's defaults, with a skeleton in it (LOAD-1); one that doesn't
- * answer says so (LOAD-3); without script, the image the code names (LOAD-4).
+ * then its box holds the height the code gives, else live's defaults, with a skeleton in it (CLOAD-1); one that doesn't
+ * answer says so (CLOAD-3); without script, the image the code names (CLOAD-4).
  */
 export default function Datawrapper(props: { embedScript?: string; hideHeaderFooter?: boolean; hideLogo?: boolean; inCard?: boolean; id?: string; class?: string }) {
   const chart = () => readDatawrapper(props.embedScript);

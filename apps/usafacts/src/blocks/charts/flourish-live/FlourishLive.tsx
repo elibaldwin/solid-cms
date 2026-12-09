@@ -15,9 +15,9 @@ const CSV_CHARS = 100_000;
 
 /**
  * A Flourish chart, drawn with Flourish's Live API as an island (CHART-2) when the key is set: it starts with the page, as
- * live's do (SLIDE-2), in a box of the height the content declares, which shows a skeleton until the chart has drawn (LOAD-1)
- * and a line with a way to try again if it can't be (LOAD-3). A reader without script gets the wrapper's image, else a
- * plain table of the chart's data (LOAD-4).
+ * live's do (SLIDE-2), in a box of the height the content declares, which shows a skeleton until the chart has drawn (CLOAD-1)
+ * and a line with a way to try again if it can't be (CLOAD-3). A reader without script gets the wrapper's image, else a
+ * plain table of the chart's data (CLOAD-4).
  */
 export default function FlourishLive(props: {
   json?: unknown;
@@ -29,7 +29,7 @@ export default function FlourishLive(props: {
   card?: { image?: string; alt?: string; simplified?: boolean };
 }) {
   const chart = useChart();
-  // The key is read on the server, and handed to the page with the chart that needs it, or to the editor's preview (LOAD-6).
+  // The key is read on the server, and handed to the page with the chart that needs it, or to the editor's preview (CLOAD-6).
   const key = isServer ? process.env.FLOURISH_API_KEY || undefined : previewValue("flourish-key");
   // An edit replaces the chart's JSON whole, so a plain copy taken on each one is enough: nothing subscribes to each of
   // its thousands of values (WIDE-1).
@@ -69,13 +69,13 @@ export default function FlourishLive(props: {
   );
   let root: HTMLDivElement | undefined;
   let box: HTMLDivElement | undefined;
-  // A press on "Try again" starts the chart afresh (LOAD-3).
+  // A press on "Try again" starts the chart afresh (CLOAD-3).
   const [attempt, setAttempt] = createSignal(0);
 
   createEffect(
     () => {
       attempt();
-      // A plain copy: in the editor's preview the content is reactive, and Flourish posts it to its frame (LOAD-6).
+      // A plain copy: in the editor's preview the content is reactive, and Flourish posts it to its frame (CLOAD-6).
       const source = json() ?? href() ?? visualisation();
       return { source: typeof source === "object" ? (JSON.parse(JSON.stringify(source)) as FlourishJson) : source, simplified: props.card?.simplified };
     },
@@ -102,7 +102,7 @@ export default function FlourishLive(props: {
       };
       const start = async () => {
         figure.dataset.state = "loading";
-        // The wait counts from the chart's start, not the page's load (LOAD-2).
+        // The wait counts from the chart's start, not the page's load (CLOAD-2).
         failed = setTimeout(fail, DRAW_MS);
         const data: FlourishJson = typeof source === "string" ? ((await (await fetch(source)).json()) as FlourishJson) : source;
         const { default: Flourish } = await import("@flourish/live-api");

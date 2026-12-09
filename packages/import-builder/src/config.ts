@@ -108,17 +108,17 @@ export interface ImportConfig {
   /** IMP-8: entries of a model, by name, left out where the rule holds and nothing in the export refers to them. Counted in the report. */
   dropUnreferenced?: Readonly<Record<string, import("./merge").DropUnreferenced>>;
   /**
-   * MODEL-2: models no type is made for, by name, each with the reason the report gives. An export that holds an entry
-   * of one stops the load and says which (MODEL-3): nothing is dropped unseen.
+   * UMODEL-2: models no type is made for, by name, each with the reason the report gives. An export that holds an entry
+   * of one stops the load and says which (UMODEL-3): nothing is dropped unseen.
    */
   leaveOut?: Readonly<Record<string, string>>;
   /**
-   * MODEL-6: models whose entries are discarded by name, with why: none is loaded, and a reference to one, from any
+   * UMODEL-6: models whose entries are discarded by name, with why: none is loaded, and a reference to one, from any
    * field or block, is dropped and counted. Unlike leaveOut, the export may hold entries of them.
    */
   discard?: Readonly<Record<string, string>>;
   /**
-   * MODEL-4: layout regions filled from a model's entry, by region name: its published entry's data as `props` maps
+   * UMODEL-4: layout regions filled from a model's entry, by region name: its published entry's data as `props` maps
    * it, read through the region component's own fields. A region edited in the CMS since is kept, and said.
    */
   regions?: Readonly<Record<string, RegionFrom>>;
@@ -129,7 +129,7 @@ export interface ImportConfig {
   };
 }
 
-/** A layout region's source (MODEL-4): the model whose entry fills it, and its props from that entry's data. */
+/** A layout region's source (UMODEL-4): the model whose entry fills it, and its props from that entry's data. */
 export interface RegionFrom {
   model: string;
   props: (data: Readonly<Record<string, unknown>>) => Record<string, unknown>;
