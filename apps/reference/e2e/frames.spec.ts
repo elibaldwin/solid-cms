@@ -42,6 +42,7 @@ test("FRAME-1: a frame takes the pointer once its own block is selected; until t
   await page.mouse.click(...(Object.values(await middle(map)) as [number, number]));
   await expect(selected(page)).toContainText("Embed");
   expect(await reached(map)).toEqual({ clicks: 0, menus: 0 });
+  await expect(map).toHaveCSS("pointer-events", "auto");
   await page.mouse.click(...(Object.values(await middle(map)) as [number, number]));
   await expect.poll(async () => (await reached(map)).clicks).toBe(1);
   await expect(selected(page)).toContainText("Embed");
@@ -50,6 +51,7 @@ test("FRAME-1: a frame takes the pointer once its own block is selected; until t
   await page.mouse.move(...(Object.values(await middle(preview.getByRole("heading", { name: "Frames" }))) as [number, number]));
   await page.keyboard.press("Escape");
   await expect(selected(page)).toHaveCount(0);
+  await expect(map).toHaveCSS("pointer-events", "none");
 
   // A right click over a frame whose block isn't selected is the editor's, with its menu.
   await page.mouse.click(...(Object.values(await middle(map)) as [number, number]), { button: "right" });
@@ -61,10 +63,10 @@ test("FRAME-1: a frame takes the pointer once its own block is selected; until t
   // Selected means the block itself: with the section around it selected, a frame inside still doesn't take the pointer.
   await preview.getByRole("heading", { name: "Boxed" }).click();
   await expect(selected(page)).toContainText("Section");
-  expect(await bay.evaluate((element) => getComputedStyle(element).pointerEvents)).toBe("none");
+  await expect(bay).toHaveCSS("pointer-events", "none");
   await page.mouse.click(...(Object.values(await middle(bay)) as [number, number]));
   await expect(selected(page)).toContainText("Embed");
   expect((await reached(bay)).clicks).toBe(0);
   // And the first map gave the pointer back when the selection moved away.
-  expect(await map.evaluate((element) => getComputedStyle(element).pointerEvents)).toBe("none");
+  await expect(map).toHaveCSS("pointer-events", "none");
 });

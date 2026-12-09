@@ -116,6 +116,8 @@ test("TABLE-4: a column's width changes by dragging its heading's edge or from t
   const slug = page.getByRole("columnheader", { name: /^slug/i });
   const edge = page.getByRole("separator", { name: /^Width of slug$/i });
   const width = () => slug.evaluate((element) => Math.round(element.getBoundingClientRect().width));
+  // The columns settle their widths once the rows are in.
+  await expect(page.locator("tbody tr").first()).toBeVisible();
   const start = await width();
   await edge.focus();
   await page.keyboard.press("ArrowRight");

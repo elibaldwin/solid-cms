@@ -116,6 +116,9 @@ export async function guard(options: GuardOptions): Promise<GuardResult> {
   const memoryMb = options.limits.memoryMb ?? DEFAULT_MEMORY_MB;
   const quietMs = options.quietMs ?? QUIET_MS;
   const started = Date.now();
+  // A file's time is the kernel's coarse clock, which can read a few ms before Date.now(): a write of this run's is one
+  // that changed the file's time, not one dated after the start.
+  const before = existsSync(progressFile) ? statSync(progressFile).mtimeMs : undefined;
   const child = spawn(options.cmd[0]!, options.cmd.slice(1), { cwd: options.cwd, env: { ...process.env, ...options.env }, stdio: "inherit", detached: true });
   const root = child.pid!;
   const exited = new Promise<number>((resolve) => child.on("exit", (code, killed) => resolve(code ?? (killed ? 1 : 0))));
@@ -189,7 +192,7 @@ export async function guard(options: GuardOptions): Promise<GuardResult> {
   if (stopped) {
     code = 1;
     const state = readState(progressFile);
-    const ours = state && existsSync(progressFile) && statSync(progressFile).mtimeMs >= started;
+    const ours = state && existsSync(progressFile) && statSync(progressFile).mtimeMs !== before;
     const reached = ours ? progressLine(state, Date.now()) : "no progress written";
     const at = new Date().toISOString();
     writeState(progressFile, ours ? { ...state, state: "failed", phase: `stopped by the guard: ${reason}`, updatedAt: at } : { name: options.name, done: 0, total: 0, startedAt: new Date(started).toISOString(), updatedAt: at, state: "failed", phase: `stopped by the guard: ${reason}`, pid: root });

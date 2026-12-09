@@ -16,6 +16,11 @@ const startsChildren = (name: string, then: string) => [
   `sleep 60 & echo $! >> ${pidsFile(name)}; perl -e 'use POSIX; setsid(); exec "sleep", "60"' & echo $! >> ${pidsFile(name)}; ${then}`,
 ];
 const started = (name: string) => readFileSync(pidsFile(name), "utf8").trim().split("\n").map(Number);
+/** The children still alive, given a moment to be reaped: a killed child stays a zombie until its new parent waits on it. */
+const survivors = async (name: string) => {
+  for (let wait = 0; wait < 50 && started(name).some(alive); wait++) await new Promise((resolve) => setTimeout(resolve, 100));
+  return started(name).filter(alive);
+};
 
 const run = (name: string, options: Partial<GuardOptions>) => {
   const lines: string[] = [];
@@ -31,7 +36,7 @@ describe("GUARD-1: a long run stops itself", () => {
     expect(result.seconds).toBeLessThan(10);
     expect(lines.at(-1)).toMatch(/^guard: time was stopped after \d+s: ran \S+ \(usual \S+, limit twice that\)\. It had reached: no progress written\. Peak memory: \d+ MB\.$/);
     expect(failed(progressFile)).toMatchObject({ state: "failed", phase: expect.stringMatching(/^stopped by the guard: ran \S+ \(usual \S+, limit twice that\)$/) });
-    expect(started("time").filter(alive)).toEqual([]);
+    expect(await survivors("time")).toEqual([]);
   });
 
   test("a run that holds more than its memory is ended", async () => {
@@ -40,7 +45,7 @@ describe("GUARD-1: a long run stops itself", () => {
     expect(result).toMatchObject({ code: 1, stopped: "memory" });
     expect(result.peakMb).toBeGreaterThan(150);
     expect(lines.at(-1)).toMatch(/memory usage hit \d+ MB \(limit 150 MB\)/);
-    expect(started("memory").filter(alive)).toEqual([]);
+    expect(await survivors("memory")).toEqual([]);
   });
 
   test("a run that writes progress and goes quiet is ended, and its progress is marked failed where it was", async () => {
@@ -50,7 +55,7 @@ describe("GUARD-1: a long run stops itself", () => {
     expect(result).toMatchObject({ code: 1, stopped: "quiet" });
     expect(lines.at(-1)).toMatch(/no progress for 1s\. It had reached: quiet: 3 of 10 \(30%\)/);
     expect(failed(progressFile)).toMatchObject({ state: "failed", phase: "stopped by the guard: no progress for 1s" });
-    expect(started("quiet").filter(alive)).toEqual([]);
+    expect(await survivors("quiet")).toEqual([]);
   });
 
   test("a run that ends by itself keeps its exit code, and what it left running is ended", async () => {
@@ -59,7 +64,6 @@ describe("GUARD-1: a long run stops itself", () => {
     expect(result.stopped).toBeUndefined();
     expect(lines.at(-1)).toMatch(/^guard: ends ended with 3 in \d+s/);
     expect(existsSync(progressFile)).toBe(false);
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    expect(started("ends").filter(alive)).toEqual([]);
+    expect(await survivors("ends")).toEqual([]);
   });
 });

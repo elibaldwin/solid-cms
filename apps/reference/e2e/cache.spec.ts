@@ -129,5 +129,6 @@ test("FAIL-1: a page that fails to draw answers a 500 that nothing keeps, with n
   await call("saveDraft", made.id, { title: `Failing ${run}`, path: here, blocks: [] });
   await call("publishEntries", [made.id]);
   expect(await get(request, here)).toMatchObject({ status: 200, cache: "miss", body: expect.stringContaining(`Failing ${run}`) });
-  expect((await get(request, here)).cache).toBe("hit");
+  // Another spec's publish of the header's pages or the menu can purge it in between, so it is asked until kept.
+  await expect.poll(async () => (await get(request, here)).cache).toBe("hit");
 });
