@@ -326,14 +326,6 @@
         "@types/bun": "^1.4.4",
       },
     },
-    "packages/qa": {
-      "name": "@cms/qa",
-      "version": "0.0.0",
-      "devDependencies": {
-        "@playwright/test": "^1.65.1",
-        "@types/bun": "^1.4.4",
-      },
-    },
     "packages/richtext": {
       "name": "@cms/richtext",
       "version": "0.0.0",
@@ -472,8 +464,6 @@
     "@cms/import-builder": ["@cms/import-builder@workspace:packages/import-builder"],
 
     "@cms/infra": ["@cms/infra@workspace:infra"],
-
-    "@cms/qa": ["@cms/qa@workspace:packages/qa"],
 
     "@cms/richtext": ["@cms/richtext@workspace:packages/richtext"],
 
